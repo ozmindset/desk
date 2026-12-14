@@ -95,6 +95,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.prog i{transition:none}}
 @media(max-width:600px){.scale{grid-template-columns:repeat(3,minmax(0,1fr))}.scale div:nth-child(4){border-left:0}.scale b{font-size:22px}h1{font-size:30px}}
 .vidcard{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(51,224,122,.45);background:rgba(51,224,122,.08)}.alts button{font-size:12px}
+.mgr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(127,127,127,.18);font-size:14px}.mgr .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;margin-top:2px}.mgr.fix .tag{background:rgba(255,120,80,.18);color:#ff8a5c}.mgr.idea .tag{background:rgba(51,224,122,.15);color:#33E07A}
 </style>
 </head>
 <body>
@@ -118,6 +119,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div id="addOut"></div>
 </div>
 <input class="search" id="q" placeholder="Search name, @handle, notes" autocomplete="off">
+<details id="mgrBox" open><summary id="mgrSum">Manager</summary><div id="mgrIn"></div></details>
 <div id="lists"></div>
 <details id="adsBox"><summary>Ads (drop the Ads Manager CSV)</summary><div id="adsIn"></div></details>
 <details id="postsBox"><summary>Content (insights → follows per 1k views)</summary><div id="postsIn"></div></details>
@@ -552,7 +554,45 @@ function renderDays(){const box=$("daysIn");if(!$("days").open){box.replaceChild
 // ===== Render =====
 const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["soon","Coming up",false],["later","Later (they gave a date)",false],["declined","Call declined (check-up waves only)",false],["parked","Parked and closed",false]];
 const shown={live:true,due:true};
-function render(){if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;
+// ===== Manager: checks the Desk on every open/sync and notes what doesn't make sense or could be better. Plain code, no AI, zero tokens. =====
+let mgrSeen={};
+function mgrNotes(){const now=Date.now(),out=[],act=leads.filter(l=>!l._del&&l.status!=="parked"&&!["closed","client","declined"].includes(l.stage));
+  const tag=l=>"@"+(l.handle||l.id),who=l=>fname(l)||tag(l);
+  const fix=(id,text,ls)=>out.push({id,kind:"fix",text,ls:ls||[]}),idea=(id,text,ls)=>out.push({id,kind:"idea",text,ls:ls||[]});
+  // things that don't make sense
+  for(const l of act){const st=nextStep(l),since=l.lastReplyAt||0,ago=since?Math.round((now-since)/H):0;
+    if(st==="link")fix("link|"+l.id+"|"+since,who(l)+" said yes to the call, but has no booking link yet.",[l]);
+    else if(st==="deliver_sheet"||st==="deliver_video")fix("free|"+l.id+"|"+since,who(l)+" double-tapped for the "+(st==="deliver_video"?"video":"sheet")+", still not handed over.",[l]);
+    else if(l.status==="your_move"&&ago>=24)fix("wait|"+l.id+"|"+since,who(l)+" replied "+(ago>=48?Math.round(ago/24)+" days":ago+" h")+" ago and is still waiting on you.",[l]);
+    if(l.stage==="booked"&&!l.callAt)fix("notime|"+l.id,who(l)+" is booked but has no call time: reminders can't be planned.",[l]);
+    if(l.stage==="booked"&&l.callAt&&l.callAt<now-3*H)fix("after|"+l.id+"|"+l.callAt,"The call with "+who(l)+" was "+new Date(l.callAt).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+": mark how it went (client, later or closed).",[l]);
+}
+  const noProb=act.filter(l=>everReplied(l)&&!String(l.problem||"").trim()&&(l.log||[]).filter(e=>isRep(W(e))).length>=2&&["rapport","qualify","pain","pitched"].includes(l.stage));
+  if(noProb.length)fix("prob|"+noProb.length,noProb.map(who).slice(0,8).join(", ")+(noProb.length>8?" and "+(noProb.length-8)+" more":"")+(noProb.length===1?" has":" have")+" talked with you, but their problem isn't written on the card. Write it in their words: it fills Shaun's lines and picks the right video.",noProb);
+  const dueNow=act.filter(l=>bucket(l)==="due"),noName=dueNow.filter(l=>!fname(l));
+  if(noName.length)fix("noname|"+noName.length,noName.length+" due "+(noName.length===1?"person has":"people have")+" no name, so the message would start with just \"Hey,\". Add it on the card first.",noName);
+  const late=dueNow.filter(l=>l.nextDueAt&&l.nextDueAt<now-DAY);if(late.length>=3)fix("late|"+late.length,late.length+" follow-ups are more than a day late. Clear them first: late ones go cold.",late);
+  const norm=h=>String(h||"").toLowerCase().replace(/[._]/g,""),seen={};
+  for(const l of leads.filter(l=>!l._del&&l.handle)){const k=norm(l.handle);if(seen[k]&&seen[k].handle!==l.handle)fix("dup|"+k,"Maybe the same person twice: "+tag(seen[k])+" and "+tag(l)+".",[seen[k],l]);seen[k]=l;}
+  // ideas: what could be better
+  const STEPN=x=>(STEP_INFO[x]||[x])[0];const groups={};for(const v of lines.filter(v=>!v.retired))(groups[v.step+"|"+v.lang]=groups[v.step+"|"+v.lang]||[]).push(v);
+  for(const v of lines.filter(v=>!v.retired&&!v.locked&&(v.sent||0)>=12&&!(v.replied||0)))idea("dead|"+v.id+"|"+v.sent,STEPN(v.step)+": “"+String(v.text).replace(/\s*\{name\}/g,"").replace(/\s+([,.!?])/g,"$1").replace(/\s+/g," ").slice(0,70)+"…” got 0 replies from "+v.sent+" sends. Try a new wording in that slot (edit the box before Sent: the app tests it).");
+  for(const k in groups){const g=groups[k],st=k.split("|")[0];if(g.length===1&&(g[0].sent||0)>=10&&/^(open|nr\d|tq\d|pitch|help)$/.test(st))idea("lone|"+k+"|"+Math.floor((g[0].sent||0)/10),STEPN(st)+" has one line only ("+(g[0].replied||0)+"/"+g[0].sent+" replied). Write a second version to test against it.");}
+  const today=new Date().setHours(0,0,0,0),touched=leads.filter(l=>(l.log||[]).some(e=>e.t>=today&&isSend(W(e)))).length;
+  if(new Date().getHours()>=15&&touched<50)idea("touch|"+dayKey(now)+"|"+Math.floor(touched/10),"Today: "+touched+" people reached. Shaun's daily input is 50-100 touch points.");
+  const from=now-14*DAY,op=leads.filter(l=>(l.log||[]).some(e=>e.t>=from&&/^first message sent/.test(W(e))));
+  if(op.length>=10){const rep=op.filter(l=>everReplied(l)),pit=op.filter(l=>pitchedIdx(l)>=0||["pitched","booked","client"].includes(l.stage)),bk=op.filter(l=>["booked","client"].includes(l.stage)),pc=(a,b)=>b.length?Math.round(100*a.length/b.length)+"%":"–";
+    const steps=[["opener → reply",rep.length/op.length],["reply → pitch",rep.length?pit.length/rep.length:1],["pitch → booked",pit.length?bk.length/pit.length:1]].sort((a,b)=>a[1]-b[1]);
+    idea("funnel|"+dayKey(now),"Last 14 days: "+op.length+" openers → "+rep.length+" replied ("+pc(rep,op)+") → "+pit.length+" pitched ("+pc(pit,rep)+") → "+bk.length+" booked ("+pc(bk,pit)+"). Weakest step: "+steps[0][0]+".");}
+  return out.filter(n=>!mgrSeen[n.id]);}
+function renderMgr(){const box=$("mgrIn"),sum=$("mgrSum");if(!box||!loaded)return;const ns=mgrNotes(),f=ns.filter(n=>n.kind==="fix").length,i=ns.length-f;
+  sum.textContent="Manager"+(ns.length?" · "+(f?f+" to fix":"")+(f&&i?", ":"")+(i?i+(i===1?" idea":" ideas"):""):" · all good");box.replaceChildren();
+  if(!ns.length){box.append(el("p",{class:"note"},"Nothing odd on the Desk right now."));return;}
+  for(const n of ns.slice(0,12))box.append(el("div",{class:"mgr "+n.kind},el("span",{class:"tag"},n.kind==="fix"?"Fix":"Idea"),el("div",{style:"flex:1"},n.text,
+      n.ls.length?el("div",{class:"chips",style:"margin-top:4px"},n.ls.slice(0,6).map(l=>el("button",{class:"sm",onclick:()=>{ui.q=l.handle||l.name||"";$("q").value=ui.q;render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(l.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},60);}},"@"+(l.handle||l.id)))):null),
+    el("button",{class:"sm",title:"Hide this note",onclick:()=>{mgrSeen[n.id]=Date.now();db.collection("mgr").doc("seen").set({ids:mgrSeen});renderMgr();}},"Got it")));
+  if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));}
+function render(){if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
   renderTop();const q=fold(ui.q);const box=$("lists");box.replaceChildren();
   if(!loaded){box.append(el("p",{class:"empty"},"Loading your leads…"));return;}
   const pool=q?leads.filter(l=>fold([l.name,l.handle,"@"+(l.handle||""),l.notes,(l.myNotes||[]).map(x=>x.text).join(" ")].join(" ")).includes(q)):leads;
@@ -698,6 +738,7 @@ render();renderAdd();
 for(const [id,fn] of [["adsBox",renderAds],["postsBox",renderPosts],["closeBox",renderClose],["setBox",renderSettings]])$(id).addEventListener("toggle",fn);
 db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
 db.collection("templates").onSnapshot(s=>{tpls={};for(const d of s.docs){const x=d.data();if(x&&typeof x.text==="string")tpls[d.id]=x.text;}render();});
+db.collection("mgr").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="seen");const ids=d&&d.data().ids||{};const cut=Date.now()-7*DAY;mgrSeen={};for(const k in ids)if(ids[k]>cut)mgrSeen[k]=ids[k];renderMgr();});
 db.collection("videos").onSnapshot(s=>{videos=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(v=>!v._del);render();});
 db.collection("lines").onSnapshot(s=>{lines=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!linesLoaded&&lines.length){linesLoaded=true;autoRetire();}render();});
 for(const c of ["ads","posts","days"])db.collection(c).onSnapshot(()=>{renderAds();renderPosts();renderClose();});
@@ -709,7 +750,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();els
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
-window.__desk={readImage,readThread,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={mgrNotes,readImage,readThread,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
