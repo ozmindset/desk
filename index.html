@@ -305,8 +305,8 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
   if(step==="pitch"&&l.stage!=="booked")p.stage="pitched";else if(!["booked","pitched","later"].includes(l.stage)&&everReplied(l)&&["tried","goal","now","help"].includes(step))p.stage=step==="help"?"qualify":"pain";
   if(l.stage==="later")p.stage=everReplied(l)?"rapport":"opener";
   // Learning: credit the version, or keep Oskar's own edit as a new version.
-  let used=vid;const v=lines.find(x=>x.id===vid);
-  if(!MANUAL.has(step)&&STEP_INFO[step]){const tpl=toTemplate(text,l),lang=isPl(l)||isPlText(text)?"pl":"en";
+  const custom=vid==="__custom";let used=custom?null:vid;const v=lines.find(x=>x.id===vid);
+  if(!custom&&!MANUAL.has(step)&&STEP_INFO[step]){const tpl=toTemplate(text,l),lang=isPl(l)||isPlText(text)?"pl":"en";
     if(!v||(!v.locked&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:await addLine(step,lang,tpl,"you");}}
   if(used){bumpLine(used,x=>({sent:(x.sent||0)+1}));p.lastVar=used;p.varHist=(l.varHist||[]).concat([used]).slice(-20);p.credited=false;}
   p.log=logged(l,{t:now,what},...extra);
@@ -472,11 +472,11 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,step=(ui.alt&&ui.alt[a
     c.append(el("div",{class:"step"},el("span",{},el("b",{},info[0])," · ",info[1]),el("span",{class:"row",style:"gap:6px;margin:0"},chosen?el("span",{class:"note",style:"margin:0"},rateTxt(chosen)):null,el("button",{class:"sm",title:"Sync and re-pick the suggestion",onclick:async()=>{ui.draft[l.id]=null;if(ui.alt)delete ui.alt[altKey];for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];await sync(true);render();}},"↻ Refresh"))));
     if(isPl(l)&&chosen&&chosen.lang==="en")c.append(el("div",{class:"warn"},"Polish lead: put it in Polish. Your Polish version will be kept."));
     if(step==="needtime")c.append(bookPanel(l));
-    else{if(vs.length>1)c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;d.vid=v.id;d.text=fill(v.text,l);d.touched=false;render();}},String.fromCharCode(65+i)+" · "+pct(v)))));
+    else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;d.vid=v.id;d.custom=false;d.text=fill(v.text,l);d.touched=false;render();}},String.fromCharCode(65+i)+" · "+pct(v))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{d.custom=true;d.touched=true;d.text="";render();}},"Custom (only them)")])));
       const ta=el("textarea",{value:d.text,placeholder:MANUAL.has(step)?"Write it here, then Sent.":"",oninput:e=>{d.text=e.target.value;d.touched=true;}});c.append(ta);
       if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
       c.append(el("div",{class:"acts"},el("button",{class:"ink grow",disabled:!n&&!MANUAL.has(step)&&!/^ghost|booked_proof|lean_no|link|deliver/.test(step),onclick:async e=>{try{await navigator.clipboard.writeText(ta.value);e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy";},1500);}catch(_){ta.select();toast("Select and copy by hand");}}},"Copy"),
-        el("button",{class:"pri grow",onclick:()=>actSent(l,step,ta.value,d.vid)},"Sent ✓")));}}
+        el("button",{class:"pri grow",onclick:()=>actSent(l,step,ta.value,d.custom?"__custom":d.vid)},"Sent ✓")));}}
   else if(l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
   const more=el("div",{class:"more"},
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
