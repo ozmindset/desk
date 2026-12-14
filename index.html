@@ -526,7 +526,9 @@ const CFG_KEY="desk.cfg",DATA_KEY="desk.data";let cfg=null,S={rev:0,c:{},dirty:{
 try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||"null");}catch(_){}
 try{const x=JSON.parse(localStorage.getItem(DATA_KEY)||"null");if(x&&x.c)S=Object.assign({rev:0,c:{},dirty:{}},x);}catch(_){}
 // Setup link: …/#setup=<base64 of url|key>. Read once, kept on this device, wiped from the address bar.
-(function(){const m=location.hash.match(/setup=([^&]+)/);if(!m)return;try{const [url,key]=atob(decodeURIComponent(m[1])).split("|");if(/^https:\/\/script\.google\.com\//.test(url)&&key){cfg={url,key};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));}}catch(_){}history.replaceState(null,"",location.pathname);})();
+function useCode(code){try{const [url,key]=atob(decodeURIComponent(String(code).trim().replace(/^.*setup=/,""))).split("|");if(/^https:\/\/script\.google\.com\//.test(url)&&key){cfg={url,key};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));return true;}}catch(_){}return false;}
+// The setup link stays in the address bar until the app is installed (Home Screen / Dock keep the link they were added from); once running installed, it's wiped.
+(function(){const m=location.hash.match(/setup=([^&]+)/);if(!m)return;useCode(m[1]);if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)history.replaceState(null,"",location.pathname);})();
 let persistT=null;function persist(){clearTimeout(persistT);persistT=setTimeout(()=>{try{localStorage.setItem(DATA_KEY,JSON.stringify(S));}catch(e){toast("This device is out of space for the Desk data");}},300);}
 function clean(d){const o=Object.assign({},d);delete o._u;delete o._r;return o;}
 function snapOf(c){return{docs:Object.entries(S.c[c]||{}).filter(([,d])=>!d._del).map(([id,d])=>({id,data:()=>clean(d)})),metadata:{fromCache:false}};}
@@ -616,7 +618,7 @@ db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id
 db.collection("templates").onSnapshot(s=>{tpls={};for(const d of s.docs){const x=d.data();if(x&&typeof x.text==="string")tpls[d.id]=x.text;}render();});
 db.collection("lines").onSnapshot(s=>{lines=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!linesLoaded&&lines.length){linesLoaded=true;autoRetire();}render();});
 for(const c of ["ads","posts","days"])db.collection(c).onSnapshot(()=>{renderAds();renderPosts();renderClose();});
-if(!cfg)$("banner").replaceChildren(el("div",{class:"banner"},"Not connected yet. Open the setup link Claude gave you, or Settings at the bottom."));
+if(!cfg){const inp=el("input",{placeholder:"Paste your setup link or code",style:"margin-top:8px"});$("banner").replaceChildren(el("div",{class:"banner"},"Not connected yet. Paste the setup link Claude gave you:",inp,el("button",{class:"pri",style:"margin-top:8px",onclick:()=>{if(useCode(inp.value)){$("banner").replaceChildren();sync(true);}else toast("That isn't the setup link");}},"Connect")));}
 // Last insights more than a week ago and there are posts to check: a nudge, no schedule.
 setTimeout(()=>{const ps=Object.values(S.c.posts||{}).filter(p=>!p._del);const last=ps.reduce((m,p)=>Math.max(m,p.at||0),0);if(cfg&&(!last||Date.now()-last>7*DAY)&&new Date().getDay()===1)$("banner").append(el("div",{class:"banner"},"Monday: drop last week's insights screenshots in Content when you have 5 minutes."));},1500);
 renderSync();sync();
