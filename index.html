@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Follow-up Desk</title>
+<meta name="theme-color" content="#141517">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Desk">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#0b0c0d,#eceef0);--mut:light-dark(#5d636b,#9aa1a9);--line:light-dark(#d3d6da,#2e3236);--acc:#ff4f00;--accs:light-dark(#fff1ea,#3a1d10);--ok:light-dark(#0b7a3b,#4cd48a);--soft:light-dark(#f3f4f6,#25282c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,-apple-system,BlinkMacSystemFont,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.ink{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:16px}
+textarea{min-height:96px;resize:vertical;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:0 14px 120px}
+header{padding:18px 0 6px}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:16px 0 8px;border-top:2px solid var(--ink)}
+.scale div{padding:8px 6px 0;border-left:1px solid var(--line)}
+.scale div:first-child{border-left:0}
+.scale b{display:block;font-size:26px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.scale span{font-size:13px;color:var(--mut)}
+.scale .hot b{color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:14px;background:var(--card);margin:12px 0}
+.drop.on{border-color:var(--acc);background:var(--accs)}
+.drop p{margin:0 0 8px;color:var(--mut);font-size:14px}
+h2{font-size:15px;font-weight:600;margin:26px 0 8px;display:flex;align-items:center;gap:8px}
+h2 .n{background:var(--ink);color:var(--bg);border-radius:20px;padding:0 9px;font-size:13px;line-height:22px}
+h2.acc .n{background:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.card.live{border-left:4px solid var(--acc)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.who{font-weight:600;font-size:18px;line-height:1.2}
+.who a{color:var(--mut);font-weight:400;font-size:14px;text-decoration:none;margin-left:6px}
+.meta{font-size:13px;color:var(--mut);margin-top:2px}
+.chip{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut);white-space:nowrap}
+.chip.acc{border-color:var(--acc);color:var(--acc)}
+.said{background:var(--soft);border-radius:12px 12px 12px 4px;padding:8px 12px;margin:10px 0 0;white-space:pre-wrap;font-size:15px}
+.mine{background:transparent;border:1px solid var(--line);border-radius:12px 12px 4px 12px;padding:8px 12px;margin:6px 0 0 18%;white-space:pre-wrap;font-size:14px;color:var(--mut)}
+.step{margin:12px 0 6px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.step b{color:var(--acc);font-weight:600}
+.vers{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.vers button{min-height:32px;font-size:13px;padding:0 10px;border-radius:20px}
+.vers button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chips button{min-height:36px;font-size:14px;border-radius:20px}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts .grow{flex:1}
+.more{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+.more button{min-height:36px;font-size:14px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--soft)}
+.note{font-size:13px;color:var(--mut);margin:6px 0}
+.warn{font-size:14px;color:var(--acc);margin:6px 0;font-weight:500}
+.msg{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.msg input[type=checkbox]{width:22px;height:22px;margin-top:10px;flex:none}
+.msg select{border:1px solid var(--line);border-radius:8px;background:var(--card);height:40px;flex:none}
+.msg textarea{min-height:44px}
+details>summary{cursor:pointer;font-weight:600;font-size:15px;margin:22px 0 8px;list-style:none}
+details>summary::before{content:"+ ";color:var(--acc)}
+details[open]>summary::before{content:"− "}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rate{display:block;height:6px;background:var(--line);border-radius:3px;margin-top:4px}
+.rate i{display:block;height:6px;background:var(--acc);border-radius:3px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:92vw;font-size:15px}
+.toast button{min-height:34px;background:transparent;color:var(--acc);border-color:var(--acc)}
+.banner{background:var(--accs);border:1px solid var(--acc);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.search{margin:14px 0 0}
+.prog{height:4px;background:var(--line);border-radius:2px;margin:8px 0;overflow:hidden}
+.prog i{display:block;height:4px;background:var(--acc);width:0;transition:width .3s}
+.empty{color:var(--mut);font-size:15px;padding:6px 0}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+@media(max-width:600px){.scale{grid-template-columns:repeat(3,minmax(0,1fr))}.scale div:nth-child(4){border-left:0}.scale b{font-size:22px}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Follow-up Desk</h1>
+  <div class="sub" id="sub">Shaun's path, on your devices. No Claude, no tokens.</div>
+  <div class="scale" id="scale"></div>
+  <div class="bar" id="topbar"></div>
+</header>
+<div id="banner"></div>
+<div id="cal"></div>
+<div class="drop" id="drop">
+  <p><b>Add people.</b> Drop, paste or pick screenshots (follows, likes, a profile, a chat), or type handles. Read on this device, free.</p>
+  <div class="row">
+    <input id="handles" placeholder="@handle, @handle2 …" autocomplete="off" autocapitalize="off" style="flex:1 1 220px">
+    <button id="pick">Screenshots</button>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+  </div>
+  <div id="addOut"></div>
+</div>
+<input class="search" id="q" placeholder="Search name, @handle, notes" autocomplete="off">
+<div id="lists"></div>
+<details id="adsBox"><summary>Ads (drop the Ads Manager CSV)</summary><div id="adsIn"></div></details>
+<details id="postsBox"><summary>Content (insights → follows per 1k views)</summary><div id="postsIn"></div></details>
+<details id="closeBox"><summary>Close the day</summary><div id="closeIn"></div></details>
+<details id="work"><summary>What's working (the Desk learns from every reply and booking)</summary><div id="workIn"></div></details>
+<details id="days"><summary>Last 7 days</summary><div id="daysIn"></div></details>
+<details id="setBox"><summary>Settings and sync</summary><div id="setIn"></div></details>
+</main>
+<div id="toast" hidden></div>
+<script>
+{
+const H=3600e3,DAY=24*H;
+const $=id=>document.getElementById(id);
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
+
+// ===== Windows (Oskar, 3-9 Dec 2026): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. FU1 next window (>2 h away), FU2 +1 day, FU3 +2 days, FU4 +1 week. =====
+const WIN=[[9,0,"morning"],[12,30,"noon"],[18,0,"evening"]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
+const winOf=t=>{const h=new Date(t).getHours();return h<WIN_END[0]?0:h<WIN_END[1]?1:2;};
+function winAt(t,days,w){const d=new Date(t);d.setDate(d.getDate()+days);d.setHours(WIN[w][0],WIN[w][1],0,0);return d.getTime();}
+function snap(t){for(let i=0;i<14;i++){const d=new Date(t);for(const w of (OPEN_BY_DAY[d.getDay()]||[0,1,2])){const c=winAt(t,0,w);if(c>=t)return c;}d.setDate(d.getDate()+1);d.setHours(0,0,0,0);t=d.getTime();}return t;}
+function dueAfter(sentAt,n){if(n<=1){const c=snap(sentAt);return c-sentAt>2*H?c:snap(c+1);}const w=winOf(sentAt);return snap(winAt(sentAt,DAYS[Math.min(n,4)],(w+1)%3));}
+const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+function nextTouch(l,now){return l.lastReplyAt&&sameDay(l.lastReplyAt,now)?snap(new Date(now).setHours(24,0,0,0)):dueAfter(now,1);}
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const endOfDay=t=>new Date(t).setHours(23,59,59,999);
+function fmtWhen(t){if(!t)return "";const d=new Date(t),n=Date.now();const dd=Math.round((new Date(t).setHours(0,0,0,0)-new Date(n).setHours(0,0,0,0))/DAY);const day=dd===0?"today":dd===1?"tomorrow":dd===-1?"yesterday":d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});return day+" "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});}
+
+// ===== Log reading (same words the old Desk and the sheet script use) =====
+const W=e=>String(e&&e.what||"");
+const isSend=w=>/^(first message sent|follow-up \d|replied)/.test(w),isRep=w=>/^(they|he|she) replied/.test(w);
+const bodyOf=w=>w.replace(/^[^:]*:\s*/,"");
+function everReplied(l){return (l.log||[]).some(e=>isRep(W(e)));}
+function isUnsent(l){return (l.status==="waiting"||l.status==="todo")&&!l.lastSentAt&&!(l.log||[]).some(e=>isSend(W(e)));}
+function fuNo(l){return l.status==="waiting"&&!isUnsent(l)?(l.fu||0)+1:0;}
+function isPitch(t){return /(invite|zapros|zaprasz)[\s\S]{0,90}(call|rozmow)|free (\d+-\d+ ?min )?call|jump on a (free )?call|darmow\S+ (\S+ )?rozmow|calendly\.com/i.test(String(t||""));}
+function pitchedIdx(l){let p=-1;(l.log||[]).forEach((e,i)=>{const x=W(e);if(/^call declined/.test(x))p=-1;else if(/^call pitched/.test(x)||(isSend(x)&&isPitch(x)))p=i;});return p;}
+function linkSent(l){return (l.log||[]).some(e=>isSend(W(e))&&/calendly\.com/i.test(W(e)));}
+function sentRx(l,rx){return (l.log||[]).some(e=>isSend(W(e))&&rx.test(W(e)));}
+function lastReplies(l,n){const out=[];const g=l.log||[];for(let i=g.length-1;i>=0&&out.length<n;i--){const w=W(g[i]);if(isRep(w))out.unshift(bodyOf(w));else if(isSend(w)&&out.length)break;}return out;}
+function lastMine(l){const g=l.log||[];for(let i=g.length-1;i>=0;i--){const w=W(g[i]);if(isSend(w))return bodyOf(w);}return "";}
+const isPlText=t=>/[ąćęłńśźż]/i.test(String(t||""));
+function isPl(l){return (l.log||[]).filter(e=>isRep(W(e))).slice(-3).some(e=>isPlText(W(e)))||/DMs? IN POLISH/.test(l.notes||"")||l.lang==="pl";}
+function isCheckin(l){return /old contact|friend|family/i.test(String(l.source||""))||/check-in with a past client|DON'T PUSH/i.test(l.context||"");}
+function fname(l){let w=String(l&&l.name||"").trim().split(/\s+/).find(x=>/\p{L}{2}/u.test(x))||"";w=w.replace(/^(dr|mr|mrs|ms)[.\-]+/i,"");w=w.split(/[-_.]/).find(x=>/\p{L}{2}/u.test(x))||"";w=w.replace(/[^\p{L}\p{N}'’]/gu,"");if(!/\p{L}{2}/u.test(w))return "";return w===w.toUpperCase()&&w.length>3?w[0]+w.slice(1).toLowerCase():w[0].toUpperCase()+w.slice(1);}
+
+// ===== Shaun's path: the steps and their first versions. Every version earns its place by replies and bookings. =====
+const LINK_DEFAULT="https://calendly.com/oz-mindset/discover-call";
+const STEP_INFO={
+ open:["Opener","Straight to it: help, or just here for the content?"],
+ nr1:["No reply · follow-up 1","A light nudge."],nr2:["No reply · follow-up 2","Pick one: easy to answer with a number."],nr3:["No reply · follow-up 3","Give something of value: double tap and I'll send it."],nr4:["No reply · follow-up 4","Shaun: have they given up on it?"],
+ help:["Path 1 · help?","Are they looking for help, or just here for the content?"],tried:["Path 2 · tried?","Have they tried anything to fix it?"],goal:["Path 3 · goal","What would they want it to look like instead?"],now:["Path 4 · where now","Where are they at with it right now?"],
+ pitch:["Pitch the call","They named a problem: pitch now, permission first, no link yet."],link:["Send the link","They said yes: booking link."],
+ lean_content:["Lean back","Just here for the content: no push."],lean_no:["Lean back","Not interested: no push, leave the door open."],
+ deliver_sheet:["Hand over the sheet","Attach the PDF from ~/Desktop/freebies/DEBUG-sheets/ (silent in meetings)."],deliver_video:["Hand over the video","They want it."],checkin_free:["Check in","How did they get on with what you sent?"],
+ tq1:["Gone quiet · follow-up 1","Back to the path, no 'just checking in'."],tq2:["Gone quiet · follow-up 2","Give something of value."],tq3:["Gone quiet · follow-up 3","Give something of value."],tq4:["Gone quiet · follow-up 4","Shaun: have they given up on it?"],
+ ghost1:["Pitched, quiet · Shaun 1 of 4","Word for word."],ghost2:["Pitched, quiet · Shaun 2 of 4","Word for word."],ghost3:["Pitched, quiet · Shaun 3 of 4","Word for word."],ghost4:["Pitched, quiet · Shaun 4 of 4","Word for word."],
+ ghost1n:["Pitched, quiet · Shaun 1 of 4","No link sent yet."],ghost2n:["Pitched, quiet · Shaun 2 of 4","No link sent yet."],
+ booked_video:["Booked · pre-call video","It's essential for the call."],booked_check:["Booked · day before","Meet link check + video."],booked_proof:["Booked · client proof","A client's perspective."],booked_morning:["Booked · morning of","Looking forward to today."],booked_link:["Booked · just before","Meet link check."],
+ booked_chat:["Booked · nurture","Answer them. No discovery questions, no selling."],question:["They asked something","Answer it in a line, then back to the path."],checkin:["Check-in","Old contact: light, no pitch. Write it yourself."],later_back:["Back from 'later'","The date they gave has come."],
+ needtime:["Booked · call time missing","Add the call time so the reminders land right."]
+};
+const SEED=[]; // the first versions live in the data (pushed by tools/desk.py seed), not in this public code
+
+const MANUAL=new Set(["question","checkin","booked_chat","later_back","needtime"]);
+
+// ===== State =====
+let db=null,leads=[],lines=[],tpls={},loaded=false,linesLoaded=false,writable=true;
+const ui={open:{},draft:{},pick:{},panel:{},shots:{},q:""};
+let undoSnap=null;
+
+// ===== Picking the version: Thompson sampling on reply rate, a little extra for bookings. New versions get tried; losers fade and retire. =====
+function gamma(k){if(k<1){return gamma(k+1)*Math.pow(Math.random(),1/k);}const d=k-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{const u1=Math.random(),u2=Math.random();x=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);v=1+c*x;}while(v<=0);v=v*v*v;const u=Math.random();if(u<1-.0331*x*x*x*x)return d*v;if(Math.log(u)<.5*x*x+d*(1-v+Math.log(v)))return d*v;}}
+function beta(a,b){const x=gamma(a),y=gamma(b);return x/(x+y);}
+const rateOf=v=>(v.replied||0)/Math.max(1,v.sent||0);
+function score(v){const s=v.sent||0,r=Math.min(v.replied||0,s);return beta(r+1,s-r+1)+.15*(v.booked||0)/(s+1);}
+function versions(step,lang){const all=lines.filter(v=>v.step===step&&!v.retired);const mine=all.filter(v=>v.lang===lang);return mine.length?mine:lang==="pl"?all.filter(v=>v.lang==="en"):mine;}
+function chooseVersion(l,step){const lang=isPl(l)?"pl":"en",key=l.id+"|"+step+"|"+(l.log||[]).length;const vs=versions(step,lang);if(!vs.length)return null;
+  if(ui.pick[key]&&vs.some(v=>v.id===ui.pick[key]))return vs.find(v=>v.id===ui.pick[key]);
+  let best=null,bs=-1;for(const v of vs){const s=score(v);if(s>bs){bs=s;best=v;}}ui.pick[key]=best.id;return best;}
+
+// ===== Filling a version for one lead =====
+function howOf(l){const s=String(l.source||"");return /\bad\b/i.test(s)?"u came from my ad":/liked/i.test(s)?"u liked my reel":/reel|post/i.test(s)?"u found me through one of my reels":"u just followed me";}
+function topicOf(l){const p=String(l.problem||"").trim().replace(/[.?!]+$/,"");return p||(isPl(l)?"tego, o czym pisałeś":"staying quiet in meetings");}
+function fill(t,l){const n=fname(l),pl=isPl(l);let since=l.lastReplyAt;if(!since){const e=(l.log||[]).find(e=>/^call pitched/.test(W(e))||isPitch(W(e)));since=e&&e.t||l.lastSentAt||Date.now();}
+  const thing=sentRx(l,/one-page|sheet/i)&&!sentRx(l,/reel\/Dfz60u/i)?(pl?"arkuszem":"the sheet"):(pl?"filmikiem":"the video");
+  const callSays=String(l.callSays||"").trim();
+  let x=String(t).replace(/\{how\}/g,howOf(l)).replace(/\{src\}/g,/\bad\b/i.test(l.source||"")?"ad":/reel|post|liked/i.test(l.source||"")?"reel":"content").replace(/\{topic\}/g,topicOf(l)).replace(/\{problem\}/g,topicOf(l))
+   .replace(/\{date\}/g,new Date(since).toLocaleDateString(pl?"pl-PL":"en-GB",{day:"numeric",month:"long"})).replace(/\{link\}/g,String(tpls.bookingLink||LINK_DEFAULT).trim()).replace(/\{thing\}/g,thing).replace(/\{attime\}/g,callSays?" at "+callSays:"");
+  if(n)x=x.replace(/\{name\}/g,n);else x=x.replace(/\s*\{name\}\s*/g," ").replace(/^(Hey|Hej|Good morning)\s+,/,"$1,").replace(/ ,/g,",").replace(/^\s*,\s*/,"").replace(/ {2,}/g," ").trim();
+  return x.trim();}
+// Oskar's edit back to a template, so it can be reused for the next lead.
+function toTemplate(text,l){let t=String(text);const n=fname(l);if(n)t=t.replace(new RegExp("\\b"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","g"),"{name}");const k=String(tpls.bookingLink||LINK_DEFAULT).trim();if(k)t=t.split(k).join("{link}");const p=String(l.problem||"").trim();if(p.length>3)t=t.split(p).join("{topic}");return t;}
+function words(x){return new Set(String(x).toLowerCase().replace(/\{[a-z]+\}/g," ").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(w=>w.length>2));}
+function similar(a,b){const A=words(a),B=words(b);if(!A.size||!B.size)return A.size===B.size?1:0;let n=0;A.forEach(w=>{if(B.has(w))n++;});return n/Math.max(A.size,B.size);}
+
+// ===== Where each lead is on the path =====
+function pathAsked(l){const s=(l.log||[]).filter(e=>isSend(W(e))).map(W).join("\n");return{help:/looking to get (some )?help|just here for the content|szukasz pomocy/i.test(s),tried:/tried anything|próbowałeś/i.test(s),goal:/look like instead|what would that look like|jak chciałbyś/i.test(s),now:/where are (u|you) at|gdzie jesteś/i.test(s)};}
+function freeState(l){let cur="",st="none";for(const e of (l.log||[])){const w=W(e);if(isSend(w)){if(/double tap|dwa razy/i.test(w)){cur=/video|filmik/i.test(w)?"video":"sheet";st="offered";}else if(cur&&/check in in a few days|odezwę się za parę dni/i.test(w))st="sent";}else if(isRep(w)&&st==="offered")st=/^(no|nah|nope|nie)\b/i.test(bodyOf(w))?"declined":"wants";}return{cur,st};}
+const YES=/\b(yes|yeah|yep|yup|sure|ok(ay)?|sounds good|let'?s do it|down|i'?m in|definitely|absolutely|why not|tak|jasne|pewnie|chętnie|dawaj)\b/i,NO=/\b(no|nah|nope|not really|not now|not interested|no thanks|i'?m good|maybe later|nie)\b/i,CONTENT=/\b(just (here )?for (the )?content|just (looking|watching|browsing)|just content|for the content|tylko (dla|treści))\b/i,HELP=/\b(help|yes|yeah|definitely|i do|i am|i'?d like|would like|struggle|tak|pomoc)\b/i;
+function guessCat(l){const r=lastReplies(l,3).join(" \n ");if(!r)return "answered";const mine=lastMine(l);
+  if(pitchedIdx(l)>=0&&!linkSent(l)){if(YES.test(r)&&!NO.test(r.replace(/\bno (problem|worries|stress)\b/ig,"")))return "yes";if(NO.test(r))return "no";if(/\?/.test(r))return "question";return "question";}
+  if(/double tap|dwa razy/i.test(mine)){if(/liked the message|❤|^\(like/i.test(r)||YES.test(r))return "free";}
+  if(CONTENT.test(r))return "content";
+  if(/looking to get (some )?help|just here for the content|szukasz pomocy/i.test(mine)){if(NO.test(r)&&!HELP.test(r))return "content";if(HELP.test(r))return "help";}
+  if(/\?\s*$/.test(r.trim())&&r.length<160)return "question";
+  return "answered";}
+function catOf(l){return l.cat&&l.catAt===(l.lastReplyAt||0)?l.cat:guessCat(l);}
+function nextAfterPath(l){const a=pathAsked(l);for(const k of ["tried","goal","now"])if(!a[k])return k;return "pitch";}
+function bookedNext(l){const now=Date.now(),c=l.callAt,live=l.status==="your_move";if(!c)return "needtime";if(c<now-2*H)return null;
+  if(!sentRx(l,/GGDpqijYjTs/))return "booked_video";
+  if(sameDay(c,now)){if(!(l.log||[]).some(e=>sameDay(e.t,now)&&isSend(W(e))&&/good morning/i.test(W(e)))&&c-now>3.5*H)return "booked_morning";if(c-now<=3.5*H&&!sentRx(l,/meet link and all/i))return "booked_link";return live?"booked_chat":null;}
+  const tom=new Date(now);tom.setHours(24,0,0,0);if(sameDay(c,tom.getTime())){if(!sentRx(l,/gets lost in spam/i))return "booked_check";if(live&&!sentRx(l,/client's perspective/i))return "booked_proof";}
+  return live?"booked_chat":null;}
+function nextStep(l){
+  if(l.status==="parked"||["client","closed","declined"].includes(l.stage))return null;
+  if(l.stage==="booked")return bookedNext(l);
+  if(isCheckin(l))return "checkin";
+  if(l.status==="todo"||isUnsent(l))return "open";
+  if(l.stage==="later"&&l.status==="waiting")return "later_back";
+  if(l.status==="your_move"){const c=catOf(l);
+    if(c==="pitch")return "pitch";if(c==="yes")return "link";if(c==="content")return "lean_content";if(c==="no")return pitchedIdx(l)>=0?"lean_no":"lean_content";if(c==="question")return "question";
+    if(c==="free"){const f=freeState(l);return f.cur==="video"?"deliver_video":"deliver_sheet";}
+    if(pitchedIdx(l)>=0)return linkSent(l)?"question":"pitch";
+    if(c==="help"||c==="problem")return c==="problem"?"pitch":nextAfterPath(l);
+    const a=pathAsked(l);if(!a.help&&!a.tried&&!a.goal&&!a.now)return "help";return nextAfterPath(l);}
+  if(l.status!=="waiting")return null;
+  const n=fuNo(l);
+  if(pitchedIdx(l)>=0){const k=ghostK(l);if(!k)return null;return k<=2&&!linkSent(l)?"ghost"+k+"n":"ghost"+k;}
+  if(freeState(l).st==="sent"&&!everRepliedSince(l))return "checkin_free";
+  if(!everReplied(l))return "nr"+Math.min(n,4);
+  return "tq"+Math.min(n,4);}
+function everRepliedSince(l){const g=l.log||[];let lastSend=-1;g.forEach((e,i)=>{if(isSend(W(e))&&/check in in a few days|odezwę się/i.test(W(e)))lastSend=i;});return g.slice(lastSend+1).some(e=>isRep(W(e)));}
+function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map(W);let q=-1;w.forEach((x,i)=>{if(isRep(x))q=i;});let base=p;if(q>p){base=-1;for(let i=q+1;i<w.length;i++)if(isSend(w[i])){base=i;break;}if(base<0)return 0;}let k=0;for(let i=base+1;i<w.length;i++)if(isSend(w[i]))k++;return Math.min(k+1,4);}
+
+// ===== Lists =====
+function cutoff(){const now=Date.now();return tpls.mergeDay===dayKey(now)?endOfDay(now):now;}
+function bucket(l){if(l.status==="parked"||["closed","client"].includes(l.stage))return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return "live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
+function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");}
+
+// ===== Saving =====
+function toast(msg,undo){const t=$("toast");t.replaceChildren(el("span",{},msg));if(undo)t.append(el("button",{onclick:async()=>{t.hidden=true;await undo();}},"Undo"));t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true;},undo?7000:3200);}
+function snapOf(l){const c=JSON.parse(JSON.stringify(l));delete c.id;return c;}
+async function save(l,patch,msg,canUndo){if(!db||!writable){toast("Can't save right now");return false;}const before=snapOf(l);
+  try{await db.collection("leads").doc(l.id).update(patch);if(msg)toast(msg,canUndo?async()=>{try{await db.collection("leads").doc(l.id).set(before);toast("Undone");}catch(e){toast("Couldn't undo");}}:null);return true;}
+  catch(e){toast("Didn't save: "+(e&&e.message||"try again"));return false;}}
+const logged=(l,...entries)=>(l.log||[]).concat(entries.map(what=>(typeof what==="string"?{t:Date.now(),what}:what)));
+async function bumpLine(id,patch){const v=lines.find(x=>x.id===id);if(!v||!db)return;try{await db.collection("lines").doc(id).update(patch(v));}catch(_){}}
+async function addLine(step,lang,text,src){const id=step+"_"+lang+"_u"+Date.now().toString(36);const doc={step,lang,text,src,sent:0,replied:0,booked:0,retired:false,at:Date.now()};try{await db.collection("lines").doc(id).set(doc);lines.push(Object.assign({id},doc));}catch(_){return null;}
+  // Keep each step lean: past 10 live versions, the weakest one with enough sends retires.
+  const live=lines.filter(v=>v.step===step&&v.lang===lang&&!v.retired&&!v.locked);if(live.length>10){const old=live.filter(v=>(v.sent||0)>=8).sort((a,b)=>rateOf(a)-rateOf(b))[0];if(old)bumpLine(old.id,()=>({retired:true,retiredWhy:"weakest of 10+"}));}
+  return id;}
+// Retire versions that lose clearly: 15+ sends and under half the best one's reply rate (best needs 10+ sends). Runs on load, no tokens.
+function autoRetire(){const groups={};for(const v of lines){if(v.retired||v.locked)continue;(groups[v.step+"|"+v.lang]=groups[v.step+"|"+v.lang]||[]).push(v);}
+  for(const k in groups){const g=groups[k];if(g.length<2)continue;const best=g.filter(v=>(v.sent||0)>=10).sort((a,b)=>rateOf(b)-rateOf(a))[0];if(!best)continue;
+    for(const v of g)if(v!==best&&(v.sent||0)>=15&&rateOf(v)<rateOf(best)/2&&g.filter(x=>!x.retired).length>1){v.retired=true;bumpLine(v.id,()=>({retired:true,retiredWhy:"lost to a better version"}));}}}
+
+// ===== Actions =====
+async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){toast("The box is empty");return;}
+  const now=Date.now(),live=l.status==="your_move",unsent=isUnsent(l);const n=fuNo(l);
+  const what=unsent?"first message sent: "+text:(live||l.stage==="booked")?"replied: "+text:"follow-up "+n+" sent: "+text;
+  const extra=[];if(step==="pitch"||(pitchedIdx(l)<0&&isPitch(text)&&!["link","lean_no"].includes(step)))extra.push({t:now+1,what:"call pitched"});
+  const p={lastSentAt:now,lastSentText:text,status:"waiting",step,nextLine:"",cat:null};
+  if(l.stage==="booked"){p.fu=0;p.nextDueAt=bookedDue(l,now);}
+  else if(step==="lean_content"){p.status="parked";p.stage="closed";p.nextDueAt=null;extra.push({t:now+1,what:"leaned back: just here for the content"});}
+  else if(step==="lean_no"){p.status="parked";p.stage="declined";p.nextDueAt=null;extra.push({t:now+1,what:"call declined"});}
+  else if(/^deliver_/.test(step)){p.fu=0;p.nextDueAt=snap(winAt(now,3,0));}
+  else if(live||unsent){p.fu=0;p.nextDueAt=live?nextTouch(l,now):dueAfter(now,1);if(unsent&&l.status==="todo")p.status="waiting";}
+  else{p.fu=n;if(n>=4){p.status="parked";p.nextDueAt=null;extra.push({t:now+1,what:"parked: 4 follow-ups, no answer"});}else p.nextDueAt=dueAfter(now,n+1);}
+  if(step==="pitch"&&l.stage!=="booked")p.stage="pitched";else if(!["booked","pitched","later"].includes(l.stage)&&everReplied(l)&&["tried","goal","now","help"].includes(step))p.stage=step==="help"?"qualify":"pain";
+  if(l.stage==="later")p.stage=everReplied(l)?"rapport":"opener";
+  // Learning: credit the version, or keep Oskar's own edit as a new version.
+  let used=vid;const v=lines.find(x=>x.id===vid);
+  if(!MANUAL.has(step)&&STEP_INFO[step]){const tpl=toTemplate(text,l),lang=isPl(l)||isPlText(text)?"pl":"en";
+    if(!v||(!v.locked&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:await addLine(step,lang,tpl,"you");}}
+  if(used){bumpLine(used,x=>({sent:(x.sent||0)+1}));p.lastVar=used;p.varHist=(l.varHist||[]).concat([used]).slice(-20);p.credited=false;}
+  p.log=logged(l,{t:now,what},...extra);
+  ui.draft[l.id]=null;
+  await save(l,p,p.status==="parked"?"Sent and closed.":"Sent. Next: "+fmtWhen(p.nextDueAt),true);}
+function bookedDue(l,now){const c=l.callAt;if(!c)return null;const callDay=new Date(c).setHours(0,0,0,0);const before=snap(new Date(callDay-DAY).setHours(9,0,0,0));
+  if(now<before&&before<callDay)return before;const morning=new Date(c).setHours(9,0,0,0);if(now<morning)return morning;const pre=c-2*H;return pre>now?pre:Math.min(now+H,c);}
+async function actReply(l,msgs,via){msgs=msgs.filter(m=>m.text.trim());if(!msgs.length){toast("Nothing to log");return;}
+  const now=Date.now();let t=now;const entries=msgs.map(m=>({t:t++,what:(m.who==="me"?"replied: ":"they replied: ")+m.text.trim(),via}));
+  const lastThem=[...msgs].reverse().find(m=>m.who!=="me");const lastIsMe=msgs[msgs.length-1].who==="me";
+  const p={log:logged(l,...entries)};
+  if(lastThem){p.lastReplyAt=now;if(!l.credited&&l.lastVar){bumpLine(l.lastVar,x=>({replied:(x.replied||0)+1}));p.credited=true;}}
+  if(lastIsMe){p.status="waiting";p.fu=0;p.lastSentAt=now;p.lastSentText=msgs[msgs.length-1].text.trim();p.nextDueAt=nextTouch(Object.assign({},l,p),now);}
+  else{p.status="your_move";p.cat=null;p.nextDueAt=now;if(["opener"].includes(l.stage||"opener")||!l.stage)p.stage="rapport";if(l.stage==="later")p.stage="rapport";}
+  ui.panel[l.id]=null;ui.shots[l.id]=null;await save(l,p,lastIsMe?"Logged. Next: "+fmtWhen(p.nextDueAt):"Logged. Your move.",true);}
+async function actLiked(l){await actReply(l,[{who:"them",text:"(liked the message)"}],"like");}
+async function actBooked(l,when,says){const now=Date.now(),c=when?new Date(when).getTime():null;const hist=[...new Set(l.varHist||[])];hist.forEach(id=>bumpLine(id,x=>({booked:(x.booked||0)+1})));
+  await save(l,{stage:"booked",status:"waiting",callAt:c||null,callSays:says||"",nextDueAt:now,cat:null,log:logged(l,"call booked"+(c?": "+new Date(c).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""))},"Booked. Pre-call messages are lined up.",true);ui.panel[l.id]=null;}
+async function actLater(l,date){const d=new Date(date+"T09:00");if(isNaN(d))return toast("Pick a date");const due=snap(d.getTime());await save(l,{stage:"later",status:"waiting",nextDueAt:due,log:logged(l,"later: back on "+date)},"Back on "+fmtWhen(due),true);ui.panel[l.id]=null;}
+async function actPark(l,why){await save(l,{status:"parked",nextDueAt:null,log:logged(l,"parked"+(why?": "+why:""))},"Parked",true);}
+async function actRevive(l){await save(l,{status:everReplied(l)?"your_move":"waiting",stage:l.stage==="closed"||l.stage==="declined"?(everReplied(l)?"rapport":"opener"):l.stage,nextDueAt:Date.now(),log:logged(l,"revived")},"Back on the Desk",true);}
+
+// ===== Screenshot reading, on this device (tesseract, bundled with the page). =====
+let ocrP=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("couldn't load "+src));document.head.append(s);});}
+function ocrProgress(p){const b=document.querySelectorAll(".prog i");b.forEach(x=>{x.style.width=Math.round(p*100)+"%";});}
+function ocr(){if(!ocrP)ocrP=(async()=>{const base=new URL("ocr/",document.baseURI).href;ocrProgress(.05);
+    await loadScript(base+"tesseract.min.js");ocrProgress(.15);
+    // The language files are served as base64 text (.txt, a type the host serves): a small shim in the worker turns them back into bytes, so tesseract reads them from this page's own files.
+    const shim="const f=self.fetch.bind(self);self.fetch=(u,o)=>{const m=String(u).match(/\\/(eng|pol)\\.traineddata$/);if(!m)return f(u,o);return f("+JSON.stringify(base+"lang/")+"+m[1]+'.txt').then(r=>{if(!r.ok)throw new Error('lang '+r.status);return r.text();}).then(t=>{const b=atob(t.trim()),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Response(a);});};importScripts("+JSON.stringify(base+"worker.min.js")+");";
+    const wp=URL.createObjectURL(new Blob([shim],{type:"text/javascript"}));
+    const w=await Tesseract.createWorker("eng+pol",1,{workerPath:wp,workerBlobURL:false,corePath:base+"core/",langPath:base+"lang",gzip:false,cacheMethod:"none",logger:m=>{if(m&&typeof m.progress==="number")ocrProgress(/recogniz/.test(m.status||"")?.6+.4*m.progress:.15+.45*m.progress);}});
+    ocrProgress(.7);return w;})().catch(e=>{ocrP=null;throw e;});return ocrP;}
+// Black text on white, whatever the theme: grey levels, Otsu threshold, flipped when the text is the light part.
+function otsu(hist,n){let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,thr=128;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;thr=i;}}return thr;}
+function bwCanvas(src,sx,sy,sw,sh,scale,pad){const w=Math.round(sw*scale),h=Math.round(sh*scale);const c=document.createElement("canvas");c.width=w+2*pad;c.height=h+2*pad;const x=c.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality="high";x.drawImage(src,sx,sy,sw,sh,pad,pad,w,h);
+  const im=x.getImageData(pad,pad,w,h),d=im.data,hist=new Array(256).fill(0);for(let i=0;i<d.length;i+=4){const L=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);d[i]=L;hist[L]++;}
+  const t=otsu(hist,w*h);let below=0;for(let i=0;i<=t;i++)below+=hist[i];const lightText=below>w*h/2;
+  for(let i=0;i<d.length;i+=4){const ink=lightText?d[i]>t:d[i]<=t;d[i]=d[i+1]=d[i+2]=ink?0:255;d[i+3]=255;}x.putImageData(im,pad,pad);return c;}
+async function bitmapOf(file){return await createImageBitmap(file);}
+async function ocrText(canvas){const wk=await ocr();const r=await wk.recognize(canvas,{},{blocks:true,text:true});return r.data;}
+// Whole image (notifications, profiles): lines with their position.
+async function readImage(file){const bmp=await bitmapOf(file);const sc=bmp.width<1000?2:bmp.width>1800?1800/bmp.width:1;const c=bwCanvas(bmp,0,0,bmp.width,bmp.height,sc,0);const w=c.width,h=c.height;const data=await ocrText(c);ocrProgress(1);
+  const out=[];for(const b of (data.blocks||[]))for(const p of (b.paragraphs||[]))for(const ln of (p.lines||[])){const t=String(ln.text||"").replace(/\s+/g," ").trim();if(t)out.push({t,x0:ln.bbox.x0/w,x1:ln.bbox.x1/w,y0:ln.bbox.y0/h,y1:ln.bbox.y1/h,c:ln.confidence});}
+  out.sort((a,b)=>a.y0-b.y0);return{lines:out,text:String(data.text||""),tall:h>w*1.5,bmp};}
+// A DM thread: find the bubbles first (solid blocks of one colour against the background), read each one alone. Left half = them, right half = Oskar.
+const JUNK=/^(seen|delivered|sent|active|typing|message\.{0,3}|wiadomość|today|yesterday|dzisiaj|wczoraj|\d{1,2}:\d{2}( ?[ap]m)?|reply|replied to you|you replied|odpowiedz|view profile|instagram)\b/i;
+function bubblesOf(bmp){const W0=Math.min(bmp.width,900),sc=W0/bmp.width,H0=Math.round(bmp.height*sc);const c=document.createElement("canvas");c.width=W0;c.height=H0;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(bmp,0,0,W0,H0);const d=x.getImageData(0,0,W0,H0).data;
+  const px=(X,Y)=>{const i=(Y*W0+X)*4;return[d[i],d[i+1],d[i+2]];};const cnt={};let bg=[0,0,0],bn=0;for(let X=0;X<W0;X+=6)for(const Y of [Math.round(H0*.5),Math.round(H0*.3),Math.round(H0*.7)]){const p=px(X,Y),k=p.map(v=>v>>4).join(",");cnt[k]=(cnt[k]||0)+1;if(cnt[k]>bn){bn=cnt[k];bg=p;}}
+  const S=3,gw=Math.floor(W0/S),gh=Math.floor(H0/S),g=new Uint8Array(gw*gh);for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const p=px(gx*S+1,gy*S+1);const dd=Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2]);g[gy*gw+gx]=dd>30?1:0;}
+  const seen=new Uint8Array(gw*gh),out=[];
+  for(let i=0;i<g.length;i++){if(!g[i]||seen[i])continue;let x0=1e9,y0=1e9,x1=0,y1=0,n=0;const st=[i];seen[i]=1;
+    while(st.length){const j=st.pop();n++;const gx=j%gw,gy=(j/gw)|0;if(gx<x0)x0=gx;if(gx>x1)x1=gx;if(gy<y0)y0=gy;if(gy>y1)y1=gy;for(const k of [j-1,j+1,j-gw,j+gw]){if(k<0||k>=g.length||seen[k]||!g[k])continue;if((k===j-1&&gx===0)||(k===j+1&&gx===gw-1))continue;seen[k]=1;st.push(k);}}
+    const bw=(x1-x0+1)*S,bh=(y1-y0+1)*S,fill=n/((x1-x0+1)*(y1-y0+1));
+    if(bw>W0*.12&&bw<W0*.93&&bh>W0*.045&&fill>.55&&!(H0>W0*1.5&&(y1*S>H0*.9||y0*S<H0*.07)))out.push({x0:x0*S/sc,y0:y0*S/sc,x1:(x1+1)*S/sc,y1:(y1+1)*S/sc,mid:(x0+x1+1)/2*S/W0});}
+  return out.sort((a,b)=>a.y0-b.y0);}
+async function readThread(file){const bmp=await bitmapOf(file);const bs=bubblesOf(bmp);const msgs=[];let i=0;
+  for(const b of bs){i++;ocrProgress(.7+.3*i/bs.length);const inset=Math.round((b.y1-b.y0)*.08);const sw=b.x1-b.x0-2*inset,sh=b.y1-b.y0-2*inset;if(sw<10||sh<10)continue;
+    const scale=bmp.width<1000?2.2:bmp.width<1400?1.4:1;
+    const c=bwCanvas(bmp,b.x0+inset,b.y0+inset,sw,sh,scale,24);const data=await ocrText(c);const t=fixI(String(data.text||"").split("\n").map(x=>x.replace(/\s*[|\\/]\s*$/,"").replace(/^\s*[|\\/]\s*(?=\p{Lu})/u,"")).join(" ")).replace(/\s+([,.?!])/g,"$1").replace(/\s+/g," ").trim();
+    if(!t||data.confidence<45||JUNK.test(t)||!/\p{L}{2}/u.test(t))continue;msgs.push({who:b.mid<.5?"them":"me",text:t,on:true});}
+  ocrProgress(1);return msgs;}
+function threadOf(x){return x;}
+function fixI(t){return String(t).replace(/(^|[\s.,!?])[|](?=[\s'’]|m\b)/g,"$1I").replace(/(^|\s)l(?=\s+(am|can|could|know|think|was|have|do|did|don't|will|want|need|just|really|feel|get|guess|mean|like|see|said|would|freeze|stay|try|tried)\b)/g,"$1I");}
+// Notifications and profiles: handles and what they did.
+const HANDLE=/[a-z0-9._]{2,30}/i;
+function peopleOf(res){const out=[];const txt=res.lines.map(x=>x.t).join("\n");
+  const add=(h,src)=>{h=String(h||"").replace(/^@/,"").replace(/[.,:;]+$/,"").toLowerCase();if(!/^[a-z0-9._]{2,30}$/.test(h)||/^(and|you|your|others|the|reel|post|story)$/.test(h))return;if(!out.some(o=>o.handle===h))out.push({handle:h,name:"",src});};
+  for(const ln of txt.split("\n")){const m=ln.match(/^(.*?)\s+(started following you|liked your (reel|post|story|comment|photo|video)|commented|mentioned you|requested to follow you|zaczął|zaczęła|polubił)/i);
+    if(m){const src=/follow/i.test(m[2])?"Followed you":/liked your (reel|video)/i.test(m[2])?"Liked your reel":/liked/i.test(m[2])?"Liked your post":/comment/i.test(m[2])?"Commented":"Mentioned you";
+      m[1].replace(/\band\s+\d+\s+others?\b/ig,"").split(/,|\band\b/).forEach(h=>{const k=h.trim().split(/\s+/).pop();add(k,src);});}}
+  if(!out.length&&/followers|obserwujący/i.test(txt)&&/following|obserwowani/i.test(txt)){const top=res.lines.filter(x=>x.y0<.25);const hl=top.find(x=>/^[a-z0-9._]{3,30}$/i.test(x.t.replace(/[^\w.]/g,"")));if(hl){add(hl.t.replace(/[^\w.]/g,""),"Profile");const iFol=res.lines.findIndex(x=>/followers|obserwujący/i.test(x.t));const hi=res.lines.indexOf(hl);
+        const nameOf=t=>{const w=String(t).replace(/[^\p{L}\p{N}'’.\- ]/gu," ").split(/\s+/).filter(Boolean);while(w.length&&(w[0].length<=2||!/^\p{Lu}/u.test(w[0])))w.shift();return w.length&&!w.some(x=>/\d/.test(x))&&!/follow|posts|obserw|edit|message/i.test(w.join(" "))?w.slice(0,3).join(" "):"";};
+        const cands=res.lines.slice(hi+1,iFol>hi?iFol:hi+4).concat(res.lines.slice(iFol+1,iFol+3)).map(x=>nameOf(x.t)).filter(x=>x.length>=3);if(cands.length)out[0].name=cands[0];}}
+  return out;}
+const normT=t=>fold(t).replace(/[^\p{L}\p{N}]+/gu," ").trim();
+function alreadyLogged(l,text){const n=normT(text);if(n.length<4)return false;return (l.log||[]).some(e=>{const b=normT(bodyOf(W(e)));return b.includes(n)||n.includes(b)&&b.length>8||similar(n,b)>.8;});}
+
+// ===== Adding people =====
+const addSt={rows:[],busy:false,status:""};
+function cleanHandle(h){return String(h||"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/[/?#].*$/,"").replace(/^@/,"").toLowerCase();}
+const idOf=h=>h.replace(/[^a-z0-9_]/g,"_");
+function findLead(h){h=cleanHandle(h);return leads.find(l=>String(l.handle||"").toLowerCase()===h||l.id===idOf(h));}
+async function addFromFiles(files){const imgs=[...files].filter(f=>/^image\//.test(f.type));if(!imgs.length)return;addSt.busy=true;addSt.status="Reading "+imgs.length+" screenshot"+(imgs.length>1?"s":"")+" on this device…";renderAdd();
+  try{for(const f of imgs){const res=await readImage(f);const ppl=peopleOf(res);
+      if(!ppl.length){const th=await readThread(f);const top=res.lines.filter(x=>x.y0<.12).map(x=>x.t).join(" ");const guess=leads.find(l=>l.handle&&fold(top).includes(fold(l.handle)))||leads.find(l=>fname(l).length>2&&fold(top).includes(fold(l.name||"").split(" ")[0]));
+        if(guess&&th.length){ui.shots[guess.id]={msgs:th.map(m=>Object.assign(m,{on:!alreadyLogged(guess,m.text)}))};ui.panel[guess.id]="reply";ui.open[guess.id]=true;addSt.status="That's a chat with "+(guess.name||"@"+guess.handle)+": opened on their card below.";render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(guess.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},60);continue;}
+        addSt.status="Couldn't find a handle in that screenshot. Type it above.";continue;}
+      for(const p of ppl)if(!addSt.rows.some(r=>r.handle===p.handle))addSt.rows.push(Object.assign(p,{on:true,src:p.src==="Followed you"?"Ad":p.src}));}
+    if(addSt.rows.length)addSt.status="Check the names, then Save.";}
+  catch(e){addSt.status="Couldn't read it here ("+(e&&e.message||e)+"). Type the handles instead.";}
+  addSt.busy=false;renderAdd();}
+function addFromText(){const hs=$("handles").value.split(/[\s,]+/).map(cleanHandle).filter(h=>/^[a-z0-9._]{2,30}$/.test(h));for(const h of hs)if(!addSt.rows.some(r=>r.handle===h))addSt.rows.push({handle:h,name:"",src:"Ad",on:true});$("handles").value="";addSt.status=hs.length?"Add their names, then Save.":addSt.status;renderAdd();}
+async function saveAdds(){if(!db)return;const now=Date.now();let n=0,m=0;
+  for(const r of addSt.rows.filter(r=>r.on)){const ex=findLead(r.handle);const srcTxt=r.src==="Ad"?"Ad ("+new Date().toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+")":r.src;
+    if(ex){const p={log:logged(ex,"seen again: "+srcTxt)};if(r.name&&!ex.name)p.name=r.name;await db.collection("leads").doc(ex.id).update(p).catch(()=>{});m++;continue;}
+    const doc={handle:r.handle,name:r.name||"",source:srcTxt,stage:"opener",status:"waiting",fu:0,createdAt:now,nextDueAt:now,lastSentAt:null,lastReplyAt:null,nextLine:"",notes:"",log:[{t:now,what:"added: "+srcTxt}]};
+    try{await db.collection("leads").doc(idOf(r.handle)).set(doc);n++;}catch(_){}}
+  addSt.rows=[];addSt.status=n+" added"+(m?", "+m+" already on the Desk (logged)":"")+".";renderAdd();}
+function renderAdd(){const o=$("addOut");o.replaceChildren();if(addSt.busy)o.append(el("div",{class:"prog"},el("i")));if(addSt.status)o.append(el("div",{class:"note"},addSt.status));
+  if(!addSt.rows.length)return;
+  for(const r of addSt.rows){const ex=findLead(r.handle);o.append(el("div",{class:"msg"},el("input",{type:"checkbox",checked:r.on,onchange:e=>{r.on=e.target.checked;}}),
+    el("div",{style:"flex:1"},el("div",{class:"row"},el("input",{value:r.handle,style:"flex:1 1 140px",onchange:e=>{r.handle=cleanHandle(e.target.value);},"aria-label":"handle"}),el("input",{value:r.name,placeholder:"First name",style:"flex:1 1 120px",oninput:e=>{r.name=e.target.value;},"aria-label":"name"})),
+      el("div",{class:"chips"},["Ad","Liked your reel","Followed you","Commented","Profile"].map(s=>el("button",{class:r.src===s?"on":"",onclick:()=>{r.src=s;renderAdd();}},s))),ex?el("div",{class:"note"},"Already on the Desk: will just be logged."):null)));}
+  o.append(el("div",{class:"row"},el("button",{class:"pri",onclick:saveAdds},"Save "+addSt.rows.filter(r=>r.on).length),el("button",{onclick:()=>{addSt.rows=[];addSt.status="";renderAdd();}},"Clear")));}
+
+// ===== Cards =====
+function stageLabel(l){return {opener:"Opener",rapport:"Talking",qualify:"Qualify",pain:"Path",pitched:"Pitched",booked:"Booked",declined:"Declined",later:"Later",client:"Client",closed:"Closed"}[l.stage]||"Opener";}
+function card(l){const step=nextStep(l),live=l.status==="your_move";const info=STEP_INFO[step]||["",""];const n=fname(l);
+  const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id});
+  c.append(el("div",{class:"top"},el("div",{},el("div",{class:"who"},n||l.name||"No name yet",l.handle?el("a",{href:"https://instagram.com/"+encodeURIComponent(l.handle),target:"_blank",rel:"noopener"},"@"+l.handle):null),
+      el("div",{class:"meta"},[l.source,l.stage==="booked"&&l.callAt?"Call "+fmtWhen(l.callAt):null,l.status==="waiting"&&l.nextDueAt?"Due "+fmtWhen(l.nextDueAt):null].filter(Boolean).join(" · "))),
+    el("span",{class:"chip"+(live?" acc":"")},live?"Their move → yours":stageLabel(l))));
+  if(!n)c.append(el("div",{class:"row",style:"margin-top:10px"},el("input",{placeholder:"Their first name (every DM carries it)",style:"flex:1",onkeydown:e=>{if(e.key==="Enter")e.target.nextSibling.click();}}),el("button",{class:"ink",onclick:e=>{const v=e.target.previousSibling.value.trim();if(v)save(l,{name:v},"Name saved");}},"Save")));
+  if(/backlog/i.test(l.source||"")&&isUnsent(l))c.append(el("div",{class:"warn"},"Backlog follower: open the chat first. Talked before? Park them."));
+  const rs=lastReplies(l,3);if(live&&rs.length)rs.forEach(r=>c.append(el("div",{class:"said"},r)));
+  else{const m=lastMine(l);if(m)c.append(el("div",{class:"mine"},m.length>220?m.slice(0,220)+"…":m));}
+  if(live){const cur=catOf(l);const CATS=[["help","Wants help"],["answered","Answered"],["problem","Named a problem"],["content","Just content"],["yes","Yes to the call"],["no","No / not now"],["question","Asked something"],["free","Wants the freebie"]];
+    c.append(el("div",{class:"chips"},CATS.map(([k,t])=>el("button",{class:cur===k?"on":"",onclick:()=>save(l,{cat:k,catAt:l.lastReplyAt||0})},t))));}
+  if(everReplied(l)&&!["booked"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:4px 0"},el("input",{value:l.problem||"",placeholder:"Their problem, in their words (fills Shaun's lines)",style:"flex:1",onchange:e=>save(l,{problem:e.target.value.trim()},"Saved")})));
+  if(step){const lang=isPl(l)?"pl":"en";const vs=MANUAL.has(step)?[]:versions(step,lang);const chosen=MANUAL.has(step)?null:chooseVersion(l,step);
+    const key=l.id;let d=ui.draft[key];if(!d||d.step!==step||d.len!==(l.log||[]).length||(!d.touched&&chosen&&d.vid!==chosen.id)||(!d.touched&&chosen&&d.text!==fill(chosen.text,l))){d={step,len:(l.log||[]).length,vid:chosen&&chosen.id,text:chosen?fill(chosen.text,l):""};ui.draft[key]=d;}
+    c.append(el("div",{class:"step"},el("span",{},el("b",{},info[0])," · ",info[1]),chosen?el("span",{class:"note",style:"margin:0"},rateTxt(chosen)):null));
+    if(isPl(l)&&chosen&&chosen.lang==="en")c.append(el("div",{class:"warn"},"Polish lead: put it in Polish. Your Polish version will be kept."));
+    if(step==="needtime")c.append(bookPanel(l));
+    else{if(vs.length>1)c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;d.vid=v.id;d.text=fill(v.text,l);d.touched=false;render();}},String.fromCharCode(65+i)+" · "+pct(v)))));
+      const ta=el("textarea",{value:d.text,placeholder:MANUAL.has(step)?"Write it here, then Sent.":"",oninput:e=>{d.text=e.target.value;d.touched=true;}});c.append(ta);
+      if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
+      c.append(el("div",{class:"acts"},el("button",{class:"ink grow",disabled:!n&&!MANUAL.has(step)&&!/^ghost|booked_proof|lean_no|link|deliver/.test(step),onclick:async e=>{try{await navigator.clipboard.writeText(ta.value);e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy";},1500);}catch(_){ta.select();toast("Select and copy by hand");}}},"Copy"),
+        el("button",{class:"pri grow",onclick:()=>actSent(l,step,ta.value,d.vid)},"Sent ✓")));}}
+  else if(l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
+  const more=el("div",{class:"more"},
+    el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
+    el("button",{onclick:()=>actLiked(l)},"❤️ Liked it"),
+    !["pitched","booked"].includes(l.stage)&&everReplied(l)?el("button",{onclick:()=>save(l,{cat:"pitch",catAt:l.lastReplyAt||0,status:"your_move"})},"Pitch now"):null,
+    l.stage!=="booked"?el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Booked"):el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Call time"),
+    el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="later"?null:"later";render();}},"Later…"),
+    el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="notes"?null:"notes";render();}},"Notes"+((l.myNotes||[]).length?" ("+l.myNotes.length+")":"")),
+    l.status==="parked"||["closed","declined"].includes(l.stage)?el("button",{onclick:()=>actRevive(l)},"Bring back"):el("button",{onclick:()=>actPark(l,"")},"Park"));
+  c.append(more);
+  const pn=ui.panel[l.id];if(pn==="reply")c.append(replyPanel(l));if(pn==="book")c.append(bookPanel(l));if(pn==="later")c.append(laterPanel(l));if(pn==="notes")c.append(notesPanel(l));
+  return c;}
+const pct=v=>(v.sent||0)?Math.round(100*rateOf(v))+"% of "+v.sent:"new";
+function rateTxt(v){return (v.sent||0)?(v.replied||0)+"/"+v.sent+" replied"+((v.booked||0)?" · "+v.booked+" booked":""):"new version, being tested";}
+function replyPanel(l){const st=ui.shots[l.id]||(ui.shots[l.id]={msgs:[{who:"them",text:"",on:true}]});const p=el("div",{class:"panel"});
+  p.append(el("div",{class:"note"},"Paste what they wrote, or drop a chat screenshot here (read on this device)."));
+  const fi=el("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:e=>shotsInto(l,e.target.files)});
+  p.append(el("div",{class:"row"},el("button",{class:"sm",onclick:()=>fi.click()},"Chat screenshot"),fi,el("button",{class:"sm",onclick:()=>{st.msgs.push({who:"them",text:"",on:true});render();}},"+ message")));
+  if(st.busy)p.append(el("div",{class:"prog"},el("i")));if(st.status)p.append(el("div",{class:"note"},st.status));
+  st.msgs.forEach(m=>p.append(el("div",{class:"msg"},el("input",{type:"checkbox",checked:m.on,onchange:e=>{m.on=e.target.checked;}}),
+    el("select",{onchange:e=>{m.who=e.target.value;}},el("option",{value:"them",selected:m.who!=="me"},"They"),el("option",{value:"me",selected:m.who==="me"},"Me")),
+    el("textarea",{value:m.text,oninput:e=>{m.text=e.target.value;},placeholder:"Their message"}))));
+  p.addEventListener("dragover",e=>{e.preventDefault();});p.addEventListener("drop",e=>{e.preventDefault();shotsInto(l,e.dataTransfer.files);});
+  p.addEventListener("paste",e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();shotsInto(l,f);}});
+  p.append(el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:()=>actReply(l,st.msgs.filter(m=>m.on),st.via||"paste")},"Log it"),el("button",{onclick:()=>{ui.panel[l.id]=null;ui.shots[l.id]=null;render();}},"Cancel")));
+  return p;}
+async function shotsInto(l,files){const st=ui.shots[l.id]||(ui.shots[l.id]={msgs:[]});st.busy=true;st.status="Reading on this device…";render();
+  try{const all=[];for(const f of [...files].filter(f=>/^image\//.test(f.type))){all.push(...await readThread(f));}
+    const fresh=all.filter(m=>!alreadyLogged(l,m.text));st.msgs=fresh.length?fresh:[{who:"them",text:"",on:true}];st.via="screenshot";
+    st.status=all.length?fresh.length+" new message"+(fresh.length===1?"":"s")+" ("+(all.length-fresh.length)+" already logged). Check who said what, fix any typos, untick what's not new.":"Couldn't find messages. Paste the text instead.";}
+  catch(e){st.status="Couldn't read it here ("+(e&&e.message||e)+"). Paste the text instead.";}
+  st.busy=false;render();}
+function bookPanel(l){const p=el("div",{class:"panel"});const d=l.callAt?new Date(l.callAt):null;const iso=d?new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
+  const dt=el("input",{type:"datetime-local",value:iso}),says=el("input",{value:l.callSays||"",placeholder:"Their time, as they'd say it (e.g. 6pm)"});
+  p.append(el("div",{class:"note"},"Call time, in your time. Reminders land the day before, the morning of, and just before."),dt,el("div",{style:"height:6px"}),says,
+    el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:()=>{if(l.stage==="booked")save(l,{callAt:dt.value?new Date(dt.value).getTime():null,callSays:says.value.trim(),nextDueAt:Date.now()},"Saved");else actBooked(l,dt.value,says.value.trim());ui.panel[l.id]=null;}},l.stage==="booked"?"Save":"Mark booked")));return p;}
+function laterPanel(l){const p=el("div",{class:"panel"});const d=new Date(Date.now()+14*DAY);const v=dayKey(d);const inp=el("input",{type:"date",value:v});
+  p.append(el("div",{class:"note"},"They said not now? Pick when to come back."),inp,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:()=>actLater(l,inp.value)},"Set")));return p;}
+function notesPanel(l){const p=el("div",{class:"panel"});for(const nt of (l.myNotes||[]))p.append(el("div",{class:"note"},"• "+nt.text));if(l.notes)p.append(el("div",{class:"note"},String(l.notes).slice(0,600)));
+  const ta=el("textarea",{placeholder:"Your note about them"});p.append(ta,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:()=>{const t=ta.value.trim();if(t)save(l,{myNotes:(l.myNotes||[]).concat([{t:Date.now(),text:t}])},"Note saved");}},"Save note")));
+  const g=(l.log||[]).slice(-12);p.append(el("div",{class:"note",style:"margin-top:10px"},"Last entries:"));for(const e of g)p.append(el("div",{class:"note"},fmtWhen(e.t)+" · "+W(e).slice(0,180)));return p;}
+
+// ===== Today's numbers (for the DM sheet) =====
+function dayStats(key){const lo=new Date(key+"T00:00").getTime(),hi=lo+DAY;const S={reached:new Set(),replies:new Set(),pitched:new Set(),links:new Set(),booked:new Set(),assets:new Set(),openers:new Set()};
+  for(const l of leads){const h=l.handle||l.id;for(const e of (l.log||[])){const t=e.t||0;if(t<lo||t>=hi)continue;const w=W(e).toLowerCase();
+    if(isRep(w))S.replies.add(h);else if(isSend(w)){S.reached.add(h);if(w.startsWith("first message"))S.openers.add(h);if(/calendly\.com/.test(w))S.links.add(h);if(/youtu\.be\/ggdpqijyjts/.test(w))S.assets.add(h);}
+    if(w.startsWith("call pitched"))S.pitched.add(h);if(w.startsWith("call booked"))S.booked.add(h);}}
+  const o={};for(const k in S)o[k]=S[k].size;return o;}
+function renderTop(){const s=dayStats(dayKey(Date.now()));const due=leads.filter(l=>bucket(l)==="due").length,live=leads.filter(l=>bucket(l)==="live").length;
+  const cell=(v,t,hot)=>el("div",{class:hot?"hot":""},el("b",{},String(v)),el("span",{},t));
+  $("scale").replaceChildren(cell(live+due,"to do now",true),cell(s.reached,"reached today"),cell(s.replies,"replied"),cell(s.reached?Math.round(100*s.replies/s.reached)+"%":"–","reply rate"),cell(s.pitched,"pitched"),cell(s.booked,"booked"));
+  const merged=tpls.mergeDay===dayKey(Date.now());const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copied ✓";}catch(_){toast(t);}};
+  $("topbar").replaceChildren(
+    el("button",{class:merged?"pri sm":"sm",onclick:async()=>{await db.collection("templates").doc("mergeDay").set({text:merged?"":dayKey(Date.now())});}},merged?"Today: one window ✓":"Make today one window"),
+    el("button",{class:"sm",id:"syncBtn",onclick:()=>sync(true)},"Sync"),
+    el("button",{class:"sm",onclick:checkCal},"Calendly"));renderSync();
+  $("sub").textContent=merged?"Today runs as one window: everything due by tonight is below, each person once.":"Shaun's path, on your devices. No Claude, no tokens.";}
+
+// ===== What's working =====
+function renderWork(){const box=$("workIn");if(!$("work").open){box.replaceChildren();return;}box.replaceChildren();
+  const steps=[...new Set(lines.map(v=>v.step))].sort((a,b)=>Object.keys(STEP_INFO).indexOf(a)-Object.keys(STEP_INFO).indexOf(b));
+  box.append(el("p",{class:"note"},"Each step shows its versions. The Desk picks the one most likely to get a reply (bookings count extra), keeps testing new ones, and retires a version after 15 sends at under half the best one's rate. When you change a line before sending, your version joins the test."));
+  for(const s of steps){const vs=lines.filter(v=>v.step===s).sort((a,b)=>(a.retired-b.retired)||rateOf(b)-rateOf(a)||(b.sent||0)-(a.sent||0));
+    const t=el("table",{},el("thead",{},el("tr",{},el("th",{},(STEP_INFO[s]||[s])[0]),el("th",{class:"num"},"sent"),el("th",{class:"num"},"replied"),el("th",{class:"num"},"booked"),el("th",{}))));const tb=el("tbody");
+    for(const v of vs){const r=rateOf(v);tb.append(el("tr",{style:v.retired?"opacity:.45":""},el("td",{},el("div",{style:"white-space:pre-wrap;font-size:13px"},(v.lang==="pl"?"🇵🇱 ":"")+(v.src==="you"?"✍️ ":"")+v.text.slice(0,240)),el("span",{class:"rate"},el("i",{style:"width:"+Math.round(r*100)+"%"}))),
+      el("td",{class:"num"},String(v.sent||0)),el("td",{class:"num"},(v.replied||0)+((v.sent||0)?" ("+Math.round(r*100)+"%)":"")),el("td",{class:"num"},String(v.booked||0)),
+      el("td",{},v.locked?el("span",{class:"chip"},"fixed"):el("button",{class:"sm",onclick:()=>bumpLine(v.id,()=>({retired:!v.retired}))},v.retired?"Bring back":"Retire"))));}
+    t.append(tb);box.append(el("div",{class:"card"},t,el("div",{class:"row",style:"margin-top:8px"},el("input",{placeholder:"Add a version ({name} = their name)",style:"flex:1",onkeydown:e=>{if(e.key==="Enter"&&e.target.value.trim()){addLine(s,isPlText(e.target.value)?"pl":"en",e.target.value.trim(),"you");e.target.value="";}}}))));}}
+function renderDays(){const box=$("daysIn");if(!$("days").open){box.replaceChildren();return;}const t=el("table",{},el("thead",{},el("tr",{},["Day","reached","replied","rate","pitched","links","booked"].map((h,i)=>el("th",{class:i?"num":""},h)))));const tb=el("tbody");
+  for(let i=0;i<7;i++){const k=dayKey(Date.now()-i*DAY),s=dayStats(k);tb.append(el("tr",{},el("td",{},new Date(k+"T12:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})),[s.reached,s.replies,s.reached?Math.round(100*s.replies/s.reached)+"%":"–",s.pitched,s.links,s.booked].map(v=>el("td",{class:"num"},String(v)))));}
+  t.append(tb);box.replaceChildren(t);}
+
+// ===== Render =====
+const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["soon","Coming up",false],["later","Later (they gave a date)",false],["declined","Call declined (check-up waves only)",false],["parked","Parked and closed",false]];
+const shown={live:true,due:true};
+function render(){if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;
+  renderTop();const q=fold(ui.q);const box=$("lists");box.replaceChildren();
+  if(!loaded){box.append(el("p",{class:"empty"},"Loading your leads…"));return;}
+  const pool=q?leads.filter(l=>fold([l.name,l.handle,"@"+(l.handle||""),l.notes,(l.myNotes||[]).map(x=>x.text).join(" ")].join(" ")).includes(q)):leads;
+  const groups={};for(const l of pool)(groups[bucket(l)]=groups[bucket(l)]||[]).push(l);
+  const order={live:(a,b)=>(a.lastReplyAt||0)-(b.lastReplyAt||0),due:(a,b)=>(a.nextDueAt||0)-(b.nextDueAt||0),booked:(a,b)=>(a.callAt||9e15)-(b.callAt||9e15),soon:(a,b)=>(a.nextDueAt||0)-(b.nextDueAt||0),later:(a,b)=>(a.nextDueAt||0)-(b.nextDueAt||0)};
+  for(const [k,t,acc] of SECTIONS){const g=(groups[k]||[]).sort(order[k]||((a,b)=>(b.lastSentAt||0)-(a.lastSentAt||0)));if(!g.length&&!acc)continue;const open=q?true:!!shown[k];
+    const h=el("h2",{class:acc?"acc":""},el("span",{},t),el("span",{class:"n"},String(g.length)));
+    if(!acc&&!q){h.style.cursor="pointer";h.append(el("span",{class:"note",style:"margin:0"},open?"hide":"show"));h.addEventListener("click",()=>{shown[k]=!shown[k];render();});}
+    box.append(h);if(!g.length){box.append(el("p",{class:"empty"},k==="live"?"No one waiting on you.":"All clear. Nothing due."));continue;}
+    if(open)for(const l of g.slice(0,k==="parked"||k==="soon"?80:400))box.append(card(l));}
+  renderWork();renderDays();}
+document.addEventListener("focusout",()=>{if(render.pending)setTimeout(()=>{if(!(document.activeElement&&document.activeElement.tagName==="TEXTAREA"))render();},250);});
+
+// ===== Wiring =====
+$("q").addEventListener("input",e=>{ui.q=e.target.value;render();});
+$("handles").addEventListener("keydown",e=>{if(e.key==="Enter")addFromText();});
+$("handles").addEventListener("change",addFromText);
+$("pick").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",e=>{addFromFiles(e.target.files);e.target.value="";});
+const dz=$("drop");dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("on");});dz.addEventListener("dragleave",()=>dz.classList.remove("on"));
+dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("on");addFromFiles(e.dataTransfer.files);});
+document.addEventListener("paste",e=>{if(e.target.closest&&e.target.closest(".panel"))return;const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFromFiles(f);}});
+$("work").addEventListener("toggle",renderWork);$("days").addEventListener("toggle",renderDays);
+setInterval(()=>{if(!render.pending)render();},60e3);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
+
+// ===== Data: kept on this device, synced through Oskar's own Google script (no Claude, no tokens). =====
+const CFG_KEY="desk.cfg",DATA_KEY="desk.data";let cfg=null,S={rev:0,c:{},dirty:{}};const subs={};
+try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||"null");}catch(_){}
+try{const x=JSON.parse(localStorage.getItem(DATA_KEY)||"null");if(x&&x.c)S=Object.assign({rev:0,c:{},dirty:{}},x);}catch(_){}
+// Setup link: …/#setup=<base64 of url|key>. Read once, kept on this device, wiped from the address bar.
+(function(){const m=location.hash.match(/setup=([^&]+)/);if(!m)return;try{const [url,key]=atob(decodeURIComponent(m[1])).split("|");if(/^https:\/\/script\.google\.com\//.test(url)&&key){cfg={url,key};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));}}catch(_){}history.replaceState(null,"",location.pathname);})();
+let persistT=null;function persist(){clearTimeout(persistT);persistT=setTimeout(()=>{try{localStorage.setItem(DATA_KEY,JSON.stringify(S));}catch(e){toast("This device is out of space for the Desk data");}},300);}
+function clean(d){const o=Object.assign({},d);delete o._u;delete o._r;return o;}
+function snapOf(c){return{docs:Object.entries(S.c[c]||{}).filter(([,d])=>!d._del).map(([id,d])=>({id,data:()=>clean(d)})),metadata:{fromCache:false}};}
+function emit(c){(subs[c]||[]).forEach(f=>f(snapOf(c)));}
+function put(c,id,d){d._u=Date.now();delete d._r;(S.c[c]=S.c[c]||{})[id]=d;(S.dirty[c]=S.dirty[c]||{})[id]=1;persist();emit(c);syncSoon();}
+db={collection:c=>({onSnapshot:f=>{(subs[c]=subs[c]||[]).push(f);setTimeout(()=>f(snapOf(c)),0);return()=>{};},
+  doc:id=>({set:async d=>put(c,id,JSON.parse(JSON.stringify(d))),update:async p=>{const cur=S.c[c]&&S.c[c][id];if(!cur||cur._del)throw new Error("not found");put(c,id,Object.assign(JSON.parse(JSON.stringify(cur)),JSON.parse(JSON.stringify(p))));},delete:async()=>put(c,id,{_del:true})})})};
+const syncSt={busy:false,at:+localStorage.getItem("desk.syncAt")||0,err:""};let syncT=null;
+function syncSoon(){clearTimeout(syncT);syncT=setTimeout(()=>sync(),20e3);}
+async function api(body){const r=await fetch(cfg.url,{method:"POST",body:JSON.stringify(Object.assign({key:cfg.key},body))});const j=await r.json();if(j.error)throw new Error(j.error);return j;}
+async function sync(manual){if(!cfg){if(manual)openSettings();return;}if(syncSt.busy)return;if(!navigator.onLine){syncSt.err="offline";renderSync();return;}syncSt.busy=true;syncSt.err="";renderSync();
+  const sent={},changes={};for(const c in S.dirty)for(const id in S.dirty[c]){const d=S.c[c]&&S.c[c][id];if(!d)continue;(changes[c]=changes[c]||{})[id]=d;(sent[c]=sent[c]||{})[id]=d._u;}
+  try{const res=await api({op:"sync",rev:S.rev,changes});const touched=new Set();
+    for(const c in sent)for(const id in sent[c]){const d=S.c[c][id];if(d&&d._u===sent[c][id]){delete S.dirty[c][id];}}
+    for(const c in (res.docs||{}))for(const id in res.docs[c]){const d=res.docs[c][id],loc=S.c[c]&&S.c[c][id];if(loc&&S.dirty[c]&&S.dirty[c][id]&&(loc._u||0)>(d._u||0))continue;(S.c[c]=S.c[c]||{})[id]=d;touched.add(c);}
+    S.rev=res.rev;syncSt.at=Date.now();localStorage.setItem("desk.syncAt",String(syncSt.at));persist();touched.forEach(emit);if(manual)toast("Synced");}
+  catch(e){syncSt.err=String(e&&e.message||e);if(manual)toast("Sync failed: "+syncSt.err);}
+  syncSt.busy=false;renderSync();}
+function pending(){let n=0;for(const c in S.dirty)n+=Object.keys(S.dirty[c]).length;return n;}
+function renderSync(){const b=$("syncBtn");if(!b)return;const n=pending();b.textContent=syncSt.busy?"Syncing…":!cfg?"Set up sync":syncSt.err?"Sync ⚠︎ retry":"Sync"+(n?" ("+n+")":" ✓");b.title=syncSt.at?"Last sync "+fmtWhen(syncSt.at):"Never synced";}
+
+// ===== Ads: drop the Ads Manager CSV (per ad, per day). The sheet is written at sign-off. =====
+function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}else if(ch==='"')q=true;else if(ch===","){r.push(f);f="";}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(f);rows.push(r);r=[];f="";}else f+=ch;}if(f||r.length){r.push(f);rows.push(r);}return rows.filter(x=>x.some(y=>y.trim()));}
+async function adsFromFile(file){const rows=parseCSV(await file.text());if(rows.length<2)return toast("That CSV is empty");const h=rows[0].map(x=>x.trim().toLowerCase());
+  const col=(...names)=>h.findIndex(x=>names.some(n=>x===n||x.startsWith(n)));const cAd=col("ad name"),cDay=col("day","reporting starts"),cSp=col("amount spent"),cFo=col("instagram follows","instagram profile follows"),cRe=col("results");
+  if(cAd<0||cDay<0||cSp<0)return toast("Not the Ads Manager export (needs Ad name, Day, Amount spent)");let n=0;
+  for(const r of rows.slice(1)){const ad=String(r[cAd]||"").trim(),day=String(r[cDay]||"").trim().slice(0,10);if(!ad||!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;const num=v=>+String(v||"0").replace(/[^\d.\-]/g,"")||0;
+    await db.collection("ads").doc((day+"|"+ad).replace(/[^\w|.\- ]/g,"_")).set({day,ad,spend:num(r[cSp]),follows:cFo>=0?num(r[cFo]):0,visits:cRe>=0?num(r[cRe]):0,at:Date.now()});n++;}
+  toast(n+" ad-days saved");renderAds();}
+function renderAds(){const box=$("adsIn");if(!box||!$("adsBox").open)return;const all=Object.values(S.c.ads||{}).filter(x=>!x._del);const by={};for(const r of all)(by[r.ad]=by[r.ad]||[]).push(r);
+  const today=dayKey(Date.now()),yest=dayKey(Date.now()-DAY);const t=el("table",{},el("thead",{},el("tr",{},["Ad","last day","follows","spend","total follows","total spend","cost / follow"].map((x,i)=>el("th",{class:i?"num":""},x)))));const tb=el("tbody");
+  for(const ad of Object.keys(by).sort()){const rs=by[ad].sort((a,b)=>a.day<b.day?-1:1),last=rs[rs.length-1];const tf=rs.reduce((s,r)=>s+r.follows,0),ts=rs.reduce((s,r)=>s+r.spend,0);
+    tb.append(el("tr",{},el("td",{},ad),el("td",{class:"num"},last.day===today?"today":last.day===yest?"yesterday":last.day.slice(5)),el("td",{class:"num"},String(last.follows)),el("td",{class:"num"},last.spend.toFixed(2)),el("td",{class:"num"},String(tf)),el("td",{class:"num"},ts.toFixed(2)),el("td",{class:"num"},tf?(ts/tf).toFixed(2)+" zł":"–")));}
+  t.append(tb);const fi=el("input",{type:"file",accept:".csv,text/csv",hidden:true,onchange:e=>{[...e.target.files].forEach(adsFromFile);e.target.value="";}});
+  box.replaceChildren(el("p",{class:"note"},"Ads Manager → your column preset → breakdown by Day → Export (CSV). Drop it here or pick it. The ads sheet gets written at sign-off."),el("div",{class:"row"},el("button",{onclick:()=>fi.click()},"Pick the CSV"),fi),all.length?t:el("p",{class:"empty"},"No ad data yet."));}
+
+// ===== Content: insights screenshots → views and follows per post, ranked by follows per 1k views. =====
+function numK(x){x=String(x||"").replace(/\s/g,"").replace(/,(?=\d{3}\b)/g,"");const m=x.match(/^([\d.,]+)(k|m|tys|mln)?/i);if(!m)return 0;let v=+m[1].replace(",",".");const u=(m[2]||"").toLowerCase();if(u==="k"||u==="tys")v*=1e3;if(u==="m"||u==="mln")v*=1e6;return Math.round(v);}
+function grab(txt,label){const re=new RegExp("("+label+")\\s*[:\\n ]\\s*([\\d.,]+\\s*(?:tys\\.?|mln|k|m)?)","i"),re2=new RegExp("([\\d.,]+\\s*(?:tys\\.?|mln|k|m)?)\\s*\\n?\\s*("+label+")","i");const m=txt.match(re);if(m)return numK(m[2]);const n=txt.match(re2);return n?numK(n[1]):null;}
+async function postsFromFiles(files){const st=$("postSt");for(const f of [...files].filter(f=>/^image\//.test(f.type))){st.textContent="Reading "+f.name+" on this device…";try{const r=await readImage(f);const t=r.text;
+    const views=grab(t,"views|wyświetlenia"),follows=grab(t,"follows|obserwujący|follows from this post"),reach=grab(t,"accounts reached|reach");const title=(r.lines.find(x=>x.y0>.05&&/\p{L}{3}/u.test(x.t)&&!/insights|overview|views|reach/i.test(x.t))||{t:f.name}).t.slice(0,60);
+    await db.collection("posts").doc("p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)).set({title,views:views||0,follows:follows||0,reach:reach||0,day:dayKey(Date.now()),at:Date.now()});}catch(e){toast("Couldn't read "+f.name);}}st.textContent="Check the numbers: tap one to fix it.";renderPosts();}
+function renderPosts(){const box=$("postsIn");if(!box||!$("postsBox").open)return;const ps=Object.entries(S.c.posts||{}).filter(([,p])=>!p._del).map(([id,p])=>Object.assign({id},p)).sort((a,b)=>(b.follows/Math.max(1,b.views))-(a.follows/Math.max(1,a.views)));
+  const last=ps.reduce((m,p)=>Math.max(m,p.at||0),0);const fi=el("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:e=>{postsFromFiles(e.target.files);e.target.value="";}});
+  const ed=(p,k)=>el("input",{value:p[k],style:"width:100%;min-height:36px;padding:4px 6px;font-size:14px",onchange:e=>db.collection("posts").doc(p.id).update({[k]:k==="title"?e.target.value:numK(e.target.value)})});
+  const t=el("table",{},el("thead",{},el("tr",{},["Post","views","follows","per 1k",""].map((x,i)=>el("th",{class:i&&i<4?"num":""},x)))));const tb=el("tbody");
+  for(const p of ps)tb.append(el("tr",{},el("td",{},ed(p,"title")),el("td",{class:"num"},ed(p,"views")),el("td",{class:"num"},ed(p,"follows")),el("td",{class:"num"},p.views?(1000*p.follows/p.views).toFixed(1):"–"),el("td",{},el("button",{class:"sm",onclick:()=>db.collection("posts").doc(p.id).delete()},"×"))));
+  t.append(tb);const md="| Post | views | follows | per 1k |\n|---|---|---|---|\n"+ps.map(p=>"| "+p.title.replace(/\|/g,"/")+" | "+p.views+" | "+p.follows+" | "+(p.views?(1000*p.follows/p.views).toFixed(1):"–")+" |").join("\n");
+  box.replaceChildren(el("p",{class:"note"},"Drop each post's insights screenshot (the one with views and follows). Read on this device. Ranked by follows per 1k views, the number that counts."+(last?" Last added "+fmtWhen(last)+".":"")),
+    el("div",{class:"row"},el("button",{onclick:()=>fi.click()},"Add screenshots"),fi,ps.length?el("button",{onclick:async e=>{try{await navigator.clipboard.writeText(md);e.target.textContent="Copied ✓";}catch(_){toast("Couldn't copy");}}},"Copy table for Claude"):null),el("div",{class:"note",id:"postSt"}),ps.length?t:el("p",{class:"empty"},"No posts yet."));}
+
+// ===== Close the day: one small summary saved (Claude reads only this at sign-off). =====
+async function closeDay(){const k=dayKey(Date.now()),s=dayStats(k);const lo=new Date(k+"T00:00").getTime();const who=rx=>leads.filter(l=>(l.log||[]).some(e=>(e.t||0)>=lo&&rx.test(W(e)))).map(l=>fname(l)||l.handle);
+  const doc={day:k,n:s,replied:who(/^(they|he|she) replied/),pitched:who(/^call pitched/),booked:who(/^call booked/),live:leads.filter(l=>bucket(l)==="live").map(l=>fname(l)||l.handle),dueTomorrow:leads.filter(l=>l.status==="waiting"&&l.nextDueAt&&sameDay(l.nextDueAt,Date.now()+DAY)).length,at:Date.now()};
+  await db.collection("days").doc(k).set(doc);await sync(true);renderClose();}
+function renderClose(){const box=$("closeIn");if(!box||!$("closeBox").open)return;const k=dayKey(Date.now()),d=S.c.days&&S.c.days[k],s=dayStats(k);
+  box.replaceChildren(el("p",{class:"note"},"Saves today's numbers and syncs. Then tell Claude you're signing off: it writes both sheets from this and asks you to check."),
+    el("p",{},s.reached+" reached · "+s.replies+" replied · "+s.pitched+" pitched · "+s.links+" links · "+s.booked+" booked"),
+    el("button",{class:"pri",onclick:closeDay},d?"Closed "+fmtWhen(d.at)+" · close again":"Close the day"));}
+
+// ===== Calendly: new bookings → one tap marks the lead booked with the call time. =====
+const calSt={busy:false,list:null,err:"",at:0};
+function matchLead(ev){const n=fold(ev.name),parts=n.split(/\s+/).filter(x=>x.length>1),em=fold(ev.email||"").split("@")[0].replace(/[^a-z0-9]/g,"");
+  let best=null,bs=0;for(const l of leads){const ln=fold(l.name||""),h=fold(l.handle||"").replace(/[^a-z0-9]/g,"");let sc=0;if(ln&&ln===n)sc=3;else if(parts.length&&ln&&parts.every(p=>ln.includes(p)))sc=2.5;else if(parts[0]&&ln.split(/\s+/)[0]===parts[0])sc=1.5;if(em.length>=4&&h.length>=4&&(h.includes(em)||em.includes(h)))sc+=2;if(parts.some(p=>p.length>3&&h.includes(p)))sc+=1;if(sc>bs){bs=sc;best=l;}}return bs>=1.5?best:null;}
+async function checkCal(){if(!cfg)return openSettings();calSt.busy=true;calSt.err="";renderCal();try{const r=await api({op:"calendly"});calSt.list=r.events||[];calSt.at=Date.now();}catch(e){calSt.err=String(e.message||e)==="no_token"?"Calendly isn't connected yet (needs your Calendly token in the Google script).":"Couldn't reach Calendly: "+(e.message||e);}calSt.busy=false;renderCal();}
+function renderCal(){const box=$("cal");if(!box)return;box.replaceChildren();if(calSt.busy)return box.append(el("div",{class:"note"},"Checking Calendly…"));if(calSt.err)return box.append(el("div",{class:"banner"},calSt.err));if(!calSt.list)return;
+  const fresh=calSt.list.filter(ev=>{const l=matchLead(ev);const t=new Date(ev.start).getTime();return !l||l.stage!=="booked"||Math.abs((l.callAt||0)-t)>6e4;});
+  if(!fresh.length)return box.append(el("div",{class:"note"},"Calendly: all "+calSt.list.length+" bookings are already on the Desk."));
+  for(const ev of fresh){const l=matchLead(ev),t=new Date(ev.start).getTime();const c=el("div",{class:"card live"},el("div",{class:"who"},ev.name),el("div",{class:"meta"},"Booked "+fmtWhen(t)+(ev.answers?" · "+ev.answers.slice(0,140):"")));
+    if(l)c.append(el("div",{class:"acts"},el("button",{class:"pri grow",onclick:async()=>{await actBooked(l,new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16),l.callSays||"");calSt.list=calSt.list.filter(x=>x!==ev);renderCal();}},"Mark "+(fname(l)||"@"+l.handle)+" booked")));
+    else{const inp=el("input",{placeholder:"Their @handle on the Desk"});c.append(el("div",{class:"row",style:"margin-top:8px"},inp,el("button",{onclick:async()=>{const x=findLead(inp.value);if(!x)return toast("No one with that handle");await actBooked(x,new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16),"");calSt.list=calSt.list.filter(y=>y!==ev);renderCal();}},"Mark booked")));}
+    box.append(c);}}
+
+// ===== Settings: sync address, move data in from the old Desk, backup =====
+function openSettings(){$("setBox").open=true;renderSettings();$("setBox").scrollIntoView({behavior:"smooth"});}
+function renderSettings(){const box=$("setIn");if(!box||!$("setBox").open)return;const u=el("input",{value:cfg&&cfg.url||"",placeholder:"Google script address (https://script.google.com/…/exec)"}),k=el("input",{value:cfg&&cfg.key||"",placeholder:"Key",type:"password"});const imp=el("textarea",{placeholder:"Paste the data copied from the old Desk"});
+  box.replaceChildren(el("p",{class:"note"},"Sync runs when the app opens, when you come back to it, and 20 s after a change. The Sync button forces it."),u,el("div",{style:"height:6px"}),k,
+    el("div",{class:"row",style:"margin:8px 0 16px"},el("button",{class:"pri",onclick:()=>{cfg={url:u.value.trim(),key:k.value.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));sync(true);}},"Save and sync")),
+    el("p",{class:"note"},"Move in from the old Desk (once, on one device): paste what its \"Copy everything for the app\" button gave you."),imp,
+    el("div",{class:"row",style:"margin:8px 0 16px"},el("button",{onclick:async()=>{let x;try{x=JSON.parse(imp.value);}catch(_){return toast("That isn't the copied data");}let n=0;for(const c of ["leads","lines","templates"])for(const id in (x[c]||{})){await db.collection(c).doc(id).set(x[c][id]);n++;}toast(n+" items moved in");sync(true);}},"Move in")),
+    el("button",{onclick:async e=>{try{await navigator.clipboard.writeText(JSON.stringify({leads:Object.fromEntries(Object.entries(S.c.leads||{}).map(([i,d])=>[i,clean(d)])),lines:Object.fromEntries(Object.entries(S.c.lines||{}).map(([i,d])=>[i,clean(d)]))}));e.target.textContent="Copied ✓";}catch(_){toast("Couldn't copy");}}},"Copy a backup"));}
+
+// ===== Start =====
+render();renderAdd();
+for(const [id,fn] of [["adsBox",renderAds],["postsBox",renderPosts],["closeBox",renderClose],["setBox",renderSettings]])$(id).addEventListener("toggle",fn);
+db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
+db.collection("templates").onSnapshot(s=>{tpls={};for(const d of s.docs){const x=d.data();if(x&&typeof x.text==="string")tpls[d.id]=x.text;}render();});
+db.collection("lines").onSnapshot(s=>{lines=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!linesLoaded&&lines.length){linesLoaded=true;autoRetire();}render();});
+for(const c of ["ads","posts","days"])db.collection(c).onSnapshot(()=>{renderAds();renderPosts();renderClose();});
+if(!cfg)$("banner").replaceChildren(el("div",{class:"banner"},"Not connected yet. Open the setup link Claude gave you, or Settings at the bottom."));
+// Last insights more than a week ago and there are posts to check: a nudge, no schedule.
+setTimeout(()=>{const ps=Object.values(S.c.posts||{}).filter(p=>!p._del);const last=ps.reduce((m,p)=>Math.max(m,p.at||0),0);if(cfg&&(!last||Date.now()-last>7*DAY)&&new Date().getDay()===1)$("banner").append(el("div",{class:"banner"},"Monday: drop last week's insights screenshots in Content when you have 5 minutes."));},1500);
+renderSync();sync();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();else if(pending())sync();});
+window.addEventListener("online",()=>sync());
+setInterval(()=>renderSync(),30e3);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
+window.__desk={readImage,readThread,peopleOf,nextStep,dueAfter,fill,guessCat,S,sync};
+}
+</script>
+</body>
+</html>
