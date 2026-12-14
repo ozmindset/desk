@@ -756,9 +756,17 @@ async function closeDay(){const k=dayKey(Date.now()),s=dayStats(k);const lo=new 
   const doc={day:k,n:s,replied:who(/^(they|he|she) replied/),pitched:who(/^call pitched/),booked:who(/^call booked/),live:leads.filter(l=>bucket(l)==="live").map(l=>fname(l)||l.handle),dueTomorrow:leads.filter(l=>l.status==="waiting"&&l.nextDueAt&&sameDay(l.nextDueAt,Date.now()+DAY)).length,at:Date.now()};
   await db.collection("days").doc(k).set(doc);await sync(true);renderClose();}
 function renderClose(){const box=$("closeIn");if(!box||!$("closeBox").open)return;const k=dayKey(Date.now()),d=S.c.days&&S.c.days[k],s=dayStats(k);
-  box.replaceChildren(el("p",{class:"note"},"Saves today's numbers and syncs. Then tell Claude you're signing off: it writes both sheets from this and asks you to check."),
+  box.replaceChildren(el("p",{class:"note"},"Close the day saves today's numbers. Log it to the sheet writes them into your DM sheet (and the ads rows) right now; tap it again any time, it just updates today's row."),
     el("p",{},s.reached+" reached · "+s.replies+" replied · "+s.pitched+" pitched · "+s.links+" links · "+s.booked+" booked"),
-    el("button",{class:"pri",onclick:closeDay},d?"Closed "+fmtWhen(d.at)+" · close again":"Close the day"));}
+    el("div",{class:"row"},el("button",{class:"pri",onclick:closeDay},d?"Closed "+fmtWhen(d.at)+" · close again":"Close the day"),
+      el("button",{id:"logIt",onclick:logToSheet},"Log it to the sheet")),closeSt.msg?el("div",{class:closeSt.bad?"warn":"note",style:"white-space:pre-wrap"},closeSt.msg):null);}
+// "Log it": writes today's row in the DM sheet (and the ads rows) now, from the Desk. Safe to tap again: it rewrites that day's row, never lowers hand-filled cells.
+const closeSt={msg:"",bad:false};
+async function logToSheet(){if(!cfg)return openSettings();const b=$("logIt");if(b){b.disabled=true;b.textContent="Logging…";}
+  try{await sync(true);const r=await api({op:"signoff",day:dayKey(Date.now())});const v=r.dm&&r.dm.values||{};
+    closeSt.bad=!!(r.dm&&!r.dm.dateOk);closeSt.msg=r.dm?(r.dm.dateOk?"Logged in the DM sheet, row "+r.dm.row+": ":"Row "+r.dm.row+" isn't dated today ("+r.dm.sheetDate+"): check the sheet. Wrote: ")+(v.B||0)+" reached · "+(v.C||0)+" replied · "+(v.E||0)+" pitched · "+(v.F||0)+" links · "+(v.G||0)+" booked"+(r.ads&&typeof r.ads==="object"&&Object.keys(r.ads).length?"\nAds sheet: "+Object.entries(r.ads).map(([k,x])=>k+" through "+x.through).join(", "):typeof r.ads==="string"?"\nAds: "+r.ads:""):"Logged.";toast("Sheet updated");}
+  catch(e){closeSt.bad=true;closeSt.msg="Couldn't log it: "+(e.message||e);}
+  renderClose();}
 
 // ===== Calendly: new bookings → one tap marks the lead booked with the call time. =====
 const calSt={busy:false,list:null,err:"",at:0};
@@ -775,7 +783,7 @@ function renderCal(){const box=$("cal");if(!box)return;box.replaceChildren();if(
 
 // ===== Settings: sync address, move data in from the old Desk, backup =====
 function openSettings(){$("setBox").open=true;renderSettings();$("setBox").scrollIntoView({behavior:"smooth"});}
-function aiSettings(){return el("div",{},el("h2",{style:"margin:6px 0 4px;font-size:15px"},"AI manager"),el("p",{class:"note"},"The 💬 Manager runs Claude on your own Claude plan through Claude Code on your Mac (no API key, no extra cost). Your Mac checks for new messages once a minute and needs to be on. Once a day it also reviews the Desk and leaves ready suggestions in the Manager box."),
+function aiSettings(){return el("div",{},el("h2",{style:"margin:6px 0 4px;font-size:15px"},"AI manager"),el("p",{class:"note"},"The 💬 Manager is a free open AI model (Qwen 3.5 9B) running on your Mac through Ollama: no cost, no Claude tokens, private. Your Mac checks for new messages once a minute and needs to be on. Once a day it reviews the Desk and leaves ready suggestions in the Manager box. It can make small app changes you approve (checked before they go live); bigger builds go to Claude."),
   el("div",{class:"row",style:"margin:6px 0 14px"},el("button",{onclick:()=>aiAsk("Run the daily review now: look at the whole Desk and leave your suggestions in my Manager box.")},"Run a review now")));}
 // Your videos: link, what it's about (goes into "I've got a short video about …"), and the words that make it fit a lead.
 function videosPanel(){const wrap=el("div",{});wrap.append(el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Your videos"),el("p",{class:"note"},"A card shows “A video fits” only when a lead's own words contain one of a video's fit words. “About” finishes the line “I've got a short video about …”."));
@@ -807,8 +815,8 @@ function renderOff(){const box=$("offIn");const today=dayKey(Date.now());
     el("div",{class:"row",style:"margin:12px 0"},el("button",{class:"pri grow",id:"offGo",onclick:go},"Change to unavailable"),el("button",{onclick:()=>$("off").close()},"Close")),offSt.msg?el("div",{class:"warn"},offSt.msg):null,el("h2",{style:"margin:14px 0 4px;font-size:14px"},"Coming up"),list);}
 function renderOffBusy(){const b=$("offGo");if(b){b.disabled=true;b.textContent="Adding…";}}
 
-// ===== AI manager (Oskar, 14 Dec 2026: no extra costs). The chat lives in the Desk data (collection aiChat); Claude Code on Oskar's Mac answers it on his
-// own Claude plan (tools/desk_manager.py, checks once a minute). No API key. Suggestions wait in the Manager box; Desk changes apply here with one tap,
+// ===== AI manager (Oskar, 14 Dec 2026: free, no tokens). The chat lives in the Desk data (collection aiChat); a local open model (Qwen 3.5 9B via Ollama)
+// on Oskar's Mac answers it (tools/desk_manager.py, checks once a minute). No API key, no Claude usage. Suggestions wait in the Manager box; Desk changes apply here with one tap,
 // app changes ("app_change") are sent back to the Mac to build and publish.
 const AI={pend:null,poll:null};
 const AI_ACTIONS={update_lead:["handle","why"],save_line:["step","lang","text","why"],retire_line:["id","why"],pin_line:["id","pinned"],save_video:["url","about","keys","why"],app_change:["request"]};
@@ -834,13 +842,13 @@ function aiPoll(){clearInterval(AI.poll);AI.poll=setInterval(()=>{if(!$("ai").op
 function aiSuggsWaiting(){return Object.values(S.c.aiSugg||{}).some(d=>!d._del&&d.status==="approved");}
 function md(t){const d=el("div",{class:"aitxt"});String(t||"").split(/\n{2,}/).forEach(p=>d.append(el("p",{},p)));return d;}
 function renderAI(){const dlg=$("ai");if(!dlg||!dlg.open)return;const box=$("aiMsgs");box.replaceChildren();const ch=aiChat();
-  if(!ch.length)box.append(el("div",{class:"note"},"Ask me anything about your leads and lines, or tell me to change something (even the app itself). I run on your Claude plan through your Mac: no extra cost. Answers take about a minute or two, and your Mac needs to be on."));
-  for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new")box.append(el("div",{class:"aithink"},Date.now()-d.at>4*60000?"Still waiting: is your Mac awake, with the Desk worker on?":"Your Mac is on it…"));}
+  if(!ch.length)box.append(el("div",{class:"note"},"Ask me anything about your leads and lines, or tell me to change something (even the app itself). I'm a free AI (Qwen 3.5 9B) running on your Mac: no cost, no Claude tokens. Answers take a few minutes, and your Mac needs to be on."));
+  for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new")box.append(el("div",{class:"aithink"},Date.now()-d.at>8*60000?"Still waiting: is your Mac awake? (the free AI can take a few minutes)":"Your Mac is on it…"));}
     else box.append(el("div",{class:"aibot"},md(d.text)));}
   const sg=aiSuggs();if(sg.length)box.append(el("div",{class:"note",style:"margin-top:8px"},sg.length+" suggestion"+(sg.length>1?"s":"")+" waiting in the Manager box (top of the Desk)."));
   if(aiSuggsWaiting())box.append(el("div",{class:"aithink"},"Building an approved app change on your Mac…"));box.scrollTop=box.scrollHeight;}
 function openAI(prefill){const d=$("ai");if(!d.open)d.showModal();const inp=$("aiIn");if(prefill){inp.value=prefill;inp.focus();}renderAIHead();renderAI();sync(true).then(renderAI);aiPoll();}
-function renderAIHead(){$("aiHead").replaceChildren(el("div",{style:"flex:1"},el("b",{},"Manager"),el("div",{class:"note",style:"margin:0"},"Claude on your plan, via your Mac · no extra cost")),
+function renderAIHead(){$("aiHead").replaceChildren(el("div",{style:"flex:1"},el("b",{},"Manager"),el("div",{class:"note",style:"margin:0"},"free AI on your Mac · Qwen 3.5 9B · no cost")),
   el("button",{class:"sm",onclick:async()=>{if(!confirm("Clear this chat?"))return;for(const d of aiChat())await db.collection("aiChat").doc(d.id).update({_del:true});renderAI();}},"Clear"),el("button",{class:"sm",onclick:()=>$("ai").close()},"✕"));}
 
 // ===== Start =====
