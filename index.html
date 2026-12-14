@@ -555,7 +555,7 @@ function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;
 async function adsFromFile(file){const rows=parseCSV(await file.text());if(rows.length<2)return toast("That CSV is empty");const h=rows[0].map(x=>x.trim().toLowerCase());
   const col=(...names)=>h.findIndex(x=>names.some(n=>x===n||x.startsWith(n)));const cAd=col("ad name"),cDay=col("day","reporting starts"),cSp=col("amount spent"),cFo=col("instagram follows","instagram profile follows"),cRe=col("results");
   if(cAd<0||cDay<0||cSp<0)return toast("Not the Ads Manager export (needs Ad name, Day, Amount spent)");let n=0;
-  for(const r of rows.slice(1)){const ad=String(r[cAd]||"").trim(),day=String(r[cDay]||"").trim().slice(0,10);if(!ad||!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;const num=v=>+String(v||"0").replace(/[^\d.\-]/g,"")||0;
+  let lastAd="";for(const r of rows.slice(1)){const ad=String(r[cAd]||"").trim()||lastAd;lastAd=ad;const day=String(r[cDay]||"").trim().slice(0,10);if(!ad||!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;const num=v=>+String(v||"0").replace(/[^\d.\-]/g,"")||0;
     await db.collection("ads").doc((day+"|"+ad).replace(/[^\w|.\- ]/g,"_")).set({day,ad,spend:num(r[cSp]),follows:cFo>=0?num(r[cFo]):0,visits:cRe>=0?num(r[cRe]):0,at:Date.now()});n++;}
   toast(n+" ad-days saved");renderAds();}
 function renderAds(){const box=$("adsIn");if(!box||!$("adsBox").open)return;const all=Object.values(S.c.ads||{}).filter(x=>!x._del);const by={};for(const r of all)(by[r.ad]=by[r.ad]||[]).push(r);
