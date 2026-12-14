@@ -106,6 +106,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </header>
 <div id="banner"></div>
 <div id="cal"></div>
+<dialog id="off" style="border:0;border-radius:16px;padding:0;max-width:440px;width:calc(100% - 24px);background:var(--card);color:var(--ink)"><div id="offIn" style="padding:18px"></div></dialog>
 <div class="drop" id="drop">
   <p><b>Add people.</b> Drop, paste or pick screenshots (follows, likes, a profile, a chat), or type handles. Read on this device, free.</p>
   <div class="row">
@@ -474,7 +475,8 @@ function renderTop(){const s=dayStats(dayKey(Date.now()));const due=leads.filter
   $("topbar").replaceChildren(
     el("button",{class:merged?"pri sm":"sm",onclick:async()=>{await db.collection("templates").doc("mergeDay").set({text:merged?"":dayKey(Date.now())});}},merged?"Today: one window ✓":"Make today one window"),
     el("button",{class:"sm",id:"syncBtn",onclick:()=>sync(true)},"Sync"),
-    el("button",{class:"sm",onclick:checkCal},"Calendly"));renderSync();
+    el("button",{class:"sm",onclick:checkCal},"Calendly"),
+    el("button",{class:"sm",onclick:openOff},"Time off"));renderSync();
   $("sub").textContent=merged?"Today runs as one window: everything due by tonight is below, each person once.":"Shaun's path, on your devices. No Claude, no tokens.";}
 
 // ===== What's working =====
@@ -610,6 +612,23 @@ function renderSettings(){const box=$("setIn");if(!box||!$("setBox").open)return
     el("p",{class:"note"},"Move in from the old Desk (once, on one device): paste what its \"Copy everything for the app\" button gave you."),imp,
     el("div",{class:"row",style:"margin:8px 0 16px"},el("button",{onclick:async()=>{let x;try{x=JSON.parse(imp.value);}catch(_){return toast("That isn't the copied data");}let n=0;for(const c of ["leads","lines","templates"])for(const id in (x[c]||{})){await db.collection(c).doc(id).set(x[c][id]);n++;}toast(n+" items moved in");sync(true);}},"Move in")),
     el("button",{onclick:async e=>{try{await navigator.clipboard.writeText(JSON.stringify({leads:Object.fromEntries(Object.entries(S.c.leads||{}).map(([i,d])=>[i,clean(d)])),lines:Object.fromEntries(Object.entries(S.c.lines||{}).map(([i,d])=>[i,clean(d)]))}));e.target.textContent="Copied ✓";}catch(_){toast("Couldn't copy");}}},"Copy a backup"));}
+
+
+// ===== Time off: pick days and hours → "Off" events in Google Calendar → Calendly stops offering those times. =====
+const offSt={list:null,busy:false,msg:""};
+function openOff(){if(!cfg)return openSettings();$("off").showModal();renderOff();loadOff();}
+async function loadOff(){try{offSt.list=(await api({op:"offList"})).blocks||[];}catch(e){offSt.msg="Couldn't read your calendar: "+(e.message||e);}renderOff();}
+function renderOff(){const box=$("offIn");const today=dayKey(Date.now());
+  const d1=el("input",{type:"date",value:today,min:today}),d2=el("input",{type:"date",value:today,min:today}),t1=el("input",{type:"time",value:"09:00"}),t2=el("input",{type:"time",value:"18:00"}),all=el("input",{type:"checkbox",style:"width:22px;height:22px"});
+  const times=el("div",{class:"row"},el("label",{style:"flex:1"},"From ",t1),el("label",{style:"flex:1"},"To ",t2));all.onchange=()=>{times.style.display=all.checked?"none":"";};
+  const go=async()=>{const a=new Date(d1.value+"T00:00"),b=new Date((d2.value||d1.value)+"T00:00");if(isNaN(a)||b<a)return toast("Check the dates");const ranges=[];
+    for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=dayKey(d);if(all.checked)ranges.push({allDay:true,day:k});else{const s=new Date(k+"T"+t1.value),e=new Date(k+"T"+t2.value);if(e<=s)return toast("End time must be after start");ranges.push({start:s.getTime(),end:e.getTime()});}}
+    offSt.busy=true;renderOffBusy();try{const r=await api({op:"offAdd",ranges});toast(r.made+" block"+(r.made===1?"":"s")+" added. Calendly won't offer those times.");}catch(e){toast("Didn't work: "+(e.message||e));}offSt.busy=false;loadOff();};
+  const list=offSt.list==null?el("p",{class:"note"},"Loading your time off…"):!offSt.list.length?el("p",{class:"note"},"No time off set."):el("div",{},offSt.list.map(x=>el("div",{class:"row",style:"justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"},el("span",{},x.allDay?new Date(x.start).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" · all day":fmtWhen(x.start)+" – "+new Date(x.end).toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"})),el("button",{class:"sm",onclick:async()=>{await api({op:"offDel",id:x.id});loadOff();}},"Remove"))));
+  box.replaceChildren(el("h2",{style:"margin:0 0 10px"},"Time off"),el("p",{class:"note"},"Pick the days and hours you're unavailable. They go into your Google Calendar as \"Off\", and Calendly stops offering them."),
+    el("div",{class:"row"},el("label",{style:"flex:1"},"From day",d1),el("label",{style:"flex:1"},"To day",d2)),el("label",{class:"row",style:"margin:10px 0"},all,"All day"),times,
+    el("div",{class:"row",style:"margin:12px 0"},el("button",{class:"pri grow",id:"offGo",onclick:go},"Change to unavailable"),el("button",{onclick:()=>$("off").close()},"Close")),offSt.msg?el("div",{class:"warn"},offSt.msg):null,el("h2",{style:"margin:14px 0 4px;font-size:14px"},"Coming up"),list);}
+function renderOffBusy(){const b=$("offGo");if(b){b.disabled=true;b.textContent="Adding…";}}
 
 // ===== Start =====
 render();renderAdd();
