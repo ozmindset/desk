@@ -329,10 +329,25 @@ function bwCanvas(src,sx,sy,sw,sh,scale,pad){const w=Math.round(sw*scale),h=Math
   const im=x.getImageData(pad,pad,w,h),d=im.data,hist=new Array(256).fill(0);for(let i=0;i<d.length;i+=4){const L=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);d[i]=L;hist[L]++;}
   const t=otsu(hist,w*h);let below=0;for(let i=0;i<=t;i++)below+=hist[i];const lightText=below>w*h/2;
   for(let i=0;i<d.length;i+=4){const ink=lightText?d[i]>t:d[i]<=t;d[i]=d[i+1]=d[i+2]=ink?0:255;d[i+3]=255;}x.putImageData(im,pad,pad);return c;}
+// Notifications/profiles: keep only grey-ish text pixels (white text in dark mode, black in light), so blue buttons, red hearts and photo colours vanish; big blobs (avatars, photos) are wiped.
+function textCanvas(src,scale){const w=Math.round(src.width*scale),h=Math.round(src.height*scale);const c=document.createElement("canvas");c.width=w+40;c.height=h+40;const x=c.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality="high";x.drawImage(src,0,0,src.width,src.height,20,20,w,h);
+  const im=x.getImageData(20,20,w,h),d=im.data,n=w*h,ink=new Uint8Array(n);const hist=new Array(256).fill(0);for(let i=0;i<n;i++){const j=i*4;hist[Math.round(.299*d[j]+.587*d[j+1]+.114*d[j+2])]++;}
+  let acc=0,med=0;for(;med<256;med++){acc+=hist[med];if(acc>n/2)break;}const dark=med<128;
+  // colour anywhere near a pixel (photos, buttons, thumbnails, hearts) wipes it: text sits on flat grey
+  const R=Math.max(6,Math.round(w/110)),I=new Int32Array((w+1)*(h+1));for(let y=0;y<h;y++){let row=0;for(let x2=0;x2<w;x2++){const j=(y*w+x2)*4;row+=Math.max(d[j],d[j+1],d[j+2])-Math.min(d[j],d[j+1],d[j+2])>45?1:0;I[(y+1)*(w+1)+x2+1]=I[y*(w+1)+x2+1]+row;}}
+  const near=(x2,y)=>{const a0=Math.max(0,x2-R),b0=Math.max(0,y-R),a1=Math.min(w,x2+R+1),b1=Math.min(h,y+R+1);return I[b1*(w+1)+a1]-I[b0*(w+1)+a1]-I[b1*(w+1)+a0]+I[b0*(w+1)+a0];};
+  for(let i=0;i<n;i++){const j=i*4,r=d[j],g=d[j+1],b=d[j+2],L=.299*r+.587*g+.114*b,y=(i/w)|0;ink[i]=(dark?L>125:L<130)&&near(i-y*w,y)<3?1:0;}
+  // wipe ink blobs taller than ~3 text lines (avatars, photos, thumbnails)
+  const lab=new Int32Array(n),maxH=Math.max(60,Math.round(h*.06)),st=[];let id=0;
+  for(let i=0;i<n;i++){if(!ink[i]||lab[i])continue;id++;let y0=1e9,y1=0,x0=1e9,x1=0;const mem=[];st.push(i);lab[i]=id;
+    while(st.length){const k=st.pop();mem.push(k);const yy=(k/w)|0,xx=k-yy*w;if(yy<y0)y0=yy;if(yy>y1)y1=yy;if(xx<x0)x0=xx;if(xx>x1)x1=xx;
+      if(xx>0&&ink[k-1]&&!lab[k-1]){lab[k-1]=id;st.push(k-1);}if(xx<w-1&&ink[k+1]&&!lab[k+1]){lab[k+1]=id;st.push(k+1);}if(k>=w&&ink[k-w]&&!lab[k-w]){lab[k-w]=id;st.push(k-w);}if(k+w<n&&ink[k+w]&&!lab[k+w]){lab[k+w]=id;st.push(k+w);}}
+    if(y1-y0>maxH*.75||x1-x0>maxH*3)for(const k of mem)ink[k]=0;}
+  for(let i=0;i<n;i++){const j=i*4;d[j]=d[j+1]=d[j+2]=ink[i]?0:255;d[j+3]=255;}x.putImageData(im,20,20);return c;}
 async function bitmapOf(file){return await createImageBitmap(file);}
 async function ocrText(canvas){const wk=await ocr();const r=await wk.recognize(canvas,{},{blocks:true,text:true});return r.data;}
 // Whole image (notifications, profiles): lines with their position.
-async function readImage(file){const bmp=await bitmapOf(file);const sc=bmp.width<1000?2:bmp.width>1800?1800/bmp.width:1;const c=bwCanvas(bmp,0,0,bmp.width,bmp.height,sc,0);const w=c.width,h=c.height;const data=await ocrText(c);ocrProgress(1);
+async function readImage(file){const bmp=await bitmapOf(file);const sc=Math.min(2.5,Math.max(1,1520/bmp.width));const c=textCanvas(bmp,sc);const w=c.width,h=c.height;const data=await ocrText(c);ocrProgress(1);
   const out=[];for(const b of (data.blocks||[]))for(const p of (b.paragraphs||[]))for(const ln of (p.lines||[])){const t=String(ln.text||"").replace(/\s+/g," ").trim();if(t)out.push({t,x0:ln.bbox.x0/w,x1:ln.bbox.x1/w,y0:ln.bbox.y0/h,y1:ln.bbox.y1/h,c:ln.confidence});}
   out.sort((a,b)=>a.y0-b.y0);return{lines:out,text:String(data.text||""),tall:h>w*1.5,bmp};}
 // A DM thread: find the bubbles first (solid blocks of one colour against the background), read each one alone. Left half = them, right half = Oskar.
@@ -357,10 +372,17 @@ function fixI(t){return String(t).replace(/(^|[\s.,!?])[|](?=[\s'’]|m\b)/g,"$1
 // Notifications and profiles: handles and what they did.
 const HANDLE=/[a-z0-9._]{2,30}/i;
 function peopleOf(res){const out=[];const txt=res.lines.map(x=>x.t).join("\n");
-  const add=(h,src)=>{h=String(h||"").replace(/^@/,"").replace(/[.,:;]+$/,"").toLowerCase();if(!/^[a-z0-9._]{2,30}$/.test(h)||/^(and|you|your|others|the|reel|post|story)$/.test(h))return;if(!out.some(o=>o.handle===h))out.push({handle:h,name:"",src});};
-  for(const ln of txt.split("\n")){const m=ln.match(/^(.*?)\s+(started following you|liked your (reel|post|story|comment|photo|video)|commented|mentioned you|requested to follow you|zaczął|zaczęła|polubił)/i);
-    if(m){const src=/follow/i.test(m[2])?"Followed you":/liked your (reel|video)/i.test(m[2])?"Liked your reel":/liked/i.test(m[2])?"Liked your post":/comment/i.test(m[2])?"Commented":"Mentioned you";
-      m[1].replace(/\band\s+\d+\s+others?\b/ig,"").split(/,|\band\b/).forEach(h=>{const k=h.trim().split(/\s+/).pop();add(k,src);});}}
+  const add=(h,src)=>{h=String(h||"").replace(/^@/,"").replace(/^[^a-z0-9_]+|[^a-z0-9_]+$/gi,"").toLowerCase();if(!/^[a-z0-9._]{2,30}$/.test(h)||!/[a-z]/.test(h)||/^(and|you|your|others|other|the|reel|post|story|from|ad|ads|today|yesterday|featured|follow|back|liked|started|following|this|week|month|earlier|new)$/.test(h))return;
+    const o=out.find(o=>o.handle===h);if(!o)out.push({handle:h,name:"",src});else if(o.src==="Liked your reel"&&src!=="Liked your reel")o.src=src;};
+  const tok=seg=>{const tk=String(seg).trim().split(/\s+/).map(x=>x.replace(/^[^a-z0-9_]+|[^a-z0-9_]+$/gi,"")).filter(x=>/^[a-z0-9._]{2,30}$/i.test(x)&&/[a-z]/i.test(x));return tk.length?tk[tk.length-1]:"";};
+  const L=res.lines.map(x=>x.t.replace(/\bF?oll?o?w?\s*b?ack\b|\bFoll\b|\bMessage\b|\bObserwuj\b/gi," "));
+  L.forEach((ln,i)=>{const after=(ln+" "+(L[i+1]||"")+" "+(L[i+2]||"")).replace(/\s+/g,"");
+    // "handle started following [you] [from your ad]": the handle always sits right before "started" on the first line
+    const tail=k=>(ln.slice(k)+" "+(L[i+1]||"")+" "+(L[i+2]||"")).replace(/[^\p{L}\p{N}]+/gu,"").toLowerCase();
+    let m=ln.match(/^(.*?)\s+(started|zacz(?:ął|ęła))\b/i);if(m&&/^(started.{0,4}follow|zacz\S{0,8}obserw)/.test(tail(m[1].length))){const h=tok(m[1]);const rest=after.slice(after.toLowerCase().search(/started|zacz/));const ad=/fromyourad|ztwojejreklamy/i.test(rest.split(/started|zacz/i).slice(0,2).join(""));add(h,ad?"Ad":"Followed you");return;}
+    // "a, b and others liked your reel" / "a liked your reel" / "a commented"
+    m=ln.match(/^(.*?)\s+(?:and\s+(?:\d+\s+)?others?\b|liked?\b|commented\b|mentioned\b|polubił)/i);if(m&&/^(and\d*others?)?(liked?\S{0,3}your|commentedon|commented\S|mentionedyou|polubi\S{0,4}tw)/.test(tail(m[1].length))){const kind=/comment/i.test(after)?"Commented":/mention/i.test(after)?"Mentioned you":/your(post|photo)/i.test(after)?"Liked your post":"Liked your reel";
+      m[1].split(/,|\band\b/).forEach(seg=>add(tok(seg),kind));}});
   if(!out.length&&/followers|obserwujący/i.test(txt)&&/following|obserwowani/i.test(txt)){const top=res.lines.filter(x=>x.y0<.25);const hl=top.find(x=>/^[a-z0-9._]{3,30}$/i.test(x.t.replace(/[^\w.]/g,"")));if(hl){add(hl.t.replace(/[^\w.]/g,""),"Profile");const iFol=res.lines.findIndex(x=>/followers|obserwujący/i.test(x.t));const hi=res.lines.indexOf(hl);
         const nameOf=t=>{const w=String(t).replace(/[^\p{L}\p{N}'’.\- ]/gu," ").split(/\s+/).filter(Boolean);while(w.length&&(w[0].length<=2||!/^\p{Lu}/u.test(w[0])))w.shift();return w.length&&!w.some(x=>/\d/.test(x))&&!/follow|posts|obserw|edit|message/i.test(w.join(" "))?w.slice(0,3).join(" "):"";};
         const cands=res.lines.slice(hi+1,iFol>hi?iFol:hi+4).concat(res.lines.slice(iFol+1,iFol+3)).map(x=>nameOf(x.t)).filter(x=>x.length>=3);if(cands.length)out[0].name=cands[0];}}
@@ -379,10 +401,16 @@ async function addFromFiles(files){const imgs=[...files].filter(f=>/^image\//.te
       if(!ppl.length){const th=await readThread(f);const top=res.lines.filter(x=>x.y0<.12).map(x=>x.t).join(" ");const guess=leads.find(l=>l.handle&&fold(top).includes(fold(l.handle)))||leads.find(l=>fname(l).length>2&&fold(top).includes(fold(l.name||"").split(" ")[0]));
         if(guess&&th.length){const prev=ui.shots[guess.id];ui.shots[guess.id]={via:"screenshot",msgs:mergeMsgs(guess,prev&&prev.via==="screenshot"?prev.msgs:[],th)};ui.panel[guess.id]="reply";ui.open[guess.id]=true;addSt.status="That's a chat with "+(guess.name||"@"+guess.handle)+": opened on their card below.";render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(guess.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},60);continue;}
         addSt.status="Couldn't find a handle in that screenshot. Type it above.";continue;}
-      for(const p of ppl)if(!addSt.rows.some(r=>r.handle===p.handle))addSt.rows.push(Object.assign(p,{on:true,src:p.src==="Followed you"?"Ad":p.src}));}
-    if(addSt.rows.length)addSt.status="Check the names, then Save.";}
+      for(const p of ppl){const r=addSt.rows.find(r=>r.handle===p.handle);if(!r)addSt.rows.push(Object.assign(p,{on:true}));else if(r.src==="Liked your reel"&&p.src!=="Liked your reel")r.src=p.src;};}
+    fixMisreads();if(addSt.rows.length)addSt.status="Check the names, then Save.";}
   catch(e){addSt.status="Couldn't read it here ("+(e&&e.message||e)+"). Type the handles instead.";}
   addSt.busy=false;renderAdd();}
+// One letter misread ("is6521741" vs "js6521741", "aa_a" vs "_sit__aa_a"): fold it into the handle seen elsewhere in this batch (only within the batch: a Desk handle one letter off may be a different person).
+function lev1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i);}
+function fixMisreads(){
+  for(const r of [...addSt.rows]){if(findLead(r.handle))continue;const others=addSt.rows.filter(o=>o!==r).map(o=>o.handle);
+    const t=others.find(o=>o!==r.handle&&((r.handle.length>=4&&o.length>r.handle.length&&o.endsWith(r.handle))||(r.handle.length>=6&&lev1(o,r.handle))));if(!t)continue;
+    const o=addSt.rows.find(x=>x.handle===t);addSt.rows.splice(addSt.rows.indexOf(r),1);if(o.src==="Liked your reel"&&r.src!=="Liked your reel")o.src=r.src;}}
 function addFromText(){const hs=$("handles").value.split(/[\s,]+/).map(cleanHandle).filter(h=>/^[a-z0-9._]{2,30}$/.test(h));for(const h of hs)if(!addSt.rows.some(r=>r.handle===h))addSt.rows.push({handle:h,name:"",src:"Ad",on:true});$("handles").value="";addSt.status=hs.length?"Add their names, then Save.":addSt.status;renderAdd();}
 async function saveAdds(){if(!db)return;const now=Date.now();let n=0,m=0;
   for(const r of addSt.rows.filter(r=>r.on)){const ex=findLead(r.handle);const srcTxt=r.src==="Ad"?"Ad ("+new Date().toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+")":r.src;
@@ -647,7 +675,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();els
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
-window.__desk={readImage,readThread,peopleOf,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={readImage,readThread,peopleOf,addFromFiles,addSt,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
