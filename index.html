@@ -918,7 +918,10 @@ function suggBox(sid){const x=(S.c.aiSugg||{})[sid];if(!x||x._del)return null;co
     sg.result?el("div",{class:"note",style:"margin:4px 0 0"},(st==="undone"?"Undone. ":"")+sg.result):null,
     el("div",{class:"chips",style:"margin:6px 0 0"},st==="open"?el("button",{class:"sm pri",onclick:()=>aiApplySugg(sg)},"Apply"):el("span",{class:"chip"+(st==="done"?" acc":"")},{done:"Applied ✓",approved:"Approved: building",building:"Building on your Mac…",failed:"Didn't work",undone:"Undone",dismissed:"Dismissed",applying:"Applying…"}[st]||st),
       st==="done"&&sg.undo&&Object.keys(sg.undo).length?el("button",{class:"sm",onclick:()=>aiUndoSugg(sg)},"Undo"):null,st==="open"?el("button",{class:"sm",onclick:()=>db.collection("aiSugg").doc(sid).update({status:"dismissed"})},"Dismiss"):null));}
-function renderAI(){const dlg=$("ai");if(!dlg||!dlg.open)return;const box=$("aiMsgs");const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.replaceChildren();const ch=aiChat();
+// A dot on the Manager button when an answer came in while the chat was closed.
+function renderFab(){const b=$("aiBtn");if(!b)return;const seen=+localStorage.getItem("desk.aiSeen")||0;const unread=aiChat().some(d=>d.role==="assistant"&&d.at>seen);const wait=aiWaiting();
+  b.textContent=wait?"💬 Manager · working…":unread?"💬 Manager ●":"💬 Manager";b.style.outline=unread&&!wait?"3px solid var(--ok)":"";}
+function renderAI(){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return;localStorage.setItem("desk.aiSeen",String(Date.now()));const box=$("aiMsgs");const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.replaceChildren();const ch=aiChat();
   if(!ch.length)box.append(el("div",{class:"note"},"Ask about your leads and lines, or tell me what to change: “park @x”, “add @y, she liked my reel”, “move everyone due tonight to tomorrow 9:00”, “write a better 1-2-3 ask”. I'm a free AI running on your Mac (no cost, no Claude tokens). Changes apply straight away with Undo."));
   for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new"){const o=AI.out&&(AI.out.replyTo||[]).includes(d.id)?AI.out:null;
         if(o&&o.text)box.append(el("div",{class:"aibot"},md(o.text),el("div",{class:"aithink"},"writing…")));else box.append(el("div",{class:"aithink"},o&&o.stage?"Your Mac is "+o.stage+"…":Date.now()-AI.beat>90000?"Your Mac looks asleep or offline: it answers when it's back.":"Your Mac is on it…"));}}
@@ -939,7 +942,7 @@ render();renderAdd();
 {const starts=[["What needs me now?","What needs me right now? Who first, and what do I send?"],["Closest to a call","Who's closest to booking a call, and what do I send them?"],["Failing lines","Which lines are failing? Write a better version for the worst one, in my voice."],["Tidy the Desk","Find cards that don't make sense (no name, stuck, wrong stage) and fix them."],["Today's numbers","How did today go? Numbers and who replied."]];
  $("aiStart").replaceChildren(...starts.map(([t,q])=>el("button",{class:"sm",onclick:()=>aiAsk(q)},t)));
  $("aiBtn").onclick=()=>openAI();$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";aiAsk(v);};db.collection("aiChat").onSnapshot(()=>renderAI());$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
- $("ai").addEventListener("close",()=>{if(!aiWaiting())clearTimeout(AI.poll);});
+ $("ai").addEventListener("close",()=>{localStorage.setItem("desk.aiSeen",String(Date.now()));renderFab();if(!aiWaiting())clearTimeout(AI.poll);});
 }
 for(const [id,fn] of [["adsBox",renderAds],["postsBox",renderPosts],["closeBox",renderClose],["setBox",renderSettings]])$(id).addEventListener("toggle",fn);
 db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
