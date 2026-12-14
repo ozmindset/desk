@@ -386,7 +386,7 @@ function textCanvas(src,scale){const w=Math.round(src.width*scale),h=Math.round(
   const near=(x2,y)=>{const a0=Math.max(0,x2-R),b0=Math.max(0,y-R),a1=Math.min(w,x2+R+1),b1=Math.min(h,y+R+1);return I[b1*(w+1)+a1]-I[b0*(w+1)+a1]-I[b1*(w+1)+a0]+I[b0*(w+1)+a0];};
   for(let i=0;i<n;i++){const j=i*4,r=d[j],g=d[j+1],b=d[j+2],L=.299*r+.587*g+.114*b,y=(i/w)|0;ink[i]=(dark?L>125:L<130)&&near(i-y*w,y)<3?1:0;}
   // wipe ink blobs taller than ~3 text lines (avatars, photos, thumbnails)
-  const lab=new Int32Array(n),maxH=Math.max(60,Math.round(h*.06)),st=[];let id=0;
+  const lab=new Int32Array(n),maxH=Math.max(60,Math.round(h*.06),Math.round(42*scale*2.2)),st=[];let id=0;
   for(let i=0;i<n;i++){if(!ink[i]||lab[i])continue;id++;let y0=1e9,y1=0,x0=1e9,x1=0;const mem=[];st.push(i);lab[i]=id;
     while(st.length){const k=st.pop();mem.push(k);const yy=(k/w)|0,xx=k-yy*w;if(yy<y0)y0=yy;if(yy>y1)y1=yy;if(xx<x0)x0=xx;if(xx>x1)x1=xx;
       if(xx>0&&ink[k-1]&&!lab[k-1]){lab[k-1]=id;st.push(k-1);}if(xx<w-1&&ink[k+1]&&!lab[k+1]){lab[k+1]=id;st.push(k+1);}if(k>=w&&ink[k-w]&&!lab[k-w]){lab[k-w]=id;st.push(k-w);}if(k+w<n&&ink[k+w]&&!lab[k+w]){lab[k+w]=id;st.push(k+w);}}
@@ -448,6 +448,8 @@ function peopleOf(res){const out=[];const txt=res.lines.map(x=>x.t).join("\n");
     // "a, b and others liked your reel" / "a liked your reel" / "a commented"
     m=ln.match(/^(.*?)\s+(?:and\s+(?:\d+\s+)?others?\b|liked?\b|commented\b|mentioned\b|polubił)/i);if(m&&/^(and\d*others?)?(liked?\S{0,3}your|commentedon|commented\S|mentionedyou|polubi\S{0,4}tw)/.test(tail(m[1].length))){const kind=/comment/i.test(after)?"Commented":/mention/i.test(after)?"Mentioned you":/your(post|photo)/i.test(after)?"Liked your post":"Liked your reel";
       m[1].split(/,|\band\b/).forEach(seg=>add(tok(seg),kind));}});
+  // A crop where "liked" is cut off: a handle on one line, "your reel/post" right under it.
+  if(!out.length)for(let i=0;i+1<res.lines.length;i++){const h=tok(res.lines[i].t);if(h.length>=3&&/^[\W\d]*(?:\d+\s*[smhdw]\s+)?(liked\s+)?your\s+(ree|reel|post|photo|story)/i.test(res.lines[i+1].t))add(h,/post|photo/i.test(res.lines[i+1].t)?"Liked your post":"Liked your reel");}
   if(!out.length&&/followers|obserwujący/i.test(txt)&&/following|obserwowani/i.test(txt)){const top=res.lines.filter(x=>x.y0<.25);const hl=top.find(x=>/^[a-z0-9._]{3,30}$/i.test(x.t.replace(/[^\w.]/g,"")));if(hl){add(hl.t.replace(/[^\w.]/g,""),"Profile");const iFol=res.lines.findIndex(x=>/followers|obserwujący/i.test(x.t));const hi=res.lines.indexOf(hl);
         const nameOf=t=>{const w=String(t).replace(/[^\p{L}\p{N}'’.\- ]/gu," ").split(/\s+/).filter(Boolean);while(w.length&&(w[0].length<=2||!/^\p{Lu}/u.test(w[0])))w.shift();return w.length&&!w.some(x=>/\d/.test(x))&&!/follow|posts|obserw|edit|message/i.test(w.join(" "))?w.slice(0,3).join(" "):"";};
         const cands=res.lines.slice(hi+1,iFol>hi?iFol:hi+4).concat(res.lines.slice(iFol+1,iFol+3)).map(x=>nameOf(x.t)).filter(x=>x.length>=3);if(cands.length)out[0].name=cands[0];}}
