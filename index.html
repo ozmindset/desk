@@ -366,6 +366,7 @@ function peopleOf(res){const out=[];const txt=res.lines.map(x=>x.t).join("\n");
         const cands=res.lines.slice(hi+1,iFol>hi?iFol:hi+4).concat(res.lines.slice(iFol+1,iFol+3)).map(x=>nameOf(x.t)).filter(x=>x.length>=3);if(cands.length)out[0].name=cands[0];}}
   return out;}
 const normT=t=>fold(t).replace(/[^\p{L}\p{N}]+/gu," ").trim();
+function mergeMsgs(l,old,add){const out=(old||[]).filter(m=>m.text.trim());for(const m of add){const n=normT(m.text);if(n.length<2)continue;if(out.some(o=>o.who===m.who&&(normT(o.text)===n||similar(normT(o.text),n)>.85)))continue;out.push(Object.assign({},m,{on:!alreadyLogged(l,m.text)}));}return out;}
 function alreadyLogged(l,text){const n=normT(text);if(n.length<4)return false;return (l.log||[]).some(e=>{const b=normT(bodyOf(W(e)));return b.includes(n)||n.includes(b)&&b.length>8||similar(n,b)>.8;});}
 
 // ===== Adding people =====
@@ -376,7 +377,7 @@ function findLead(h){h=cleanHandle(h);return leads.find(l=>String(l.handle||"").
 async function addFromFiles(files){const imgs=[...files].filter(f=>/^image\//.test(f.type));if(!imgs.length)return;addSt.busy=true;addSt.status="Reading "+imgs.length+" screenshot"+(imgs.length>1?"s":"")+" on this device…";renderAdd();
   try{for(const f of imgs){const res=await readImage(f);const ppl=peopleOf(res);
       if(!ppl.length){const th=await readThread(f);const top=res.lines.filter(x=>x.y0<.12).map(x=>x.t).join(" ");const guess=leads.find(l=>l.handle&&fold(top).includes(fold(l.handle)))||leads.find(l=>fname(l).length>2&&fold(top).includes(fold(l.name||"").split(" ")[0]));
-        if(guess&&th.length){ui.shots[guess.id]={msgs:th.map(m=>Object.assign(m,{on:!alreadyLogged(guess,m.text)}))};ui.panel[guess.id]="reply";ui.open[guess.id]=true;addSt.status="That's a chat with "+(guess.name||"@"+guess.handle)+": opened on their card below.";render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(guess.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},60);continue;}
+        if(guess&&th.length){const prev=ui.shots[guess.id];ui.shots[guess.id]={via:"screenshot",msgs:mergeMsgs(guess,prev&&prev.via==="screenshot"?prev.msgs:[],th)};ui.panel[guess.id]="reply";ui.open[guess.id]=true;addSt.status="That's a chat with "+(guess.name||"@"+guess.handle)+": opened on their card below.";render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(guess.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},60);continue;}
         addSt.status="Couldn't find a handle in that screenshot. Type it above.";continue;}
       for(const p of ppl)if(!addSt.rows.some(r=>r.handle===p.handle))addSt.rows.push(Object.assign(p,{on:true,src:p.src==="Followed you"?"Ad":p.src}));}
     if(addSt.rows.length)addSt.status="Check the names, then Save.";}
@@ -447,9 +448,9 @@ function replyPanel(l){const st=ui.shots[l.id]||(ui.shots[l.id]={msgs:[{who:"the
   p.append(el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:()=>actReply(l,st.msgs.filter(m=>m.on),st.via||"paste")},"Log it"),el("button",{onclick:()=>{ui.panel[l.id]=null;ui.shots[l.id]=null;render();}},"Cancel")));
   return p;}
 async function shotsInto(l,files){const st=ui.shots[l.id]||(ui.shots[l.id]={msgs:[]});st.busy=true;st.status="Reading on this device…";render();
-  try{const all=[];for(const f of [...files].filter(f=>/^image\//.test(f.type))){all.push(...await readThread(f));}
-    const fresh=all.filter(m=>!alreadyLogged(l,m.text));st.msgs=fresh.length?fresh:[{who:"them",text:"",on:true}];st.via="screenshot";
-    st.status=all.length?fresh.length+" new message"+(fresh.length===1?"":"s")+" ("+(all.length-fresh.length)+" already logged). Check who said what, fix any typos, untick what's not new.":"Couldn't find messages. Paste the text instead.";}
+  try{let msgs=(st.via==="screenshot"?st.msgs:[]);for(const f of [...files].filter(f=>/^image\//.test(f.type))){msgs=mergeMsgs(l,msgs,await readThread(f));}
+    const fresh=msgs.filter(m=>m.on);st.msgs=msgs.length?msgs:[{who:"them",text:"",on:true}];st.via="screenshot";
+    st.status=msgs.length?fresh.length+" new message"+(fresh.length===1?"":"s")+" ticked ("+(msgs.length-fresh.length)+" already logged, repeats from overlapping screenshots dropped). Check who said what, fix typos.":"Couldn't find messages. Paste the text instead.";}
   catch(e){st.status="Couldn't read it here ("+(e&&e.message||e)+"). Paste the text instead.";}
   st.busy=false;render();}
 function bookPanel(l){const p=el("div",{class:"panel"});const d=l.callAt?new Date(l.callAt):null;const iso=d?new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
@@ -572,6 +573,7 @@ function numK(x){x=String(x||"").replace(/\s/g,"").replace(/,(?=\d{3}\b)/g,"");c
 function grab(txt,label){const re=new RegExp("("+label+")\\s*[:\\n ]\\s*([\\d.,]+\\s*(?:tys\\.?|mln|k|m)?)","i"),re2=new RegExp("([\\d.,]+\\s*(?:tys\\.?|mln|k|m)?)\\s*\\n?\\s*("+label+")","i");const m=txt.match(re);if(m)return numK(m[2]);const n=txt.match(re2);return n?numK(n[1]):null;}
 async function postsFromFiles(files){const st=$("postSt");for(const f of [...files].filter(f=>/^image\//.test(f.type))){st.textContent="Reading "+f.name+" on this device…";try{const r=await readImage(f);const t=r.text;
     const views=grab(t,"views|wyświetlenia"),follows=grab(t,"follows|obserwujący|follows from this post"),reach=grab(t,"accounts reached|reach");const title=(r.lines.find(x=>x.y0>.05&&/\p{L}{3}/u.test(x.t)&&!/insights|overview|views|reach/i.test(x.t))||{t:f.name}).t.slice(0,60);
+    if(Object.values(S.c.posts||{}).some(p=>!p._del&&p.views===(views||0)&&p.follows===(follows||0)&&similar(p.title,title)>.6)){st.textContent=f.name+": already in, skipped.";continue;}
     await db.collection("posts").doc("p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)).set({title,views:views||0,follows:follows||0,reach:reach||0,day:dayKey(Date.now()),at:Date.now()});}catch(e){toast("Couldn't read "+f.name);}}st.textContent="Check the numbers: tap one to fix it.";renderPosts();}
 function renderPosts(){const box=$("postsIn");if(!box||!$("postsBox").open)return;const ps=Object.entries(S.c.posts||{}).filter(([,p])=>!p._del).map(([id,p])=>Object.assign({id},p)).sort((a,b)=>(b.follows/Math.max(1,b.views))-(a.follows/Math.max(1,a.views)));
   const last=ps.reduce((m,p)=>Math.max(m,p.at||0),0);const fi=el("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:e=>{postsFromFiles(e.target.files);e.target.value="";}});
