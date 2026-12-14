@@ -167,12 +167,12 @@ function fname(l){let w=String(l&&l.name||"").trim().split(/\s+/).find(x=>/\p{L}
 const LINK_DEFAULT="https://calendly.com/oz-mindset/discover-call";
 const STEP_INFO={
  open:["Opener","Straight to it: help, or just here for the content?"],
- nr1:["No reply · follow-up 1","A light nudge."],nr2:["No reply · follow-up 2","Give something of value: the sheet, double tap."],nr3:["No reply · follow-up 3","Easy ask: just the number, 1, 2 or 3."],nr4:["No reply · follow-up 4","Shaun: have they given up on it?"],
+ nr1:["Follow-up 1 of 4 · Free sheet","Give value: the one-page sheet, double tap."],nr2:["Follow-up 2 of 4 · 1-2-3 ask","Easy ask: just the number, 1, 2 or 3."],nr3:["Follow-up 3 of 4 · Your test","Try a line: the app keeps score of what gets replies."],nr4:["Follow-up 4 of 4 · Given up?","Shaun: have they given up on it?"],
  help:["Path 1 · help?","Are they looking for help, or just here for the content?"],tried:["Path 2 · tried?","Have they tried anything to fix it?"],goal:["Path 3 · goal","What would they want it to look like instead?"],now:["Path 4 · where now","Where are they at with it right now?"],
  pitch:["Pitch the call","They named a problem: pitch now, permission first, no link yet."],link:["Send the link","They said yes: booking link."],
  lean_content:["Lean back","Just here for the content: no push."],lean_no:["Lean back","Not interested: no push, leave the door open."],
  deliver_sheet:["Hand over the sheet","Attach the PDF from ~/Desktop/freebies/DEBUG-sheets/ (silent in meetings)."],deliver_video:["Hand over the video","They want it."],checkin_free:["Check in","How did they get on with what you sent?"],
- tq1:["Gone quiet · follow-up 1","Back to the path, no 'just checking in'."],tq2:["Gone quiet · follow-up 2","Give something of value."],tq3:["Gone quiet · follow-up 3","Easy ask: just the number, 1, 2 or 3."],video:["Video","Their words match one of your videos: offer it, double tap."],tq4:["Gone quiet · follow-up 4","Shaun: have they given up on it?"],
+ tq1:["Gone quiet · 1 of 4 · Free sheet","Give value: the one-page sheet, double tap."],tq2:["Gone quiet · 2 of 4 · 1-2-3 ask","Easy ask: just the number, 1, 2 or 3."],tq3:["Gone quiet · 3 of 4 · Your test","Try a line: the app keeps score of what gets replies."],video:["Video","Their words match one of your videos: offer it, double tap."],tq4:["Gone quiet · 4 of 4 · Given up?","Shaun: have they given up on it?"],
  ghost1:["Pitched, quiet · Shaun 1 of 4","Word for word."],ghost2:["Pitched, quiet · Shaun 2 of 4","Word for word."],ghost3:["Pitched, quiet · Shaun 3 of 4","Word for word."],ghost4:["Pitched, quiet · Shaun 4 of 4","Word for word."],
  ghost1n:["Pitched, quiet · Shaun 1 of 4","No link sent yet."],ghost2n:["Pitched, quiet · Shaun 2 of 4","No link sent yet."],
  booked_video:["Booked · pre-call video","It's essential for the call."],booked_check:["Booked · day before","Meet link check + video."],booked_proof:["Booked · client proof","A client's perspective."],booked_morning:["Booked · morning of","Looking forward to today."],booked_link:["Booked · just before","Meet link check."],
@@ -239,9 +239,9 @@ function vidScores(l){const t=theirWords(l);return videos.filter(v=>v.on!==false
 function offeredVideo(l){const g=(l.log||[]).filter(e=>isSend(W(e))&&/double tap|dwa razy/i.test(W(e))&&/video|filmik/i.test(W(e)));if(!g.length)return null;const w=fold(W(g[g.length-1]));return videos.find(v=>v.about&&w.includes(fold(v.about)))||null;}
 function vidFor(l){const pick=ui.vidPick&&ui.vidPick[l.id];if(pick){const v=videos.find(v=>v.id===pick);if(v)return v;}const o=offeredVideo(l);if(o)return o;const s=vidScores(l).find(x=>!x.sent);return s?s.v:videos.find(v=>/Dfz60u/.test(v.url))||null;}
 function videoFits(l){if(freeState(l).cur==="video")return null;const s=vidScores(l).find(x=>!x.sent&&x.hits.length);return s||null;}
-// Follow-up ladder by kind: nudge → sheet → 1-2-3 ask → "given up?". A kind already sent is never repeated.
-const ALT_LABEL={"1":"Nudge","2":"Free sheet","3":"1-2-3 ask","4":"Given up?",pitch:"Pitch now",help:"Help or content?",tried:"Tried anything?",goal:"What instead?",now:"Where now?"};
-const LADDER=["nudge","sheet","pick","giveup"],KIND_RX={nudge:/just a nudge|chance to see my last/i,sheet:/one-page sheet|arkusz/i,pick:/which one is u|just the number is fine/i,giveup:/given up|zamknięty temat/i};
+// Follow-up ladder by kind (Oskar, 14 Dec): 1 free sheet → 2 the 1-2-3 ask → 3 your test line (nudge versions to start) → 4 "given up?". A kind already sent is never repeated.
+const ALT_LABEL={"1":"Free sheet","2":"1-2-3 ask","3":"Your test line","4":"Given up?",pitch:"Pitch now",help:"Help or content?",tried:"Tried anything?",goal:"What instead?",now:"Where now?"};
+const LADDER=["sheet","pick","nudge","giveup"],KIND_RX={nudge:/just a nudge|chance to see my last/i,sheet:/one-page sheet|arkusz/i,pick:/which one is u|just the number is fine/i,giveup:/given up|zamknięty temat/i};
 function kindsSent(l){return LADDER.filter(k=>sentRx(l,KIND_RX[k]));}
 function ladderStep(l,pre,n){const sent=kindsSent(l);if(n>=4)return pre+"4";const want=Math.min(n,3)-1;for(const i of [want,...[0,1,2].filter(i=>i!==want)])if(!sent.includes(LADDER[i]))return pre+(i+1);return pre+"4";}
 function altSteps(l,step){const out=[];const m=/^(nr|tq)(\d)$/.exec(step||"");if(m){const sent=kindsSent(l);LADDER.forEach((k,i)=>{const s=m[1]+(i+1);if(s!==step&&!sent.includes(k))out.push(s);});}
