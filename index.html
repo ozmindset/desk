@@ -775,11 +775,8 @@ function renderCal(){const box=$("cal");if(!box)return;box.replaceChildren();if(
 
 // ===== Settings: sync address, move data in from the old Desk, backup =====
 function openSettings(){$("setBox").open=true;renderSettings();$("setBox").scrollIntoView({behavior:"smooth"});}
-function aiSettings(){const w=el("div",{});const tg=(k,label,on,set)=>el("label",{class:"note",style:"display:flex;gap:8px;align-items:center;margin:4px 0"},el("input",{type:"checkbox",checked:on,onchange:e=>{set(e.target.checked);localStorage.setItem(k,e.target.checked?"1":"0");}}),label);
-  w.append(el("h2",{style:"margin:6px 0 4px;font-size:15px"},"AI manager"),el("p",{class:"note"},"Runs Claude ("+(AI_MODELS.find(x=>x[0]===AI.model)||[0,AI.model])[1]+", effort "+AI.effort+") from this app. Billed to your Anthropic API account, not your Claude plan. One-time setup: in your Google script → Project Settings → Script Properties add ANTHROPIC_KEY (from console.anthropic.com → API keys), and for app changes GITHUB_TOKEN (github.com → Settings → Developer settings → Fine-grained token, repo ozmindset/desk, Contents: read and write)."),
-    tg("ai.daily","Daily review: once a day it checks the Desk and leaves ready suggestions in the Manager box",AI.daily,v=>{AI.daily=v;}),
-    tg("ai.auto","Apply Desk changes without asking (app code changes always ask)",AI.auto,v=>{AI.auto=v;}),
-    el("div",{class:"row",style:"margin:6px 0 14px"},el("button",{onclick:()=>{toast("Review running in the background…");aiDailyReview(true).then(()=>toast("Review done: see the Manager box")).catch(e=>toast(e.message||String(e)));}},"Run a review now"),el("button",{onclick:()=>{if(confirm("Undo the last app change the manager made?"))api({op:"codeRevert"}).then(r=>toast("Undone: version "+r.version)).catch(e=>toast(e.message));}},"Undo last app change")));return w;}
+function aiSettings(){return el("div",{},el("h2",{style:"margin:6px 0 4px;font-size:15px"},"AI manager"),el("p",{class:"note"},"The 💬 Manager runs Claude on your own Claude plan through Claude Code on your Mac (no API key, no extra cost). Your Mac checks for new messages once a minute and needs to be on. Once a day it also reviews the Desk and leaves ready suggestions in the Manager box."),
+  el("div",{class:"row",style:"margin:6px 0 14px"},el("button",{onclick:()=>aiAsk("Run the daily review now: look at the whole Desk and leave your suggestions in my Manager box.")},"Run a review now")));}
 // Your videos: link, what it's about (goes into "I've got a short video about …"), and the words that make it fit a lead.
 function videosPanel(){const wrap=el("div",{});wrap.append(el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Your videos"),el("p",{class:"note"},"A card shows “A video fits” only when a lead's own words contain one of a video's fit words. “About” finishes the line “I've got a short video about …”."));
   const row=v=>{const t=el("input",{value:v.title||"",placeholder:"Short name"}),a=el("input",{value:v.about||"",placeholder:"about … (finishes the offer line)"}),k=el("input",{value:v.keys||"",placeholder:"fit words, comma separated"}),u=el("input",{value:v.url||"",placeholder:"https://www.instagram.com/reel/…"}),on=el("input",{type:"checkbox",checked:v.on!==false});
@@ -810,128 +807,48 @@ function renderOff(){const box=$("offIn");const today=dayKey(Date.now());
     el("div",{class:"row",style:"margin:12px 0"},el("button",{class:"pri grow",id:"offGo",onclick:go},"Change to unavailable"),el("button",{onclick:()=>$("off").close()},"Close")),offSt.msg?el("div",{class:"warn"},offSt.msg):null,el("h2",{style:"margin:14px 0 4px;font-size:14px"},"Coming up"),list);}
 function renderOffBusy(){const b=$("offGo");if(b){b.disabled=true;b.textContent="Adding…";}}
 
-// ===== AI manager: Claude (Fable 5.2 or Opus 5.5, max effort) inside the app. Chat, ready suggestions, daily review, and changes to the app itself.
-// The Anthropic key lives in Oskar's Google script (Script Properties: ANTHROPIC_KEY), never in this public code. Every change it makes waits for Oskar's tap.
-const AI={msgs:JSON.parse(localStorage.getItem("ai.chat")||"[]"),busy:false,live:null,pend:null,client:null,err:"",
-  model:localStorage.getItem("ai.model")||"claude-fable-5-2",effort:localStorage.getItem("ai.effort")||"max",auto:localStorage.getItem("ai.auto")==="1",daily:localStorage.getItem("ai.daily")!=="0"};
-const AI_MODELS=[["claude-fable-5-2","Fable 5.2 (strongest)"],["claude-opus-5-5","Opus 5.5"],["claude-sonnet-5-5","Sonnet 5.5 (cheaper)"],["claude-haiku-5-5","Haiku 5.5 (cheapest)"]];
-const AI_SYS=`You are the manager inside Oskar's Follow-up Desk app: his assistant for turning Instagram followers into booked calls. You work from inside the app with tools that read and change the Desk and the app itself.
-
-Oskar (IG @oz.mindset, calls you "Claudiusz" sometimes) is a self-image coach for people in tech (devs, QA, data, engineering leads) in Poland, working with clients anywhere. Offer: 90-day 1:1 coaching (IDEA method). Goal: paid clients. The DM path (Shaun Holden's): opener (help, or just here for the content?) → tried anything? → what would it look like instead? → where are you at now? → pitch a free call once they name a problem (pitch early) → booking link only after a yes → booked sequence (pre-call video, reminders). Default follow-ups when they don't answer: 1 free one-page sheet (double tap to get it) → 2 the 1-2-3 "just the number" ask → 3 a test slot for new lines → 4 "have you given up on it?", then park. Videos are offered only when a lead's own words fit one ("A video fits" card).
-
-The app: leads (cards with log entries like "first message sent: …", "they replied: …", "context them: …"), lines (message versions per step, scored by replies and bookings; the app picks versions with Thompson sampling, Oskar's edits become new versions, a pinned version is always used), videos (link, about, fit words), and a code-based Manager that lists fixes and ideas. Steps: open, nr1-4 (never replied), tq1-4 (went quiet), help, tried, goal, now, pitch, link, lean_content, lean_no, deliver_sheet, deliver_video, checkin_free, video, ghost1-4/ghost1n-2n (after a pitch), booked_video/check/proof/morning/link. Placeholders in lines: {name} {how} {src} {topic} {date} {link} {thing} {vidabout} {vidlink}.
-
-Message style (only when you suggest wording): Oskar's own voice, lowercase "u"/"ur", friendly, short, "C:" as a smile, English by default (Polish if the lead writes Polish), exactly one clear question per message (never two, never either/or except the opener's help-or-content), never invent proof, results or prices, never claim something about the lead that the card doesn't show (an ad follower vs someone who only liked a reel).
-
-How you work: look before you claim (use the read tools), be concrete, short and plain-spoken, give a clear pick instead of a survey. For anything you change, use the change tools: each one shows Oskar a card he approves. When you spot a lasting problem or improvement, prefer add_suggestion so it waits in his Manager box with ready actions. App code: index.html is one vanilla-JS file. Read the exact current code with read_app_code before change_app_code; keep edits small and exact (each find must match exactly once); never put secrets in the code, never touch the sync, key or setup code unless asked; say what the change does in plain words. A code change goes live as a new version ("new version ready").`;
-const T=(name,description,props,req,extra)=>Object.assign({name,description,eager_input_streaming:true,input_schema:{type:"object",properties:props,required:req||[],additionalProperties:false}},extra||{});
-const S_=t=>({type:"string",description:t}),N_=t=>({type:"number",description:t}),B_=t=>({type:"boolean",description:t});
-const AI_TOOLS=[
-  T("desk_overview","Today's state: counts, due/live lists, the Manager's notes, 14-day funnel, every line version with stats, videos, pending suggestions.",{}),
-  T("find_leads","Search leads by name, handle, source, problem or note text; or list a bucket.",{query:S_("text to search (empty = all)"),bucket:{type:"string",enum:["any","live","due","soon","booked","later","parked","declined"]},limit:N_("max results, default 30")}),
-  T("get_lead","One lead's full card: details, next step, the line the app would send now, and its log.",{handle:S_("Instagram handle or name")},["handle"]),
-  T("update_lead","Change a lead's details (approved by Oskar). Only include fields to change.",{handle:S_("handle"),name:S_("first name"),problem:S_("their problem in their words"),source:S_("where they came from"),stage:{type:"string",enum:["opener","rapport","qualify","pain","pitched","booked","later","client","declined","closed"]},status:{type:"string",enum:["waiting","your_move","todo","parked"]},lang:{type:"string",enum:["en","pl","auto"]},due_iso:S_("next due time, ISO 8601, or 'now'"),note:S_("a note to add to their card"),why:S_("one line: why")},["handle","why"]),
-  T("save_line","Add a new message version for a step, or replace an existing version's text (approved by Oskar).",{step:S_("step id, e.g. nr3, open, pitch"),lang:{type:"string",enum:["en","pl"]},text:S_("the line, with placeholders like {name}"),replace_id:S_("id of the version to replace (omit to add a new one)"),why:S_("one line: why")},["step","lang","text","why"]),
-  T("retire_line","Stop using a message version (approved by Oskar).",{id:S_("line version id"),why:S_("one line: why")},["id","why"]),
-  T("pin_line","Pin a version so it's always used for its step, or unpin it.",{id:S_("line version id"),pinned:B_("true to pin")},["id","pinned"]),
-  T("save_video","Add or update a video in the library (approved by Oskar).",{url:S_("Instagram reel link"),title:S_("short name"),about:S_("finishes 'I've got a short video about …'"),keys:S_("fit words, comma separated"),why:S_("one line: why")},["url","about","keys","why"]),
-  T("add_suggestion","Leave a ready suggestion in Oskar's Manager box: a title, why, and the exact actions to apply with one tap (each action is a tool name from this list plus its input).",{title:S_("short title"),why:S_("one or two lines"),actions:{type:"array",items:{type:"object",properties:{tool:{type:"string"},input:{type:"object"}},required:["tool","input"]}}},["title","why"]),
-  T("read_app_code","Read the app's current code (index.html). Search for text to get matching lines with context, or give a line range.",{search:S_("text to find (case-insensitive)"),start:N_("first line"),end:N_("last line"),context:N_("lines of context around matches, default 6")}),
-  T("change_app_code","Change the app itself (approved by Oskar): exact find/replace edits on index.html, committed to GitHub; devices get 'new version ready'.",{summary:S_("what changes for Oskar, in plain words"),edits:{type:"array",items:{type:"object",properties:{find:{type:"string"},replace:{type:"string"}},required:["find","replace"]}}},["summary","edits"]),
-  T("undo_app_change","Undo the last app code change (approved by Oskar).",{why:S_("one line: why")},["why"])];
-const AI_WRITE=new Set(["update_lead","save_line","retire_line","pin_line","save_video","change_app_code","undo_app_change"]);
-function aiSave(){try{localStorage.setItem("ai.chat",JSON.stringify(AI.msgs.slice(-60)));}catch(_){AI.msgs=AI.msgs.slice(-20);}}
-async function aiClient(){if(AI.client)return AI.client;if(!cfg)throw new Error("Connect the app first (Settings).");let r;try{r=await api({op:"aiKey"});}catch(e){throw new Error(/no_ai_key/.test(e.message)?"no_ai_key":e.message);}
-  const mod=await import("https://esm.sh/@anthropic-ai/sdk");AI.SDK=mod.default;AI.client=new AI.SDK({apiKey:r.key,dangerouslyAllowBrowser:true});return AI.client;}
-// ---- tools: read ----
-const leadBrief=l=>({handle:l.handle,name:l.name||"",source:l.source||"",stage:l.stage,status:l.status,bucket:bucket(l),due:l.nextDueAt?new Date(l.nextDueAt).toISOString():null,problem:l.problem||"",next_step:nextStep(l),last:(l.log||[]).slice(-2).map(e=>new Date(e.t||0).toISOString().slice(0,16)+" "+W(e).slice(0,160))});
-function aiOverview(){const live=leads.filter(l=>!l._del);const by={};for(const l of live){const b=bucket(l);by[b]=(by[b]||0)+1;}
-  return{now:new Date().toString(),counts:by,live:live.filter(l=>bucket(l)==="live").map(leadBrief),due_now:live.filter(l=>bucket(l)==="due").slice(0,40).map(leadBrief),booked:live.filter(l=>l.stage==="booked").map(leadBrief),
-    manager_notes:mgrNotes().map(n=>n.kind+": "+n.text),lines:lines.map(v=>({id:v.id,step:v.step,lang:v.lang,text:v.text,sent:v.sent||0,replied:v.replied||0,booked:v.booked||0,pinned:!!v.pinned,retired:!!v.retired,why:v.retiredWhy||undefined})),
-    videos:videos.map(v=>({id:v.id,title:v.title,url:v.url,about:v.about,keys:v.keys,on:v.on!==false})),suggestions:aiSuggs().map(x=>x.title)};}
-function aiFind(i){const q=fold(i.query||""),b=i.bucket||"any";return leads.filter(l=>!l._del&&(b==="any"||bucket(l)===b)&&(!q||fold([l.handle,l.name,l.source,l.problem,l.notes,(l.myNotes||[]).map(n=>n.text).join(" ")].join(" ")).includes(q))).slice(0,i.limit||30).map(leadBrief);}
-function aiLead(i){const l=findLead(i.handle)||leads.find(x=>!x._del&&fold(x.name||"")===fold(i.handle));if(!l)return{error:"no lead "+i.handle};const st=nextStep(l),v=st&&!MANUAL.has(st)?chooseVersion(l,st):null;
-  return Object.assign(leadBrief(l),{how_found:kindOf(l),notes:l.notes||"",my_notes:(l.myNotes||[]).map(n=>n.text),line_now:v?fill(v.text,l):null,line_id:v&&v.id,log:(l.log||[]).slice(-40).map(e=>new Date(e.t||0).toISOString().slice(0,16)+" "+W(e))});}
-async function aiCode(i){const r=await fetch(location.pathname.replace(/[^/]*$/,"")+"index.html",{cache:"no-store"});const L=(await r.text()).split("\n");const ctx=i.context||6;
-  if(i.search){const q=String(i.search).toLowerCase(),out=[];L.forEach((x,k)=>{if(x.toLowerCase().includes(q))out.push(k);});if(!out.length)return"not found";return out.slice(0,8).map(k=>L.slice(Math.max(0,k-ctx),k+ctx+1).map((x,j)=>(Math.max(0,k-ctx)+j+1)+": "+x).join("\n")).join("\n---\n").slice(0,60000);}
-  const a=Math.max(1,i.start||1),b=Math.min(L.length,i.end||a+80);return L.slice(a-1,b).map((x,j)=>(a+j)+": "+x).join("\n").slice(0,60000)+"\n(total lines: "+L.length+")";}
-// ---- tools: write (each one runs only after Oskar's Apply) ----
+// ===== AI manager (Oskar, 14 Dec 2026: no extra costs). The chat lives in the Desk data (collection aiChat); Claude Code on Oskar's Mac answers it on his
+// own Claude plan (tools/desk_manager.py, checks once a minute). No API key. Suggestions wait in the Manager box; Desk changes apply here with one tap,
+// app changes ("app_change") are sent back to the Mac to build and publish.
+const AI={pend:null,poll:null};
+const AI_ACTIONS={update_lead:["handle","why"],save_line:["step","lang","text","why"],retire_line:["id","why"],pin_line:["id","pinned"],save_video:["url","about","keys","why"],app_change:["request"]};
+function aiCheck(name,i){if(!AI_ACTIONS[name])return"unknown action "+name;if(!i||typeof i!=="object")return"input must be an object";for(const k of AI_ACTIONS[name])if(i[k]==null||i[k]==="")return"missing "+k;return"";}
 async function aiApply(name,i){
   if(name==="update_lead"){const l=findLead(i.handle);if(!l)return"no lead "+i.handle;const p={};for(const k of ["name","problem","source","stage","status"])if(i[k]!=null)p[k]=i[k];if(i.lang)p.lang=i.lang==="auto"?null:i.lang;
     if(i.due_iso)p.nextDueAt=i.due_iso==="now"?Date.now():new Date(i.due_iso).getTime();if(i.note)p.myNotes=(l.myNotes||[]).concat([{t:Date.now(),text:i.note}]);p.log=logged(l,"manager: "+(i.why||"updated"));await save(l,p,"Updated @"+l.handle,true);return"done";}
-  if(name==="save_line"){if(i.replace_id){if(!lines.find(v=>v.id===i.replace_id))return"no line "+i.replace_id;await db.collection("lines").doc(i.replace_id).update({text:i.text,editedAt:Date.now()});return"replaced";}const id=await addLine(i.step,i.lang||"en",i.text,"manager");return id?"added as "+id:"failed";}
+  if(name==="save_line"){if(i.replace_id){if(!lines.find(v=>v.id===i.replace_id))return"no line "+i.replace_id;await db.collection("lines").doc(i.replace_id).update({text:i.text,editedAt:Date.now()});return"replaced";}const id=await addLine(i.step,i.lang||"en",i.text,"manager");return id?"added":"failed";}
   if(name==="retire_line"){await db.collection("lines").doc(i.id).update({retired:true,pinned:false,retiredWhy:"manager: "+(i.why||"")});return"retired";}
   if(name==="pin_line"){const v=lines.find(x=>x.id===i.id);if(!v)return"no line";if(i.pinned)for(const x of lines)if(x.pinned&&x.step===v.step&&x.lang===v.lang&&x.id!==v.id)await db.collection("lines").doc(x.id).update({pinned:false});await db.collection("lines").doc(i.id).update({pinned:!!i.pinned});return i.pinned?"pinned":"unpinned";}
-  if(name==="save_video"){const id="v_"+((String(i.url).split("/reel/")[1]||Date.now().toString(36)).replace(/[^A-Za-z0-9_]/g,"_"));await db.collection("videos").doc(id).set({title:i.title||"",url:i.url,about:String(i.about).replace(/[.]+$/,""),keys:i.keys,on:true});return"saved "+id;}
-  if(name==="change_app_code"){const r=await api({op:"codePut",path:"index.html",edits:i.edits,message:i.summary});return"committed; new version "+r.version+" goes live in about a minute (devices show 'new version ready')";}
-  if(name==="undo_app_change"){const r=await api({op:"codeRevert"});return"reverted; version "+r.version;}
-  return"unknown tool";}
-function aiCheck(name,i){const t=AI_TOOLS.find(x=>x.name===name);if(!t)return"unknown tool "+name;if(!i||typeof i!=="object")return"input must be an object";for(const k of t.input_schema.required)if(i[k]==null||i[k]==="")return"missing "+k;
-  if(name==="change_app_code"&&(!Array.isArray(i.edits)||!i.edits.length||i.edits.some(e=>typeof e.find!=="string"||!e.find||typeof e.replace!=="string")))return"edits must be a list of {find, replace}";return"";}
+  if(name==="save_video"){const id="v_"+((String(i.url).split("/reel/")[1]||Date.now().toString(36)).replace(/[^A-Za-z0-9_]/g,"_"));await db.collection("videos").doc(id).set({title:i.title||"",url:i.url,about:String(i.about).replace(/[.]+$/,""),keys:i.keys,on:true});return"saved";}
+  return"";}
 function aiDescribe(name,i){if(name==="update_lead")return"Update @"+i.handle+": "+Object.entries(i).filter(([k])=>!["handle","why"].includes(k)).map(([k,v])=>k+" → "+v).join(", ");
-  if(name==="save_line")return(i.replace_id?"Replace version "+i.replace_id:"New version for "+((STEP_INFO[i.step]||[i.step])[0]))+":\n“"+i.text+"”";if(name==="retire_line"){const v=lines.find(x=>x.id===i.id);return"Retire: “"+(v?v.text.slice(0,140):i.id)+"”";}
-  if(name==="pin_line"){const v=lines.find(x=>x.id===i.id);return(i.pinned?"Pin":"Unpin")+": “"+(v?v.text.slice(0,140):i.id)+"”";}if(name==="save_video")return"Video: "+(i.title||i.url)+" · about “"+i.about+"” · fits: "+i.keys;
-  if(name==="change_app_code")return"Change the app: "+i.summary;if(name==="undo_app_change")return"Undo the last app change";return name;}
-async function aiRunTool(b,background){const name=b.name,i=b.input||{};const bad=aiCheck(name,i);if(bad)return{type:"tool_result",tool_use_id:b.id,content:"INVALID_INPUT: "+bad,is_error:true};
-  try{if(name==="desk_overview")return{type:"tool_result",tool_use_id:b.id,content:JSON.stringify(aiOverview())};if(name==="find_leads")return{type:"tool_result",tool_use_id:b.id,content:JSON.stringify(aiFind(i))};
-    if(name==="get_lead")return{type:"tool_result",tool_use_id:b.id,content:JSON.stringify(aiLead(i))};if(name==="read_app_code")return{type:"tool_result",tool_use_id:b.id,content:await aiCode(i)};
-    if(name==="add_suggestion"){const id="s"+Date.now().toString(36);await db.collection("aiSugg").doc(id).set({title:i.title,why:i.why||"",actions:i.actions||[],at:Date.now(),status:"open"});renderMgr();return{type:"tool_result",tool_use_id:b.id,content:"saved in Oskar's Manager box"};}
-    if(AI_WRITE.has(name)){if(background)return{type:"tool_result",tool_use_id:b.id,content:"Not allowed during the background review: use add_suggestion with this action instead.",is_error:true};
-      if(AI.auto&&!/app/.test(name))return{type:"tool_result",tool_use_id:b.id,content:await aiApply(name,i)};
-      const ok=await new Promise(res=>{AI.pend={name,input:i,res};renderAI();});AI.pend=null;renderAI();
-      if(!ok)return{type:"tool_result",tool_use_id:b.id,content:"Oskar skipped this change."};return{type:"tool_result",tool_use_id:b.id,content:await aiApply(name,i)};}
-    return{type:"tool_result",tool_use_id:b.id,content:"unknown tool",is_error:true};}
-  catch(e){return{type:"tool_result",tool_use_id:b.id,content:"ERROR: "+(e&&e.message||e),is_error:true};}}
-// ---- the loop ----
-async function aiTurn(background){if(AI.busy&&!background)return;if(!background){AI.busy=true;AI.err="";renderAI();}let msgs=background?background:AI.msgs;
-  try{const client=await aiClient();
-    for(let k=0;k<30;k++){const live={text:"",think:""};if(!background)AI.live=live;
-      const stream=client.beta.messages.stream({model:AI.model,max_tokens:64000,system:[{type:"text",text:AI_SYS,cache_control:{type:"ephemeral"}}],tools:AI_TOOLS,messages:msgs,
-        thinking:{type:"adaptive",display:"summarized"},output_config:{effort:AI.effort},betas:["server-side-fallback-2026-07-01"],fallbacks:"default"});
-      for await(const ev of stream){if(background||ev.type!=="content_block_delta")continue;if(ev.delta.type==="text_delta")live.text+=ev.delta.text;else if(ev.delta.type==="thinking_delta")live.think+=ev.delta.thinking;renderAILive();}
-      const msg=await stream.finalMessage();if(!background)AI.live=null;msgs.push({role:"assistant",content:msg.content});if(!background)aiSave();
-      if(msg.stop_reason==="refusal"){if(!background)AI.err="The model declined this one"+(msg.stop_details&&msg.stop_details.category?" ("+msg.stop_details.category+")":"")+". Try rewording.";break;}
-      if(msg.stop_reason==="max_tokens"){if(!background)AI.err="The answer hit the length limit: ask it to continue.";break;}
-      if(msg.stop_reason!=="tool_use")break;
-      const results=[];for(const b of msg.content.filter(b=>b.type==="tool_use"))results.push(await aiRunTool(b,!!background));msgs.push({role:"user",content:results});if(!background){aiSave();renderAI();}}}
-  catch(e){const X=AI.SDK;let m=e&&e.message||String(e);if(m==="no_ai_key")m="No Anthropic key yet: add ANTHROPIC_KEY in your Google script's Script Properties (steps in Settings → AI manager).";
-    else if(X&&e instanceof X.AuthenticationError)m="The Anthropic key was refused: check ANTHROPIC_KEY.";else if(X&&e instanceof X.RateLimitError)m="Rate limited by Anthropic: try again in a minute.";else if(X&&e instanceof X.APIError)m="Anthropic error "+e.status+": "+m;
-    if(!background)AI.err=m;else console.warn("AI review",m);}
-  if(!background){AI.busy=false;AI.live=null;aiSave();renderAI();}}
-function aiAsk(text){text=String(text||"").trim();if(!text||AI.busy)return;AI.msgs.push({role:"user",content:text});aiSave();renderAI();aiTurn();}
-// ---- daily review: once a day, in the background, leaves ready suggestions in the Manager box ----
-async function aiDailyReview(force){if(!cfg||(!AI.daily&&!force))return;const day=dayKey(Date.now());const doc=S.c.mgr&&S.c.mgr.aiReview;if(!force&&doc&&doc.day===day)return;
-  await db.collection("mgr").doc("aiReview").set({day,at:Date.now()});
-  await aiTurn([{role:"user",content:"Daily review. Look at the whole Desk (desk_overview, then whatever you need). Find what doesn't make sense, what's going wrong or could clearly work better: stuck or forgotten leads, wrong or weak lines, gaps in the app. For each real finding (max 6, most valuable first), call add_suggestion with a short title, why, and the exact actions that fix it. If the fix needs an app change, add a suggestion whose action is change_app_code with exact edits (read the code first). Don't repeat suggestions already pending. End with one line summing up."}]);renderMgr();}
+  if(name==="save_line")return(i.replace_id?"Replace a "+((STEP_INFO[i.step]||[i.step])[0])+" version":"New version for "+((STEP_INFO[i.step]||[i.step])[0]))+": “"+i.text+"”";if(name==="retire_line"){const v=lines.find(x=>x.id===i.id);return"Retire: “"+(v?v.text.slice(0,140):i.id)+"”";}
+  if(name==="pin_line"){const v=lines.find(x=>x.id===i.id);return(i.pinned?"Pin":"Unpin")+": “"+(v?v.text.slice(0,140):i.id)+"”";}if(name==="save_video")return"Video: "+(i.title||i.url)+" · about “"+i.about+"”";
+  if(name==="app_change")return"Change the app: "+i.request;return name;}
 function aiSuggs(){return Object.entries(S.c.aiSugg||{}).filter(([,d])=>!d._del&&d.status==="open").map(([id,d])=>Object.assign({id},d)).sort((a,b)=>b.at-a.at);}
-async function aiApplySugg(sg){for(const a of (sg.actions||[])){const bad=aiCheck(a.tool,a.input);if(bad){toast("Skipped one action: "+bad);continue;}try{if(AI_WRITE.has(a.tool))await aiApply(a.tool,a.input);}catch(e){toast("Action failed: "+(e.message||e));}}
-  await db.collection("aiSugg").doc(sg.id).update({status:"done",doneAt:Date.now()});toast("Applied: "+sg.title);}
-// ---- the chat window ----
+async function aiApplySugg(sg){let app=false;for(const a of (sg.actions||[])){const bad=aiCheck(a.tool,a.input);if(bad){toast("Skipped one action: "+bad);continue;}if(a.tool==="app_change"){app=true;continue;}try{await aiApply(a.tool,a.input);}catch(e){toast("Action failed: "+(e.message||e));}}
+  await db.collection("aiSugg").doc(sg.id).update(app?{status:"approved",approvedAt:Date.now()}:{status:"done",doneAt:Date.now()});toast(app?"Approved: your Mac builds the app change (a few minutes), then “new version ready”":"Applied: "+sg.title);sync(true);}
+function aiChat(){return Object.entries(S.c.aiChat||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>a.at-b.at);}
+async function aiAsk(text){text=String(text||"").trim();if(!text)return;if(!cfg)return toast("Connect the app first (Settings)");const now=Date.now();await db.collection("aiChat").doc("u"+now.toString(36)).set({role:"user",text,at:now,status:"new"});renderAI();await sync(true);aiPoll();}
+function aiPoll(){clearInterval(AI.poll);AI.poll=setInterval(()=>{if(!$("ai").open||!aiChat().some(d=>d.role==="user"&&d.status==="new")&&!aiSuggsWaiting()){clearInterval(AI.poll);return;}sync(true).then(renderAI);},15000);}
+function aiSuggsWaiting(){return Object.values(S.c.aiSugg||{}).some(d=>!d._del&&d.status==="approved");}
 function md(t){const d=el("div",{class:"aitxt"});String(t||"").split(/\n{2,}/).forEach(p=>d.append(el("p",{},p)));return d;}
-function renderAILive(){const b=$("aiLive");if(!b||!AI.live)return;b.replaceChildren(AI.live.think&&!AI.live.text?el("div",{class:"aithink"},"Thinking… "+AI.live.think.slice(-280)):el("span"),AI.live.text?md(AI.live.text):el("span"));const box=$("aiMsgs");if(box)box.scrollTop=box.scrollHeight;}
-function renderAI(){const dlg=$("ai");if(!dlg||!dlg.open)return;const box=$("aiMsgs");box.replaceChildren();
-  if(!AI.msgs.length)box.append(el("div",{class:"note"},"Ask me anything about your leads and lines, tell me to change something, or tap a starter below. I can also change the app itself (you approve every change)."));
-  for(const m of AI.msgs){if(typeof m.content==="string"){if(m.role==="user")box.append(el("div",{class:"aime"},m.content));continue;}
-    for(const b of m.content){if(m.role==="assistant"&&b.type==="text"&&b.text.trim())box.append(el("div",{class:"aibot"},md(b.text)));
-      else if(b.type==="thinking"&&b.thinking)box.append(el("details",{class:"aithink"},el("summary",{},"How it thought"),el("div",{},b.thinking)));
-      else if(b.type==="tool_use")box.append(el("div",{class:"aitool"},"⚙ "+b.name.replace(/_/g," ")+(AI_WRITE.has(b.name)?": "+aiDescribe(b.name,b.input||{}).split("\n")[0].slice(0,120):"")));}}
-  if(AI.busy)box.append(el("div",{id:"aiLive",class:"aibot"},el("div",{class:"prog"},el("i"))));
-  if(AI.pend){const p=AI.pend;const edits=p.name==="change_app_code"?(p.input.edits||[]).map(e=>el("details",{},el("summary",{},"Show the code change"),el("pre",{class:"aidiff"},"− "+e.find.slice(0,1500)+"\n\n+ "+e.replace.slice(0,1500)))):[];
-    box.append(el("div",{class:"aipend"},el("b",{},"Approve this change?"),el("div",{style:"white-space:pre-wrap;margin:6px 0"},aiDescribe(p.name,p.input)),p.input.why?el("div",{class:"note"},"Why: "+p.input.why):null,...edits,
-      el("div",{class:"row"},el("button",{class:"pri",onclick:()=>p.res(true)},"Apply"),el("button",{onclick:()=>p.res(false)},"Skip"))));}
-  if(AI.err)box.append(el("div",{class:"warn"},AI.err));box.scrollTop=box.scrollHeight;renderAILive();}
-function openAI(prefill){const d=$("ai");if(!d.open)d.showModal();const inp=$("aiIn");if(prefill){inp.value=prefill;inp.focus();}renderAIHead();renderAI();}
-function renderAIHead(){const h=$("aiHead");h.replaceChildren(el("b",{style:"flex:1"},"Manager"),
-  el("select",{"aria-label":"model",onchange:e=>{AI.model=e.target.value;localStorage.setItem("ai.model",AI.model);}},AI_MODELS.map(([v,t])=>el("option",{value:v,selected:AI.model===v},t))),
-  el("select",{"aria-label":"effort",onchange:e=>{AI.effort=e.target.value;localStorage.setItem("ai.effort",AI.effort);}},["max","xhigh","high","medium","low"].map(v=>el("option",{value:v,selected:AI.effort===v},"effort: "+v))),
-  el("button",{class:"sm",onclick:()=>{if(AI.busy)return;AI.msgs=[];AI.err="";aiSave();renderAI();}},"New chat"),el("button",{class:"sm",onclick:()=>$("ai").close()},"✕"));}
+function renderAI(){const dlg=$("ai");if(!dlg||!dlg.open)return;const box=$("aiMsgs");box.replaceChildren();const ch=aiChat();
+  if(!ch.length)box.append(el("div",{class:"note"},"Ask me anything about your leads and lines, or tell me to change something (even the app itself). I run on your Claude plan through your Mac: no extra cost. Answers take about a minute or two, and your Mac needs to be on."));
+  for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new")box.append(el("div",{class:"aithink"},Date.now()-d.at>4*60000?"Still waiting: is your Mac awake, with the Desk worker on?":"Your Mac is on it…"));}
+    else box.append(el("div",{class:"aibot"},md(d.text)));}
+  const sg=aiSuggs();if(sg.length)box.append(el("div",{class:"note",style:"margin-top:8px"},sg.length+" suggestion"+(sg.length>1?"s":"")+" waiting in the Manager box (top of the Desk)."));
+  if(aiSuggsWaiting())box.append(el("div",{class:"aithink"},"Building an approved app change on your Mac…"));box.scrollTop=box.scrollHeight;}
+function openAI(prefill){const d=$("ai");if(!d.open)d.showModal();const inp=$("aiIn");if(prefill){inp.value=prefill;inp.focus();}renderAIHead();renderAI();sync(true).then(renderAI);aiPoll();}
+function renderAIHead(){$("aiHead").replaceChildren(el("div",{style:"flex:1"},el("b",{},"Manager"),el("div",{class:"note",style:"margin:0"},"Claude on your plan, via your Mac · no extra cost")),
+  el("button",{class:"sm",onclick:async()=>{if(!confirm("Clear this chat?"))return;for(const d of aiChat())await db.collection("aiChat").doc(d.id).update({_del:true});renderAI();}},"Clear"),el("button",{class:"sm",onclick:()=>$("ai").close()},"✕"));}
 
 // ===== Start =====
 render();renderAdd();
 {const starts=["Review my Desk: what needs me today?","Who's closest to booking a call, and what do I send them?","Which lines are failing? Suggest better ones in my voice.","Look for anything in the app that doesn't make sense and fix it."];
  $("aiStart").replaceChildren(...starts.map(t=>el("button",{class:"sm",onclick:()=>aiAsk(t)},t.split(":")[0].slice(0,34))));
- $("aiBtn").onclick=()=>openAI();$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";aiAsk(v);};$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
- setTimeout(()=>{aiDailyReview().catch(()=>{});},12000);}
+ $("aiBtn").onclick=()=>openAI();$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";aiAsk(v);};db.collection("aiChat").onSnapshot(()=>renderAI());$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
+}
 for(const [id,fn] of [["adsBox",renderAds],["postsBox",renderPosts],["closeBox",renderClose],["setBox",renderSettings]])$(id).addEventListener("toggle",fn);
 db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
 db.collection("templates").onSnapshot(s=>{tpls={};for(const d of s.docs){const x=d.data();if(x&&typeof x.text==="string")tpls[d.id]=x.text;}render();});
@@ -948,7 +865,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();els
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
-window.__desk={AI,aiRunTool,aiApply,aiOverview,aiLead,aiCode,aiCheck,mgrNotes,bubblesOf,readImage,readThread,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={AI,aiApply,aiCheck,aiAsk,aiChat,mgrNotes,bubblesOf,readImage,readThread,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
