@@ -625,7 +625,7 @@ function shotDone(l){ui.panel[l.id]=null;ui.shots[l.id]=null;if(ui.qAuto){ui.qAu
 // "Which messages should I add?"
 function pickPanel(l,ctx){const st=ui.shots[l.id],M=st.msgs,p=el("div",{class:"panel pick"}),nw=M.filter(m=>!m.dup),on=M.filter(m=>m.on);
   p.append(el("div",{class:"row",style:"justify-content:space-between"},el("b",{style:"font-size:18px"},"Which messages should I add?"),nw.length?el("button",{class:"sm",onclick:()=>{const all=nw.every(m=>m.on);nw.forEach(m=>{m.on=!all;});render();}},nw.every(m=>m.on)?"Untick all":"Tick all new ("+nw.length+")"):null),
-    el("div",{class:"note"},(nw.length?"Tap a message to tick it.":"Everything here is already on the card.")+(st.check>0?" Your Mac is double-checking the text…":st.off?" Your Mac was off, so check the text.":"")));
+    el("div",{class:"note"},(nw.length?"Tap a message to tick it.":"Everything here is already on the card.")+(st.check>0?" Your Mac is double-checking the text…":st.off?" Your Mac couldn't double-check it, so look over the text.":"")));
   M.forEach(m=>p.append(el("div",{class:"pk "+m.who+(m.on?" on":"")+(m.dup?" dup":"")},
     m.edit?el("textarea",{value:m.text,"aria-label":"Message text",oninput:e=>{m.text=e.target.value;m.touched=true;}}):el("button",{class:"pkb","aria-pressed":m.on?"true":"false",onclick:()=>{m.on=!m.on;render();}},el("span",{class:"tick"},m.on?"✓":""),el("span",{},m.text)),
     el("div",{class:"pkt"},el("button",{title:"Wrong person? Tap to switch",onclick:()=>{m.who=m.who==="me"?"them":"me";m.touched=true;render();}},m.who==="me"?"You ⇄":(fname(l)||"Them")+" ⇄"),el("button",{onclick:()=>{m.edit=!m.edit;render();}},m.edit?"Done":"Edit"),m.dup?el("span",{},"already added"):m.cut?el("span",{},"top is cut off"):null))));
