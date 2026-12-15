@@ -15,94 +15,131 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#0b0c0d,#eceef0);--mut:light-dark(#5d636b,#9aa1a9);--line:light-dark(#d3d6da,#2e3236);--acc:#ff4f00;--accs:light-dark(#fff1ea,#3a1d10);--ok:light-dark(#0b7a3b,#4cd48a);--soft:light-dark(#f3f4f6,#25282c)}
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#0b0c0d,#eceef0);--mut:light-dark(#4d535b,#b6bcc4);--line:light-dark(#cfd3d8,#3a3f45);--acc:#ff4f00;--accs:light-dark(#fff1ea,#3a1d10);--ok:light-dark(#0b7a3b,#4cd48a);--soft:light-dark(#f3f4f6,#25282c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,-apple-system,BlinkMacSystemFont,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,-apple-system,BlinkMacSystemFont,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 button.ink{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
-button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button.sm{min-height:38px;padding:0 12px;font-size:15px}
 button:disabled{opacity:.45;cursor:default}
-input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:16px}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;font-size:17px}
 textarea{min-height:96px;resize:vertical;line-height:1.45}
 main{max-width:860px;margin:0 auto;padding:0 14px 120px}
 header{padding:18px 0 6px}
 h1{font-size:34px;line-height:1.05;margin:0;font-weight:600;letter-spacing:-.02em}
-.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.sub{color:var(--mut);font-size:15px;margin-top:4px}
 .scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:16px 0 8px;border-top:2px solid var(--ink)}
 .scale div{padding:8px 6px 0;border-left:1px solid var(--line)}
 .scale div:first-child{border-left:0}
 .scale b{display:block;font-size:26px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
-.scale span{font-size:13px;color:var(--mut)}
+.scale span{font-size:15px;color:var(--mut)}
 .scale .hot b{color:var(--acc)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:14px;background:var(--card);margin:12px 0}
 .drop.on{border-color:var(--acc);background:var(--accs)}
-.drop p{margin:0 0 8px;color:var(--mut);font-size:14px}
-h2{font-size:15px;font-weight:600;margin:26px 0 8px;display:flex;align-items:center;gap:8px}
-h2 .n{background:var(--ink);color:var(--bg);border-radius:20px;padding:0 9px;font-size:13px;line-height:22px}
+.drop p{margin:0 0 8px;color:var(--mut);font-size:15px}
+h2{font-size:20px;font-weight:600;margin:32px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .n{background:var(--ink);color:var(--bg);border-radius:20px;padding:0 10px;font-size:15px;line-height:25px}
 h2.acc .n{background:var(--acc);color:#fff}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;scroll-margin-top:12px}
 .card.live{border-left:4px solid var(--acc)}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.who{font-weight:600;font-size:18px;line-height:1.2}
-.who a{color:var(--mut);font-weight:400;font-size:14px;text-decoration:none;margin-left:6px}
-.meta{font-size:13px;color:var(--mut);margin-top:2px}
-.chip{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut);white-space:nowrap}
+.who{font-weight:600;font-size:21px;line-height:1.2}
+.who a{color:var(--mut);font-weight:400;font-size:16px;text-decoration:none;margin-left:6px}
+.meta{font-size:15px;color:var(--mut);margin-top:4px}
+.chip{display:inline-block;font-size:14px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut);white-space:nowrap}
 .chip.acc{border-color:var(--acc);color:var(--acc)}
-.said{background:var(--soft);border-radius:12px 12px 12px 4px;padding:8px 12px;margin:10px 0 0;white-space:pre-wrap;font-size:15px}
-.mine{background:transparent;border:1px solid var(--line);border-radius:12px 12px 4px 12px;padding:8px 12px;margin:6px 0 0 18%;white-space:pre-wrap;font-size:14px;color:var(--mut)}
-.step{margin:12px 0 6px;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.said{background:var(--soft);border-radius:12px 12px 12px 4px;padding:11px 14px;margin:12px 0 0;white-space:pre-wrap;font-size:18px;line-height:1.5}
+.mine{background:transparent;border:1px solid var(--line);border-radius:12px 12px 4px 12px;padding:8px 12px;margin:10px 0 0 10%;white-space:pre-wrap;font-size:16px;color:var(--mut)}
+.step{margin:18px 0 8px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .step b{color:var(--acc);font-weight:600}
-.vers{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-.vers button{min-height:32px;font-size:13px;padding:0 10px;border-radius:20px}
+.vers{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.vers button{min-height:38px;font-size:15px;padding:0 12px;border-radius:20px}
 .vers button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.chips button{min-height:36px;font-size:14px;border-radius:20px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.chips button{min-height:38px;font-size:15px;border-radius:20px}
 .chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .acts .grow{flex:1}
 .more{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
-.more button{min-height:36px;font-size:14px}
+.more button{min-height:40px;font-size:15px}
 .panel{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--soft)}
-.note{font-size:13px;color:var(--mut);margin:6px 0}
-.warn{font-size:14px;color:var(--acc);margin:6px 0;font-weight:500}
+.note{font-size:15px;color:var(--mut);margin:6px 0}
+.warn{font-size:15px;color:var(--acc);margin:6px 0;font-weight:500}
 .msg{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
 .msg input[type=checkbox]{width:22px;height:22px;margin-top:10px;flex:none}
 .msg select{border:1px solid var(--line);border-radius:8px;background:var(--card);height:40px;flex:none}
 .msg textarea{min-height:44px}
-details>summary{cursor:pointer;font-weight:600;font-size:15px;margin:22px 0 8px;list-style:none}
+details>summary{cursor:pointer;font-weight:600;font-size:17px;margin:24px 0 8px;list-style:none}
 details>summary::before{content:"+ ";color:var(--acc)}
 details[open]>summary::before{content:"− "}
-table{width:100%;border-collapse:collapse;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
 td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-weight:500;color:var(--mut);font-size:13px}
+th{font-weight:500;color:var(--mut);font-size:15px}
 td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rate{display:block;height:6px;background:var(--line);border-radius:3px;margin-top:4px}
 .rate i{display:block;height:6px;background:var(--acc);border-radius:3px}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:92vw;font-size:15px}
-.toast button{min-height:34px;background:transparent;color:var(--acc);border-color:var(--acc)}
+.toast[hidden]{display:none}.toast button{min-height:38px;background:transparent;color:var(--acc);border-color:var(--acc)}
 .banner{background:var(--accs);border:1px solid var(--acc);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
 .search{margin:14px 0 0}
 .prog{height:4px;background:var(--line);border-radius:2px;margin:8px 0;overflow:hidden}
 .prog i{display:block;height:4px;background:var(--acc);width:0;transition:width .3s}
-.empty{color:var(--mut);font-size:15px;padding:6px 0}
+.empty{color:var(--mut);font-size:16px;padding:6px 0}
 @media (prefers-reduced-motion:reduce){.prog i{transition:none}}
 @media(max-width:600px){.scale{grid-template-columns:repeat(3,minmax(0,1fr))}.scale div:nth-child(4){border-left:0}.scale b{font-size:22px}h1{font-size:30px}}
-.vidcard{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(51,224,122,.45);background:rgba(51,224,122,.08)}.alts button{font-size:12px}
-.mgr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(127,127,127,.18);font-size:14px}.mgr .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;margin-top:2px}.mgr.fix .tag{background:rgba(255,120,80,.18);color:#ff8a5c}.mgr.idea .tag{background:rgba(51,224,122,.15);color:#33E07A}
+.vidcard{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(51,224,122,.45);background:rgba(51,224,122,.08)}.alts button{font-size:15px}
+.mgr{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:14px 0;border-top:1px solid rgba(127,127,127,.25);font-size:16px}.mgr .tag{font-size:14px;font-weight:700;padding:2px 7px;border-radius:8px;margin-top:2px}.mgr.fix .tag{background:rgba(255,120,80,.18);color:#ff8a5c}.mgr.idea .tag{background:rgba(51,224,122,.15);color:#33E07A}
 button.danger{color:#ff6b5c;border-color:rgba(255,107,92,.5)}
-.aifab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0));z-index:20;border-radius:999px;background:var(--acc);color:#fff;border:0;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3)}
-.aidlg{border:0;border-radius:18px;padding:0;width:min(640px,calc(100% - 16px));height:min(86vh,900px);background:var(--card);color:var(--ink);display:none;flex-direction:column}.aidlg[open]{display:flex}
-.aimsgs{flex:1;overflow:auto;padding:12px}.aime{margin:8px 0 8px auto;max-width:85%;background:var(--accs);border-radius:14px;padding:8px 12px;white-space:pre-wrap}.aibot{margin:8px 0;max-width:95%}.aitxt p{margin:0 0 8px;white-space:pre-wrap}
-.aithink{color:var(--mut);font-size:13px;margin:4px 0}.aitool{color:var(--mut);font-size:12px;margin:2px 0}.aipend{border:1px solid var(--acc);border-radius:12px;padding:10px;margin:8px 0}.aidiff{font-size:11px;white-space:pre-wrap;max-height:240px;overflow:auto;background:var(--bg);padding:6px;border-radius:8px}
-#aiStart{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#aiStart button{flex:0 0 auto;white-space:nowrap}
-select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit;font-size:14px;max-width:100%}body{padding-bottom:84px}
+.card textarea{field-sizing:content;min-height:84px;max-height:50vh;line-height:1.5}
+.card.flash{animation:flash 1.6s}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 3px transparent}}
+.saidas{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 4px;font-size:15px;color:var(--mut)}.saidas b{color:var(--ink);font-weight:600}
+/* Manager: docked beside the cards from 680px, a bottom sheet below that. Never modal, never on top of the cards on a Mac. */
+:root{--dock:0px;--sheet:0px;--kb:0px}
+#ai{position:fixed;margin:0;border:0;padding:0;max-width:none;max-height:none;background:var(--card);color:var(--ink);display:none;flex-direction:column;z-index:20}#ai[open]{display:flex}
+#ai [hidden]{display:none!important}
+.aibar{position:fixed;z-index:15;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:16px}
+.aibar .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);flex:none}
+body.chat-open .aibar{display:none}
+#aiHead{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 18px}#aiHead b{font-size:19px;font-weight:600}#aiHead .st{font-size:15px;color:var(--mut);flex:1}#aiHead button{min-width:44px;padding:0 10px;border-color:transparent;background:transparent;font-size:18px}
+#aiMenu{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 10px}
+#aiTabs{display:flex;gap:4px;padding:0 18px;border-bottom:1px solid var(--line)}#aiTabs button{border:0;background:none;border-radius:0;min-height:44px;padding:0 4px;margin-right:16px;font-size:16px;color:var(--mut);border-bottom:3px solid transparent}#aiTabs button.on{color:var(--ink);font-weight:600;border-color:var(--acc)}
+#aiChatV{flex:1;min-height:0;display:flex;flex-direction:column}#mgrV{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 18px 24px}
+.aimsgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px;font-size:17px;line-height:1.55}
+.aime{margin:26px 0 14px auto;width:fit-content;max-width:88%;background:var(--soft);border:1px solid var(--line);border-radius:16px 16px 4px 16px;padding:9px 14px;white-space:pre-wrap;overflow-wrap:anywhere}.aime:first-child{margin-top:0}
+.aibot{margin:0 0 14px;overflow-wrap:anywhere}.aitxt p{margin:0 0 12px;white-space:pre-wrap}.aitxt ol,.aitxt ul{margin:0 0 12px;padding-left:26px}.aitxt li{margin:0 0 8px;padding-left:2px}.aitxt li::marker{color:var(--mut)}
+.aitxt .h{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:3px}
+.aidm{margin:4px 0 16px;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:12px 14px;background:var(--bg)}.aidm div:first-child{white-space:pre-wrap}.aidm .chips{margin:10px 0 0}
+.aithink{color:var(--mut);font-size:16px;margin:4px 0}.aipend{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.aifoot{padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}#aiIn{flex:1;min-height:48px;max-height:180px;resize:none;field-sizing:content}#aiSend{min-height:48px}
+#aiStart{margin:0 0 8px}#aiGrip{display:none}
+.toast{width:max-content;left:calc((100vw - var(--dock))/2);max-width:calc(100vw - var(--dock) - 24px);z-index:30;font-size:16px}#bulk{bottom:74px;width:min(760px,calc(100vw - var(--dock) - 24px))}
+@media(min-width:680px){
+ body{--dock:46px;padding-right:var(--dock)}body.chat-open{--dock:clamp(310px,34vw,440px)}
+ #ai{inset:0 0 0 auto;width:clamp(310px,34vw,440px);height:100dvh;border-left:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+ .aibar{right:0;top:0;bottom:0;width:46px;border-width:0 0 0 1px;border-radius:0;padding:0;display:flex;align-items:center;justify-content:center;gap:10px;writing-mode:vertical-rl}
+}
+@media(min-width:680px) and (max-width:1100px){#aiStart{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#aiStart button{flex:0 0 auto}}
+@media(max-width:679.9px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}body.chat-open{padding-bottom:calc(var(--sheet) + 16px)}
+ #ai{inset:auto 0 var(--kb) 0;width:100%;height:var(--sheet);border-radius:18px 18px 0 0;border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+ #aiGrip{display:block;flex:none;height:22px;touch-action:none;cursor:grab;border:0;background:none;width:100%;min-height:0;padding:0}#aiGrip i{display:block;width:44px;height:5px;border-radius:3px;background:var(--mut);margin:0 auto}
+ #aiHead{position:absolute;right:4px;top:20px;padding:0;gap:0;z-index:1}#aiHead b{display:none}#aiHead .st{flex:none}
+ #aiMenu{order:0;padding:10px 16px}#aiTabs{order:-1;padding:0 16px}#aiGrip{order:-2}
+ .aibar{left:0;right:0;bottom:0;min-height:0;height:calc(60px + env(safe-area-inset-bottom,0px));padding:0 18px env(safe-area-inset-bottom,0px);border-width:1px 0 0;border-radius:0;display:flex;align-items:center;gap:10px;font-size:17px}.aibar::after{content:"Open";margin-left:auto;color:var(--acc)}
+ .toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}body:has(#bulk) #toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+ body.chat-open .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}body.chat-open:has(#bulk) #toast{top:calc(74px + env(safe-area-inset-top,0px))}
+ .aimsgs{padding:12px 16px}#mgrV{padding:4px 16px 20px}.aifoot{padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px))}body.kb .aifoot{padding-bottom:10px}
+ #aiStart{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#aiStart button{flex:0 0 auto;white-space:nowrap}
+ #aiHead .w{display:none}.card{padding:16px}.mine{margin-left:0}
+}
+select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit;font-size:15px;max-width:100%}
 .mgr.ai .tag{background:rgba(140,110,255,.18);color:#a990ff}
 #bulk button{flex:none}#bulk::-webkit-scrollbar{display:none}
 </style>
@@ -128,7 +165,6 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;backgroun
   <div id="addOut"></div>
 </div>
 <input class="search" id="q" placeholder="Search name, @handle, notes" autocomplete="off">
-<details id="mgrBox" open><summary id="mgrSum">Manager</summary><div id="mgrIn"></div></details>
 <div id="lists"></div>
 <details id="adsBox"><summary>Ads (drop the Ads Manager CSV)</summary><div id="adsIn"></div></details>
 <details id="postsBox"><summary>Content (insights → follows per 1k views)</summary><div id="postsIn"></div></details>
@@ -137,10 +173,13 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;backgroun
 <details id="days"><summary>Last 7 days</summary><div id="daysIn"></div></details>
 <details id="setBox"><summary>Settings and sync</summary><div id="setIn"></div></details>
 </main>
-<div id="toast" hidden></div>
-<button id="aiBtn" class="aifab" aria-label="Message the manager">💬 Manager</button>
-<dialog id="ai" class="aidlg"><div id="aiHead" class="row" style="padding:10px 12px;border-bottom:1px solid var(--line);margin:0;gap:6px;flex-wrap:wrap"></div><div id="aiMsgs" class="aimsgs"></div>
-<div style="padding:8px 12px;border-top:1px solid var(--line)"><div class="chips" id="aiStart"></div><div class="row" style="margin:6px 0 0"><textarea id="aiIn" rows="2" placeholder="Message the manager…" style="flex:1;min-height:44px"></textarea><button class="pri" id="aiSend">Send</button></div></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<button id="aiBtn" class="aibar" aria-label="Open the manager">Manager</button>
+<dialog id="ai" aria-label="Manager"><button id="aiGrip" aria-label="Make the chat bigger or smaller"><i></i></button><div id="aiHead"></div><div id="aiMenu" hidden></div>
+<div id="aiTabs"><button id="tabChat" class="on">Chat</button><button id="tabMgr">To check</button></div>
+<div id="aiChatV"><div id="aiMsgs" class="aimsgs"></div>
+<div class="aifoot"><div class="chips" id="aiStart"></div><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><textarea id="aiIn" rows="1" placeholder="Ask or tell it what to change"></textarea><button class="pri" id="aiSend">Send</button></div></div></div>
+<div id="mgrV" hidden><div id="mgrIn"></div></div></dialog>
 <script>
 {
 const H=3600e3,DAY=24*H;
@@ -537,13 +576,15 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
   const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id});
   c.append(el("div",{class:"top"},el("div",{},el("div",{class:"who"},n||l.name||"No name yet",l.handle?el("a",{href:"https://instagram.com/"+encodeURIComponent(l.handle),target:"_blank",rel:"noopener"},"@"+l.handle):null),
       el("div",{class:"meta"},[l.source,l.stage==="booked"&&l.callAt?"Call "+fmtWhen(l.callAt):null,l.status==="waiting"&&l.nextDueAt?"Due "+fmtWhen(l.nextDueAt):null].filter(Boolean).join(" · "))),
-    el("span",{class:"chip"+(live?" acc":"")},live?"Their move → yours":stageLabel(l))));
+    live?null:el("span",{class:"chip",style:"flex:none"},stageLabel(l))));
   if(!n)c.append(el("div",{class:"row",style:"margin-top:10px"},el("input",{placeholder:"Their first name (every DM carries it)",style:"flex:1",onkeydown:e=>{if(e.key==="Enter")e.target.nextSibling.click();}}),el("button",{class:"ink",onclick:e=>{const v=e.target.previousSibling.value.trim();if(v)save(l,{name:v},"Name saved");}},"Save")));
   if(/backlog/i.test(l.source||"")&&isUnsent(l))c.append(el("div",{class:"warn"},"Backlog follower: open the chat first. Talked before? Park them."));
   const rs=lastReplies(l,3);if(live&&rs.length)rs.forEach(r=>c.append(el("div",{class:"said"},r)));
   else{const m=lastMine(l);if(m)c.append(el("div",{class:"mine"},m.length>220?m.slice(0,220)+"…":m));}
   if(live){const cur=catOf(l);const CATS=[["help","Wants help"],["answered","Answered"],["problem","Named a problem"],["content","Just content"],["yes","Yes to the call"],["no","No / not now"],["question","Asked something"],["free","Wants the freebie"],["busy","Busy, later"]];const an=aiNote(l,Object.fromEntries(CATS));if(an)c.append(el("div",{class:"note",style:"margin:6px 0 0"},an));
-    c.append(el("div",{class:"chips"},CATS.map(([k,t])=>el("button",{class:cur===k?"on":"",onclick:()=>{ui.draft[l.id]=null;save(l,{cat:k,catAt:l.lastReplyAt||0});}},t))));}
+    const sure=(l.cat&&l.catAt===(l.lastReplyAt||0))||(aiRead(l)&&aiRead(l).at===l.lastReplyAt&&aiRead(l).p>=SURE);const sk=l.id+"|"+(l.lastReplyAt||0),lbl=(CATS.find(x=>x[0]===cur)||[])[1];
+    if(sure&&lbl&&ui.sort!==sk)c.append(el("div",{class:"saidas"},el("span",{},"Sorted as ",el("b",{},lbl)),el("button",{class:"sm",onclick:()=>{ui.sort=sk;render();}},"Change")));
+    else c.append(el("div",{class:"chips"},CATS.map(([k,t])=>el("button",{class:cur===k?"on":"",onclick:()=>{ui.draft[l.id]=null;ui.sort=null;save(l,{cat:k,catAt:l.lastReplyAt||0});}},t))));}
   if(everReplied(l)&&!["booked"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:4px 0"},el("input",{value:l.problem||"",placeholder:"Their problem, in their words (fills Shaun's lines)",style:"flex:1",onchange:e=>save(l,{problem:e.target.value.trim()},"Saved")})));
   if(everReplied(l)&&pitchedIdx(l)<0&&l.stage!=="booked"&&!isCheckin(l)){const w=isWarm(l);c.append(el("div",{class:"chips"},[["warm","🔥 Warm: Shaun's path"],["luke","🌤 Lukewarm: warm-up"]].map(([k,t])=>el("button",{class:(k==="warm")===w?"on":"",title:k==="warm"?"They named a problem or want help: direct questions, then pitch":"They replied but named no problem: short warm-up first",onclick:()=>{ui.draft[l.id]=null;save(l,{temp:k});}},t))));}
   if(step){const lang=isPl(l)?"pl":"en";const vs=MANUAL.has(step)?[]:versionsFor(l,step,lang);const chosen=MANUAL.has(step)?null:chooseVersion(l,step);
@@ -556,18 +597,18 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
       vidScores(l).map(x=>el("option",{value:x.v.id,selected:vidFor(l)&&vidFor(l).id===x.v.id},(x.sent?"(sent) ":"")+(x.v.title||x.v.about)+(x.hits.length?" · fits":"")))),el("button",{onclick:()=>setAlt(null)},"Back")));
     const alts=altSteps(l,base);if(alts.length||step!==base)c.append(el("div",{class:"chips alts"},el("span",{class:"note",style:"margin:0 4px 0 0"},"Other options:"),
       (step!==base?[base]:[]).concat(alts.filter(x=>x!==step)).map(x=>el("button",{onclick:()=>setAlt(x===base?null:x)},(x===base?"↩ ":"")+(ALT_LABEL[x.replace(/^(nr|tq)/,"")]||ALT_LABEL[x]||(STEP_INFO[x]||[x])[0])))));
-    c.append(el("div",{class:"step"},el("span",{},el("b",{},info[0])," · ",info[1]),el("span",{class:"row",style:"gap:6px;margin:0"},chosen?el("span",{class:"note",style:"margin:0"},rateTxt(chosen)):null,el("button",{class:"sm",title:"Sync and re-pick the suggestion",onclick:async()=>{ui.draft[l.id]=null;if(ui.alt)delete ui.alt[altKey];for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];await sync(true);render();}},"↻ Refresh"))));
+    c.append(el("div",{class:"step"},el("span",{},el("b",{},info[0])," · ",info[1]),el("span",{class:"row",style:"gap:6px;margin:0"},chosen?el("span",{class:"note",style:"margin:0"},rateTxt(chosen)):null)));
     if(isPl(l)&&chosen&&chosen.lang==="en")c.append(el("div",{class:"warn"},"Polish lead: put it in Polish. Your Polish version will be kept."));
-    if(live&&/^(help|tried|goal|now|w_)/.test(step))c.append(el("div",{class:"note row",style:"gap:8px"},el("span",{style:"flex:1"},"First react to what they said in one line (hear them, relate), then this question."),el("button",{class:"sm",onclick:()=>openAI("Write a reply for @"+(l.handle||l.id)+". First one short line that reacts to what they just said, then end with this question: "+ta0())},"✨ Draft it")));
+    if(live&&/^(help|tried|goal|now|w_)/.test(step))c.append(el("div",{class:"note row",style:"gap:8px"},el("span",{style:"flex:1"},"First react to what they said in one line (hear them, relate), then this question."),el("button",{class:"sm",onclick:()=>{openAI();aiAsk("Write a reply for @"+(l.handle||l.id)+". First one short line that reacts to what they just said, then end with this question: "+ta0());}},"✨ Draft it")));
     if(/^ghost[234]/.test(step))c.append(el("div",{class:"note"},"Text not landing? Try a voice note under 60 seconds: use their name, say what they told you, ask one question."));
     if(step==="needtime")c.append(bookPanel(l));
-    else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;d.vid=v.id;d.custom=false;d.text=fill(v.text,l);d.touched=false;render();}},String.fromCharCode(65+i)+" · "+pct(v))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{d.custom=true;d.touched=true;d.text="";render();}},"Custom (only them)")])));
+    else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;d.vid=v.id;d.custom=false;d.text=fill(v.text,l);d.touched=false;render();}},String.fromCharCode(65+i)+" · "+pct(v))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{d.custom=true;d.touched=true;d.text="";render();}},"Custom (only them)"),el("button",{style:"margin-left:auto;border-color:transparent;color:var(--mut)","aria-expanded":ui.tools===l.id?"true":"false",onclick:()=>{ui.tools=ui.tools===l.id?null:l.id;render();}},ui.tools===l.id?"Hide line tools":"Line tools")])));
       const ta=el("textarea",{value:d.text,placeholder:MANUAL.has(step)?"Write it here, then Sent.":"",oninput:e=>{d.text=e.target.value;d.touched=true;}});c.append(ta);
-      const cv=!d.custom&&lines.find(x=>x.id===d.vid);if(cv&&!MANUAL.has(step))c.append(el("div",{class:"chips ltools"},
+      const cv=!d.custom&&lines.find(x=>x.id===d.vid);if(ui.tools===l.id&&!MANUAL.has(step))c.append(el("div",{class:"chips ltools"},el("button",{class:"sm",title:"Sync and re-pick the suggestion",onclick:async()=>{ui.draft[l.id]=null;if(ui.alt)delete ui.alt[altKey];for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];await sync(true);render();}},"↻ Refresh"),...(!cv?[]:[
         el("button",{title:"Replace this version's text with what's in the box, for everyone from now on",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;await db.collection("lines").doc(cv.id).update({text:t,editedAt:Date.now()});d.touched=false;toast("Version "+(vs.indexOf(cv)+1)+" updated for future leads");}},"✎ Save edit for all"),
         el("button",{title:"Keep the old one and add the box's text as a new version to test",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;const id=await addLine(step,lang,t,"you");if(id){d.vid=id;ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=id;}toast("Added as a new version");render();}},"+ New version"),
         el("button",{title:"Always use this version for this step",onclick:async()=>{for(const v of vs)if(v.pinned&&v.id!==cv.id)await db.collection("lines").doc(v.id).update({pinned:false});await db.collection("lines").doc(cv.id).update({pinned:!cv.pinned});toast(cv.pinned?"Unpinned: the app picks again":"Pinned: always this one");}},cv.pinned?"📌 Unpin":"📌 Pin"),
-        el("button",{class:"danger",title:"Stop using this version (restore it under What's working)",onclick:async()=>{if(!confirm("Delete this version for future leads? You can restore it under What's working."))return;await db.collection("lines").doc(cv.id).update({retired:true,retiredWhy:"deleted by you",pinned:false});ui.draft[l.id]=null;toast("Version deleted");}},"🗑 Delete version")));
+        el("button",{class:"danger",title:"Stop using this version (restore it under What's working)",onclick:async()=>{if(!confirm("Delete this version for future leads? You can restore it under What's working."))return;await db.collection("lines").doc(cv.id).update({retired:true,retiredWhy:"deleted by you",pinned:false});ui.draft[l.id]=null;toast("Version deleted");}},"🗑 Delete version")])));
       if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
       c.append(el("div",{class:"acts"},el("button",{class:"ink grow",disabled:!n&&!MANUAL.has(step)&&!/^ghost|booked_proof|lean_no|link|deliver/.test(step),onclick:async e=>{try{await navigator.clipboard.writeText(ta.value);e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy";},1500);}catch(_){ta.select();toast("Select and copy by hand");}}},"Copy"),
         l.handle?el("button",{class:"grow",title:"Copies the message and opens your Instagram chat with them",disabled:!n&&!MANUAL.has(step)&&!/^ghost|booked_proof|lean_no|link|deliver/.test(step),onclick:async e=>{try{await navigator.clipboard.writeText(ta.value);}catch(_){}window.open("https://ig.me/m/"+encodeURIComponent(l.handle),"_blank","noopener");e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy → DM";},2500);}},"Copy → DM"):null,
@@ -575,16 +616,18 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
   else if(l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
   const more=el("div",{class:"more"},
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
-    el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="ctx"?null:"ctx";ui.shots[l.id]=null;render();}},"Add context"),
     el("button",{onclick:()=>actLiked(l)},"❤️ Liked it"),
-    !["pitched","booked"].includes(l.stage)&&everReplied(l)?el("button",{onclick:()=>save(l,{cat:"pitch",catAt:l.lastReplyAt||0,status:"your_move"})},"Pitch now"):null,
     l.stage!=="booked"?el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Booked"):el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Call time"),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="later"?null:"later";render();}},"Later…"),
-    el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="edit"?null:"edit";render();}},"Edit"),
     el("button",{onclick:()=>openAI("About @"+(l.handle||l.id)+": ")},"💬 Ask manager"),
     ui.before&&ui.before[l.id]?el("button",{title:"Undo your last change to this card",onclick:async()=>{const b=ui.before[l.id];delete ui.before[l.id];await restoreLead(l.id,b);toast("Undone");}},"↶ Undo"):null,
+    l.status==="parked"||["closed","declined"].includes(l.stage)?el("button",{onclick:()=>actRevive(l)},"Bring back"):el("button",{onclick:()=>actPark(l,"")},"Park"),
+    el("button",{"aria-expanded":ui.more===l.id?"true":"false",onclick:()=>{ui.more=ui.more===l.id?null:l.id;render();}},ui.more===l.id?"Less":"More"+((l.myNotes||[]).length?" · "+l.myNotes.length+" note"+(l.myNotes.length>1?"s":""):"")),
+    ...(ui.more!==l.id?[]:[el("span",{style:"flex-basis:100%;height:0"}),
+    el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="edit"?null:"edit";render();}},"Edit"),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="notes"?null:"notes";render();}},"Notes"+((l.myNotes||[]).length?" ("+l.myNotes.length+")":"")),
-    l.status==="parked"||["closed","declined"].includes(l.stage)?el("button",{onclick:()=>actRevive(l)},"Bring back"):el("button",{onclick:()=>actPark(l,"")},"Park"));
+    el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="ctx"?null:"ctx";ui.shots[l.id]=null;render();}},"Add context"),
+    !["pitched","booked"].includes(l.stage)&&everReplied(l)?el("button",{onclick:()=>save(l,{cat:"pitch",catAt:l.lastReplyAt||0,status:"your_move"})},"Pitch now"):null]));
   c.append(more);
   const pn=ui.panel[l.id];if(pn==="reply")c.append(replyPanel(l));if(pn==="ctx")c.append(replyPanel(l,true));if(pn==="book")c.append(bookPanel(l));if(pn==="later")c.append(laterPanel(l));if(pn==="notes")c.append(notesPanel(l));if(pn==="edit")c.append(editPanel(l));
   return c;}
@@ -677,7 +720,7 @@ function renderWork(){const box=$("workIn");if(!$("work").open){box.replaceChild
   box.append(el("p",{class:"note"},"Each step shows its versions. The Desk picks the one most likely to get a reply (bookings count extra), keeps testing new ones, and retires a version after 15 sends at under half the best one's rate. When you change a line before sending, your version joins the test."));
   for(const s of steps){const vs=lines.filter(v=>v.step===s).sort((a,b)=>(a.retired-b.retired)||rateOf(b)-rateOf(a)||(b.sent||0)-(a.sent||0));
     const t=el("table",{},el("thead",{},el("tr",{},el("th",{},(STEP_INFO[s]||[s])[0]),el("th",{class:"num"},"sent"),el("th",{class:"num"},"replied"),el("th",{class:"num"},"booked"),el("th",{}))));const tb=el("tbody");
-    for(const v of vs){const r=rateOf(v);tb.append(el("tr",{style:v.retired?"opacity:.45":""},el("td",{},el("div",{style:"white-space:pre-wrap;font-size:13px"},(v.pinned?"📌 ":"")+(v.lang==="pl"?"🇵🇱 ":"")+(v.src==="you"?"✍️ ":"")+v.text.slice(0,240)+(v.retired&&v.retiredWhy?" ("+v.retiredWhy+")":"")),el("span",{class:"rate"},el("i",{style:"width:"+Math.round(r*100)+"%"}))),
+    for(const v of vs){const r=rateOf(v);tb.append(el("tr",{style:v.retired?"opacity:.45":""},el("td",{},el("div",{style:"white-space:pre-wrap;font-size:15px"},(v.pinned?"📌 ":"")+(v.lang==="pl"?"🇵🇱 ":"")+(v.src==="you"?"✍️ ":"")+v.text.slice(0,240)+(v.retired&&v.retiredWhy?" ("+v.retiredWhy+")":"")),el("span",{class:"rate"},el("i",{style:"width:"+Math.round(r*100)+"%"}))),
       el("td",{class:"num"},String(v.sent||0)),el("td",{class:"num"},(v.replied||0)+((v.sent||0)?" ("+Math.round(r*100)+"%)":"")),el("td",{class:"num"},String(v.booked||0)),
       el("td",{},v.locked?el("span",{class:"chip"},"fixed"):el("button",{class:"sm",onclick:()=>bumpLine(v.id,()=>({retired:!v.retired,retiredWhy:v.retired?null:"retired by you",pinned:false}))},v.retired?"Bring back":"Retire"))));}
     t.append(tb);box.append(el("div",{class:"card"},t,el("div",{class:"row",style:"margin-top:8px"},el("input",{placeholder:"Add a version ({name} = their name)",style:"flex:1",onkeydown:e=>{if(e.key==="Enter"&&e.target.value.trim()){addLine(s,isPlText(e.target.value)?"pl":"en",e.target.value.trim(),"you");e.target.value="";}}}))));}}
@@ -718,13 +761,13 @@ function mgrNotes(){const now=Date.now(),out=[],act=leads.filter(l=>!l._del&&l.s
     const steps=[["opener → reply",rep.length/op.length],["reply → pitch",rep.length?pit.length/rep.length:1],["pitch → booked",pit.length?bk.length/pit.length:1]].sort((a,b)=>a[1]-b[1]);
     idea("funnel|"+dayKey(now),"Last 14 days: "+op.length+" openers → "+rep.length+" replied ("+pc(rep,op)+") → "+pit.length+" pitched ("+pc(pit,rep)+") → "+bk.length+" booked ("+pc(bk,pit)+"). Weakest step: "+steps[0][0]+".");}
   return out.filter(n=>!mgrSeen[n.id]);}
-function renderMgr(){const box=$("mgrIn"),sum=$("mgrSum");if(!box||!loaded)return;const ns=mgrNotes(),f=ns.filter(n=>n.kind==="fix").length,i=ns.length-f;const sg=typeof aiSuggs==="function"?aiSuggs():[];
-  sum.textContent="Manager"+(sg.length?" · "+sg.length+" AI suggestion"+(sg.length>1?"s":""):"")+(ns.length?" · "+(f?f+" to fix":"")+(f&&i?", ":"")+(i?i+(i===1?" idea":" ideas"):""):sg.length?"":" · all good");box.replaceChildren();
-  for(const x of sg)box.append(el("div",{class:"mgr ai"},el("span",{class:"tag"},"AI"),el("div",{style:"flex:1"},el("b",{},x.title),el("div",{class:"note",style:"margin:2px 0"},x.why),(x.actions||[]).length?el("div",{class:"note",style:"margin:0"},(x.actions||[]).map(a=>"• "+aiDescribe(a.tool,a.input||{}).split("\n")[0].slice(0,110)).join("\n")):null,
+function renderMgr(){const box=$("mgrIn"),sum=$("tabMgr");if(!box||!loaded)return;const ns=mgrNotes(),f=ns.filter(n=>n.kind==="fix").length,i=ns.length-f;const sg=typeof aiSuggs==="function"?aiSuggs():[];
+  AI.todo=ns.length+sg.length;sum.textContent="To check"+(AI.todo?" ("+AI.todo+")":"");renderFab();box.replaceChildren();
+  for(const x of sg)box.append(el("div",{class:"mgr ai"},el("span",{class:"tag"},"AI"),el("div",{style:"flex:1"},el("b",{},x.title),el("div",{class:"note",style:"margin:2px 0"},x.why),(x.actions||[]).length?el("div",{class:"note",style:"margin:0"},(x.actions||[]).map(a=>el("div",{},"• "+aiDescribe(a.tool,a.input||{}).split("\n")[0].slice(0,110)))):null,
       el("div",{class:"chips",style:"margin-top:4px"},(x.actions||[]).length?el("button",{class:"sm pri",onclick:()=>aiApplySugg(x)},"Apply"):null,el("button",{class:"sm",onclick:()=>openAI("About your suggestion “"+x.title+"”: ")},"Discuss"),el("button",{class:"sm",onclick:()=>db.collection("aiSugg").doc(x.id).update({status:"dismissed"})},"Dismiss")))));
   if(!ns.length){if(!sg.length)box.append(el("p",{class:"note"},"Nothing odd on the Desk right now."));return;}
   for(const n of ns.slice(0,12))box.append(el("div",{class:"mgr "+n.kind},el("span",{class:"tag"},n.kind==="fix"?"Fix":"Idea"),el("div",{style:"flex:1"},n.text,
-      n.ls.length?el("div",{class:"chips",style:"margin-top:4px"},n.ls.slice(0,6).map(l=>el("button",{class:"sm",onclick:()=>{ui.q=l.handle||l.name||"";$("q").value=ui.q;render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(l.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},60);}},"@"+(l.handle||l.id)))):null),
+      n.ls.length?el("div",{class:"chips",style:"margin-top:4px"},n.ls.slice(0,6).map(l=>el("button",{class:"sm",onclick:()=>jumpTo(l)},"@"+(l.handle||l.id)))):null),
     el("button",{class:"sm",title:"Hide this note",onclick:()=>{mgrSeen[n.id]=Date.now();db.collection("mgr").doc("seen").set({ids:mgrSeen});renderMgr();}},"Got it")));
   if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));}
 function render(){if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
@@ -745,7 +788,7 @@ function render(){if(document.activeElement&&document.activeElement.tagName==="T
   renderBulk();
   renderWork();renderDays();}
 // Bulk actions on the selected cards (one Undo brings them all back).
-function renderBulk(){let b=$("bulk");if(!ui.sel||!ui.sel.ids.size){if(b)b.remove();return;}if(!b){b=el("div",{id:"bulk",class:"toast",style:"bottom:calc(70px + env(safe-area-inset-bottom,0px));flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;width:min(760px,94vw);gap:8px;white-space:nowrap;scrollbar-width:none"});document.body.append(b);}
+function renderBulk(){let b=$("bulk");if(!ui.sel||!ui.sel.ids.size){if(b)b.remove();return;}if(!b){b=el("div",{id:"bulk",class:"toast",style:"flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:8px;white-space:nowrap;scrollbar-width:none"});document.body.append(b);}
   const sel=()=>leads.filter(l=>ui.sel.ids.has(l.id));const tom=()=>{const x=new Date();x.setDate(x.getDate()+1);x.setHours(9,0,0,0);return x.getTime();};
   const run=async(label,fn)=>{const ls=sel(),befores=ls.map(l=>[l.id,leadSnap(l)]);for(const l of ls)await fn(l);ui.sel=null;render();toast(label+": "+ls.length,async()=>{for(const [id,bf] of befores)await restoreLead(id,bf);toast("Undone");});};
   const due=(t,why)=>l=>db.collection("leads").doc(l.id).update({nextDueAt:t,status:l.status==="todo"?"waiting":l.status==="parked"?"waiting":l.status,log:logged(l,"due moved to "+why)});
@@ -762,7 +805,8 @@ $("q").addEventListener("input",e=>{ui.q=e.target.value;render();});
 // Mac shortcuts: "/" search, "m" manager, Esc clears the search. Never while typing.
 document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="Escape"&&t===$("q")&&ui.q){ui.q="";$("q").value="";render();return;}if(typing)return;
-  if(e.key==="/"){e.preventDefault();$("q").focus();window.scrollTo({top:$("q").offsetTop-80,behavior:"smooth"});}else if(e.key==="m"&&!$("ai").open){e.preventDefault();openAI();}});
+  if(e.key==="/"){e.preventDefault();$("q").focus();window.scrollTo({top:$("q").offsetTop-80,behavior:"smooth"});}else if(e.key==="m"){e.preventDefault();openAI();}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ai").open&&$("ai").contains(document.activeElement)){e.preventDefault();$("ai").close();}});
 $("handles").addEventListener("keydown",e=>{if(e.key==="Enter")addFromText();});
 $("handles").addEventListener("change",addFromText);
 $("pick").addEventListener("click",()=>$("file").click());
@@ -868,7 +912,7 @@ function renderCal(){const box=$("cal");if(!box)return;box.replaceChildren();if(
 function openSettings(){$("setBox").open=true;renderSettings();$("setBox").scrollIntoView({behavior:"smooth"});}
 function badgeSettings(){if(!navigator.setAppBadge)return null;const ok=typeof Notification!=="undefined"&&Notification.permission==="granted";return el("div",{class:"row",style:"margin:4px 0 14px"},el("span",{class:"note",style:"flex:1;margin:0"},"The app icon shows how many people wait on you (Home Screen / Dock)."+(ok?" On.":"")),
   ok?null:el("button",{class:"sm",onclick:async()=>{try{const r=await Notification.requestPermission();toast(r==="granted"?"Icon count on":"Not allowed: turn on notifications for the Desk in Settings");renderTop.badge=-1;render();renderSettings();}catch(e){toast("This device can't show it");}}},"Turn on"));}
-function aiSettings(){return el("div",{},badgeSettings(),el("h2",{style:"margin:6px 0 4px;font-size:15px"},"AI manager"),el("p",{class:"note"},"The 💬 Manager is a free open AI model (Qwen 3.5 9B, fast build) running on your Mac through Ollama: no cost, no Claude tokens, private. Your Mac picks up a message within seconds (it loads the model as soon as you open the chat) and streams the answer; your Mac needs to be on. Tell it what to change and it does it (Auto-apply, each change with Undo). Once a day it reviews the Desk and leaves suggestions in the Manager box. It can make small app changes you approve (checked before they go live); bigger builds go to Claude."),
+function aiSettings(){return el("div",{},badgeSettings(),el("h2",{style:"margin:6px 0 4px;font-size:15px"},"AI manager"),el("p",{class:"note"},"The 💬 Manager is a free open AI model (Qwen 3.5 9B, fast build) running on your Mac through Ollama: no cost, no Claude tokens, private. Your Mac picks up a message within seconds (it loads the model as soon as you open the chat) and streams the answer; your Mac needs to be on. Tell it what to change and it does it (Auto-apply, each change with Undo). Once a day it reviews the Desk and leaves suggestions under To check. It can make small app changes you approve (checked before they go live); bigger builds go to Claude."),
   el("div",{class:"row",style:"margin:6px 0 14px"},el("button",{onclick:()=>aiAsk("Run the daily review now: look at the whole Desk and leave your suggestions in my Manager box.")},"Run a review now")));}
 // Your videos: link, what it's about (goes into "I've got a short video about …"), and the words that make it fit a lead.
 function videosPanel(){const wrap=el("div",{});wrap.append(el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Your videos"),el("p",{class:"note"},"A card shows “A video fits” only when a lead's own words contain one of a video's fit words. “About” finishes the line “I've got a short video about …”."));
@@ -909,7 +953,7 @@ function renderOffBusy(){const b=$("offGo");if(b){b.disabled=true;b.textContent=
 // ===== AI manager (Oskar, 14 Dec 2026: free, no tokens). The chat lives in the Desk data (collection aiChat); a local open model (Qwen 3.5 9B via Ollama)
 // on Oskar's Mac answers it (tools/desk_manager.py, checks once a minute). No API key, no Claude usage. Suggestions wait in the Manager box; Desk changes apply here with one tap,
 // app changes ("app_change") are sent back to the Mac to build and publish.
-const AI={poll:null,out:null,beat:0,peekBusy:false};
+const AI={todo:0,tab:"chat",sheet:"half",menu:false,poll:null,out:null,beat:0,peekBusy:false};
 const AI_ACTIONS={update_lead:["handle","why"],add_lead:["handle"],park_lead:["handle"],revive_lead:["handle"],log_reply:["handle","text"],mark_sent:["handle"],book_call:["handle","when_iso"],move_due:["handle","when_iso"],draft_reply:["handle","text"],save_line:["step","lang","text","why"],retire_line:["id","why"],pin_line:["id","pinned"],save_video:["url","about","keys","why"],app_change:["request"]};
 function aiCheck(name,i){if(!AI_ACTIONS[name])return"unknown action "+name;if(!i||typeof i!=="object")return"input must be an object";for(const k of AI_ACTIONS[name])if(i[k]==null||i[k]==="")return"missing "+k;return"";}
 // Applies one manager action. Lead changes go through save() so each one has Undo; returns a short result.
@@ -952,29 +996,59 @@ async function aiAsk(text){text=String(text||"").trim();if(!text)return;if(!cfg)
   try{const r=await api({op:"aiSend",id,text,at:now});AI.beat=r.beat||AI.beat;}catch(e){toast("Saved; it goes to your Mac on the next sync ("+(e.message||e)+")");}
   aiPoll();sync();}
 // While a message waits: peek at the fast lane every 1.5 s (no data load) for the streamed answer; full sync once it's done.
-function aiPoll(){clearTimeout(AI.poll);const tick=async()=>{if(!$("ai").open&&!aiWaiting())return;if(!AI.peekBusy){AI.peekBusy=true;try{const r=await api({op:"aiPeek"});AI.beat=r.beat||0;const o=r.out;
+function aiPoll(){clearTimeout(AI.poll);const tick=async()=>{if(!$("ai").open&&!aiWaiting())return;if(!AI.peekBusy&&(!document.hidden||aiWaiting())){AI.peekBusy=true;try{const r=await api({op:"aiPeek"});AI.beat=r.beat||0;const o=r.out;
       if(o&&o.id&&!(S.c.aiChat||{})[o.id]&&(o.replyTo||[]).some(id=>{const d=(S.c.aiChat||{})[id];return d&&d.status==="new";})){AI.out=o;if(o.done){await sync();AI.out=null;}}renderAIHead();renderAI();}catch(_){}AI.peekBusy=false;}
-    AI.poll=setTimeout(tick,aiWaiting()?1500:15000);};tick();}
-function md(t){const d=el("div",{class:"aitxt"});String(t||"").split(/\n{2,}/).forEach(p=>d.append(el("p",{},p)));return d;}
+    AI.poll=setTimeout(tick,aiWaiting()?1500:60000);};tick();}
+// Answers: bold, lists, tappable @handles, and every ready-to-send line in its own box with Copy. Built from text nodes, never HTML.
+function mdInline(t){const out=[];String(t).split(/(\*\*[^*\n]+\*\*|@[A-Za-z0-9._]{2,30})/).forEach(x=>{if(!x)return;if(/^\*\*/.test(x))return void out.push(el("b",{},...mdInline(x.slice(2,-2))));
+    if(x[0]==="@"){const h=x.slice(1).replace(/\.+$/,""),l=findLead(h);if(l){out.push(el("button",{class:"h",title:"Show the card",onclick:()=>jumpTo(l)},"@"+h));if(x.length>h.length+1)out.push(x.slice(h.length+1));return;}}
+    out.push(x);});return out;}
+function md(t){const d=el("div",{class:"aitxt"});t=String(t||"").replace(/\r/g,"");
+  const block=x=>{let p=[],list=null;const flush=()=>{if(p.length)d.append(el("p",{},...mdInline(p.join("\n"))));p=[];};
+    for(const ln of x.split("\n")){const m=ln.match(/^\s*(?:(\d+)[.)]|[-•*])\s+(.+)$/);if(m){flush();const tag=m[1]?"OL":"UL";if(!list||list.tagName!==tag){list=el(tag.toLowerCase());d.append(list);}const li=el("li",{},...mdInline(m[2]));if(m[1])li.value=+m[1];list.append(li);}
+      else if(!ln.trim()){flush();}else{list=null;const h=ln.match(/^#{1,4}\s+(.+)$/);p.push(h?"**"+h[1].replace(/\*\*/g,"")+"**":ln);}}flush();};
+  const all=[...new Set((t.match(/@[A-Za-z0-9._]{2,30}/g)||[]).map(h=>findLead(h.replace(/\.+$/,""))).filter(Boolean))];
+  const rx=/[“"]([^“”"]{25,})[”"]/g;let m,at=0;while((m=rx.exec(t))){const before=t.slice(at,m.index),line=t.slice(0,m.index).split("\n").filter(x=>x.trim()).pop()||"",alone=/(^|\n)\s*$/.test(t.slice(0,m.index))&&/^\s*(\n|$)/.test(t.slice(rx.lastIndex));
+    if(!alone&&!/\b(send|reply|say|message|write|draft|try|ask|dm|copy)\b[^\n]*$/i.test(line))continue;
+    block(before);const txt=m[1].trim(),near=(line.match(/@[A-Za-z0-9._]{2,30}/g)||[]).map(h=>findLead(h.replace(/\.+$/,""))).filter(Boolean),l=near.length===1?near[0]:all.length===1?all[0]:null;
+    d.append(el("div",{class:"aidm"},el("div",{},txt),el("div",{class:"chips"},el("button",{class:"sm",onclick:async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(txt);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}catch(_){toast("Select and copy by hand");}}},"Copy"),
+      l?el("button",{class:"sm",onclick:async()=>{try{await aiApply("draft_reply",{handle:l.handle,text:txt});render();jumpTo(l);}catch(e){toast(e.message||String(e));}}},"Put on "+(fname(l)||"@"+l.handle)+"'s card"):null)));
+    at=rx.lastIndex;}
+  block(t.slice(at));return d;}
+// Bring a lead's card into view next to (or above) the chat.
+function jumpTo(l){const find=()=>document.querySelector('#lists [data-id="'+CSS.escape(l.id)+'"]');if(!find()){ui.q=l.handle||l.name||"";$("q").value=ui.q;render();}if(isSheet())setSheet("half");
+  setTimeout(()=>{const c=find();if(!c)return;c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash");},60);}
 function suggBox(sid){const x=(S.c.aiSugg||{})[sid];if(!x||x._del)return null;const sg=Object.assign({id:sid},x);const st=sg.status;
   return el("div",{class:"aipend"},el("div",{class:"note",style:"margin:0 0 4px;font-weight:600;color:var(--ink)"},sg.title),...(sg.actions||[]).map(a=>el("div",{class:"note",style:"margin:0"},"• "+aiDescribe(a.tool,a.input||{}).slice(0,220))),
     sg.result?el("div",{class:"note",style:"margin:4px 0 0"},(st==="undone"?"Undone. ":"")+sg.result):null,
     el("div",{class:"chips",style:"margin:6px 0 0"},st==="open"?el("button",{class:"sm pri",onclick:()=>aiApplySugg(sg)},"Apply"):el("span",{class:"chip"+(st==="done"?" acc":"")},{done:"Applied ✓",approved:"Approved: building",building:"Building on your Mac…",failed:"Didn't work",undone:"Undone",dismissed:"Dismissed",applying:"Applying…"}[st]||st),
       st==="done"&&sg.undo&&Object.keys(sg.undo).length?el("button",{class:"sm",onclick:()=>aiUndoSugg(sg)},"Undo"):null,st==="open"?el("button",{class:"sm",onclick:()=>db.collection("aiSugg").doc(sid).update({status:"dismissed"})},"Dismiss"):null));}
-// A dot on the Manager button when an answer came in while the chat was closed.
+// The closed Manager: a thin edge on the Mac, a bar at the bottom on the phone. A dot when there's an unread answer.
 function renderFab(){const b=$("aiBtn");if(!b)return;const seen=+localStorage.getItem("desk.aiSeen")||0;const unread=aiChat().some(d=>d.role==="assistant"&&d.at>seen);const wait=aiWaiting();
-  b.textContent=wait?"💬 Manager · working…":unread?"💬 Manager ●":"💬 Manager";b.style.outline=unread&&!wait?"3px solid var(--ok)":"";}
-function renderAI(){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return;localStorage.setItem("desk.aiSeen",String(Date.now()));const box=$("aiMsgs");const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.replaceChildren();const ch=aiChat();
-  if(!ch.length)box.append(el("div",{class:"note"},"Ask about your leads and lines, or tell me what to change: “park @x”, “add @y, she liked my reel”, “move everyone due tonight to tomorrow 9:00”, “write a better 1-2-3 ask”. I'm a free AI running on your Mac (no cost, no Claude tokens). Changes apply straight away with Undo."));
-  for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new"){const o=AI.out&&(AI.out.replyTo||[]).includes(d.id)?AI.out:null;
-        if(o&&o.text)box.append(el("div",{class:"aibot"},md(o.text),el("div",{class:"aithink"},"writing…")));else box.append(el("div",{class:"aithink"},o&&o.stage?"Your Mac is "+o.stage+"…":Date.now()-AI.beat>90000?"Your Mac looks asleep or offline: it answers when it's back.":"Your Mac is on it…"));}}
-    else{box.append(el("div",{class:"aibot"},md(d.text),...(d.sugg||[]).map(suggBox).filter(Boolean)));}}
-  const sg=aiSuggs();if(sg.length)box.append(el("div",{class:"note",style:"margin-top:8px"},sg.length+" review suggestion"+(sg.length>1?"s":"")+" waiting in the Manager box (top of the Desk)."));
-  if(atEnd||aiWaiting())box.scrollTop=box.scrollHeight;}
-function openAI(prefill){const d=$("ai");if(!d.open)d.showModal();const inp=$("aiIn");if(prefill){inp.value=prefill;}setTimeout(()=>inp.focus(),50);renderAIHead();renderAI();if(cfg)api({op:"aiWarm"}).catch(()=>{});sync().then(renderAI);aiPoll();}
-function renderAIHead(){const on=Date.now()-AI.beat<90000;$("aiHead").replaceChildren(el("div",{style:"flex:1 1 100%;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"},el("b",{},"Manager"),el("span",{class:"note",style:"margin:0;white-space:nowrap"},el("span",{style:"color:"+(on?"var(--ok)":"var(--mut)")},on?"● Mac online":"○ Mac offline")," · free AI · no cost")),
-  el("button",{class:"sm",title:"When on, changes the manager makes in a chat reply apply at once (each with Undo)",onclick:async()=>{await db.collection("templates").doc("aiAuto").set({text:aiAuto()?"off":"on"});renderAIHead();}},aiAuto()?"Auto-apply: on":"Auto-apply: off"),
-  el("button",{class:"sm",onclick:async()=>{if(!confirm("Clear this chat?"))return;for(const d of aiChat())await db.collection("aiChat").doc(d.id).update({_del:true});renderAI();}},"Clear"),el("button",{class:"sm",onclick:()=>$("ai").close()},"✕"));}
+  const t=wait?(AI.beat&&Date.now()-AI.beat>90000?"Manager: waiting for your Mac":"Manager is working…"):unread?"Manager answered":AI.todo?"Manager · "+AI.todo+" to check":"Manager";b.replaceChildren(unread&&!wait?el("span",{class:"dot"}):"",el("span",{},t));}
+function renderAI(force){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return;const ch=aiChat();if(!document.hidden&&AI.tab!=="mgr")localStorage.setItem("desk.aiSeen",String(Date.now()));
+  const off=Date.now()-AI.beat>90000,o=AI.out;
+  // Redraw only when something changed, so reading, selecting and scrolling aren't disturbed.
+  const sig=JSON.stringify([ch.map(d=>[d.id,d.status,(d.text||"").length,(d.sugg||[]).map(x=>{const g=(S.c.aiSugg||{})[x]||{};return[g.status,g.result];})]),o&&[o.id,o.text,o.stage],aiWaiting()&&off,loaded&&leads.length]);if(sig===AI.sig&&!force)return;AI.sig=sig;
+  const box=$("aiMsgs"),top=box.scrollTop,atEnd=force||box.scrollHeight-top-box.clientHeight<80;box.replaceChildren();
+  if(!ch.length)box.append(el("div",{class:"aitxt"},el("p",{},"Ask about your leads, or tell me what to change:"),el("ul",{},["“park @x”","“add @y, she liked my reel”","“move everyone due tonight to tomorrow 9:00”"].map(x=>el("li",{},x))),el("p",{},"Every change can be undone.")));
+  for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new"){const w=o&&(o.replyTo||[]).includes(d.id)?o:null;
+        if(w&&w.text)box.append(el("div",{class:"aibot"},md(w.text),el("div",{class:"aithink"},"writing…")));else box.append(el("div",{class:"aithink"},w&&w.stage?"Your Mac is "+w.stage+"…":off?"Your Mac looks asleep or offline. It answers when it's back.":"Working on it…"));}}
+    else box.append(el("div",{class:"aibot"},md(String(d.text||"").replace("in the Manager box","under “To check”")),...(d.sugg||[]).map(suggBox).filter(Boolean)));}
+  box.scrollTop=atEnd?box.scrollHeight:top;}
+const isSheet=()=>matchMedia("(max-width:679.9px)").matches;
+// Phone sheet: half (the card stays usable above it) or full. The keyboard pushes it up.
+function setSheet(m){if(m)AI.sheet=m;const vv=window.visualViewport,vh=vv?vv.height:innerHeight,kb=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0,up=kb>120;document.body.classList.toggle("kb",up);
+  const h=up?vh-56:AI.sheet==="full"?innerHeight-56:Math.round(innerHeight*.54);const st=document.documentElement.style;st.setProperty("--sheet",Math.round(h)+"px");st.setProperty("--kb",(up?Math.round(kb):0)+"px");}
+function setTab(t){AI.tab=t;$("aiChatV").hidden=t==="mgr";$("mgrV").hidden=t!=="mgr";$("tabChat").className=t==="mgr"?"":"on";$("tabMgr").className=t==="mgr"?"on":"";if(t!=="mgr")renderAI(true);}
+function showAI(){const d=$("ai");if(d.open)return;setSheet("half");d.show();if(d.contains(document.activeElement))document.activeElement.blur();document.body.classList.add("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","1");renderAIHead();renderMgr();setTab(AI.tab||"chat");aiPoll();}
+function openAI(prefill){const was=$("ai").open;showAI();setTab("chat");const inp=$("aiIn");if(prefill)inp.value=prefill;
+  if(prefill||!isSheet())setTimeout(()=>{inp.focus({preventScroll:true});inp.setSelectionRange(inp.value.length,inp.value.length);},50);if(cfg)api({op:"aiWarm"}).catch(()=>{});if(!was)sync().then(()=>renderAI());}
+function renderAIHead(){const on=Date.now()-AI.beat<90000,k=[on,AI.menu,aiAuto()].join();if(k===AI.headSig)return;AI.headSig=k;
+  $("aiHead").replaceChildren(el("b",{},"Manager"),el("span",{class:"st"},el("span",{style:"color:"+(on?"var(--ok)":"var(--mut)")},on?"● ":"○ "),el("span",{class:"w"},on?"Online":"Mac offline")),
+    el("button",{"aria-label":"Chat options","aria-expanded":AI.menu?"true":"false",onclick:()=>{AI.menu=!AI.menu;renderAIHead();}},"⋯"),el("button",{"aria-label":"Close the manager",title:"Close (Esc)",onclick:()=>$("ai").close()},"✕"));
+  $("aiMenu").hidden=!AI.menu;$("aiMenu").replaceChildren(el("button",{class:"sm",title:"When on, changes the manager makes apply at once, each with Undo",onclick:async()=>{await db.collection("templates").doc("aiAuto").set({text:aiAuto()?"off":"on"});setTimeout(renderAIHead,30);}},aiAuto()?"Apply changes by itself: on":"Apply changes by itself: off"),
+    el("button",{class:"sm",onclick:async()=>{if(!confirm("Clear this chat?"))return;for(const d of aiChat())await db.collection("aiChat").doc(d.id).update({_del:true});AI.menu=false;renderAIHead();renderAI(true);}},"Clear chat"));}
 // Changes the manager made in a chat reply apply here once (on the first device that sees them), when auto-apply is on.
 function aiAutoApply(){if(!aiAuto()||!loaded||!(Date.now()-(AI.lastAsk||0)<30*60000))return;for(const [id,d] of Object.entries(S.c.aiSugg||{})){if(d._del||d.status!=="open"||!d.fromChat||Date.now()-(d.at||0)>30*60000||AI_AUTO_DONE.has(id))continue;
     if((d.actions||[]).some(a=>a.tool==="app_change"))continue;AI_AUTO_DONE.add(id);aiApplySugg(Object.assign({id},d),true);}}
@@ -983,9 +1057,18 @@ const AI_AUTO_DONE=new Set();
 // ===== Start =====
 render();renderAdd();
 {const starts=[["What needs me now?","What needs me right now? Who first, and what do I send?"],["Closest to a call","Who's closest to booking a call, and what do I send them?"],["Failing lines","Which lines are failing? Write a better version for the worst one, in my voice."],["Tidy the Desk","Find cards that don't make sense (no name, stuck, wrong stage) and fix them."],["Today's numbers","How did today go? Numbers and who replied."]];
- $("aiStart").replaceChildren(...starts.map(([t,q])=>el("button",{class:"sm",onclick:()=>aiAsk(q)},t)));
- $("aiBtn").onclick=()=>openAI();$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";aiAsk(v);};db.collection("aiChat").onSnapshot(()=>renderAI());$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
- $("ai").addEventListener("close",()=>{localStorage.setItem("desk.aiSeen",String(Date.now()));renderFab();if(!aiWaiting())clearTimeout(AI.poll);});
+ $("aiStart").replaceChildren(...starts.map(([t,q])=>el("button",{class:"sm",onclick:()=>{aiAsk(q);renderAI(true);}},t)));
+ $("aiBtn").onclick=()=>openAI();$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";aiAsk(v).then(()=>renderAI(true));renderAI(true);};db.collection("aiChat").onSnapshot(()=>renderAI());$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
+ $("ai").addEventListener("close",()=>{document.body.classList.remove("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","0");renderFab();if(!aiWaiting())clearTimeout(AI.poll);});
+ if(!CSS.supports("field-sizing","content"))$("aiIn").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=t.value?Math.min(180,t.scrollHeight+2)+"px":"";});
+ $("tabChat").onclick=()=>setTab("chat");$("tabMgr").onclick=()=>setTab("mgr");$("aiIn").addEventListener("focus",()=>{if(cfg&&Date.now()-(AI.warmAt||0)>120e3){AI.warmAt=Date.now();api({op:"aiWarm"}).catch(()=>{});}});
+ const g=$("aiGrip");let y0=null,h0=0,mv=false;g.addEventListener("pointerdown",e=>{y0=e.clientY;h0=$("ai").offsetHeight;mv=false;g.setPointerCapture(e.pointerId);});
+ g.addEventListener("pointermove",e=>{if(y0==null)return;const dy=y0-e.clientY;if(Math.abs(dy)>6)mv=true;if(mv)document.documentElement.style.setProperty("--sheet",Math.min(innerHeight-56,Math.max(90,h0+dy))+"px");});
+ const end=()=>{if(y0==null)return;y0=null;const h=$("ai").offsetHeight/innerHeight;if(mv){if(h<.32)$("ai").close();else setSheet(h>.72?"full":"half");}};g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
+ g.addEventListener("click",()=>{if(mv){mv=false;return;}setSheet(AI.sheet==="full"?"half":"full");});
+ if(window.visualViewport)for(const ev of ["resize","scroll"])visualViewport.addEventListener(ev,()=>{if($("ai").open)setSheet();});window.addEventListener("resize",()=>{if($("ai").open)setSheet();});
+ // On the Mac the chat stays where you left it (open the first time).
+ if(!isSheet()&&localStorage.getItem("desk.aiOpen")!=="0")showAI();
 }
 for(const [id,fn] of [["adsBox",renderAds],["postsBox",renderPosts],["closeBox",renderClose],["setBox",renderSettings]])$(id).addEventListener("toggle",fn);
 db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
