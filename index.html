@@ -99,6 +99,11 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 button.danger{color:#ff6b5c;border-color:rgba(255,107,92,.5)}
 .card textarea{field-sizing:content;min-height:84px;max-height:50vh;line-height:1.5}
 .card.flash{animation:flash 1.6s}@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 3px transparent}}
+.card.hot{outline:3px solid var(--acc)}#dropOv{position:fixed;inset:0 var(--dock) 0 0;border:4px dashed var(--acc);z-index:25;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:24px}#dropOv span{background:var(--acc);color:#fff;font-weight:600;font-size:19px;padding:12px 20px;border-radius:12px}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--mut);border-top-color:var(--acc);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.pk{margin:10px 0;max-width:88%}.pk.me{margin-left:auto}.pkb{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.45;border-width:2px}.pk.on .pkb{border-color:var(--acc);background:var(--accs)}.pk.dup .pkb{color:var(--mut)}
+.tick{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--mut);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;line-height:1}.pk.on .tick{background:var(--acc);border-color:var(--acc);color:#fff}
+.pkt{display:flex;gap:4px;align-items:center;font-size:15px;color:var(--mut)}.pk.me .pkt{justify-content:flex-end}.pkt button{border:0;background:none;min-height:36px;padding:0 8px;color:var(--mut);font-size:15px}.pkt span{padding:0 8px}
 .saidas{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 4px;font-size:15px;color:var(--mut)}.saidas b{color:var(--ink);font-weight:600}
 /* Manager: docked beside the cards from 680px, a bottom sheet below that. Never modal, never on top of the cards on a Mac. */
 :root{--dock:0px;--sheet:0px;--kb:0px}
@@ -156,7 +161,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;backgroun
 <div id="cal"></div>
 <dialog id="off" style="border:0;border-radius:16px;padding:0;max-width:440px;width:calc(100% - 24px);background:var(--card);color:var(--ink)"><div id="offIn" style="padding:18px"></div></dialog>
 <div class="drop" id="drop">
-  <p><b>Add people.</b> Drop, paste or pick screenshots (follows, likes, a profile, a chat), or type handles. Read on this device, free.</p>
+  <p><b>Drop a screenshot anywhere.</b> A chat: pick which messages to add. Follows, likes or a profile: adds the people. Or type handles.</p>
   <div class="row">
     <input id="handles" placeholder="@handle, @handle2 …" autocomplete="off" autocapitalize="off" style="flex:1 1 220px">
     <button id="pick">Screenshots</button>
@@ -488,8 +493,8 @@ async function readImage(file){const bmp=await bitmapOf(file);const sc=Math.min(
 // A DM thread: find the bubbles first (solid blocks of one colour against the background), read each one alone. Left half = them, right half = Oskar.
 const JUNK=/^(seen|delivered|sent|active|typing|message\.{0,3}|wiadomość|today|yesterday|dzisiaj|wczoraj|\d{1,2}:\d{2}( ?[ap]m)?|reply|replied to you|you replied|odpowiedz|view profile|instagram)\b/i;
 function bubblesOf(bmp){const W0=Math.min(bmp.width,900),sc=W0/bmp.width,H0=Math.round(bmp.height*sc);const c=document.createElement("canvas");c.width=W0;c.height=H0;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(bmp,0,0,W0,H0);const d=x.getImageData(0,0,W0,H0).data;
-  const px=(X,Y)=>{const i=(Y*W0+X)*4;return[d[i],d[i+1],d[i+2]];};const cnt={};let bg=[0,0,0],bn=0;for(let X=0;X<W0;X+=6)for(const Y of [Math.round(H0*.5),Math.round(H0*.3),Math.round(H0*.7)]){const p=px(X,Y),k=p.map(v=>v>>4).join(",");cnt[k]=(cnt[k]||0)+1;if(cnt[k]>bn){bn=cnt[k];bg=p;}}
-  const S=3,gw=Math.floor(W0/S),gh=Math.floor(H0/S),g=new Uint8Array(gw*gh);for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const p=px(gx*S+1,gy*S+1);const dd=Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2]);g[gy*gw+gx]=dd>30?1:0;}
+  const px=(X,Y)=>{const i=(Y*W0+X)*4;return[d[i],d[i+1],d[i+2]];};const cnt={};let bg=[0,0,0],bn=0;for(let Y=Math.round(H0*.15);Y<H0*.88;Y+=5)for(const X of [2,5,W0-3,W0-6]){const p=px(X,Y),k=p.map(v=>v>>4).join(",");cnt[k]=(cnt[k]||0)+1;if(cnt[k]>bn){bn=cnt[k];bg=p;}}
+  bubblesOf.bg=bg;const S=3,gw=Math.floor(W0/S),gh=Math.floor(H0/S),g=new Uint8Array(gw*gh);for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const p=px(gx*S+1,gy*S+1);const dd=Math.abs(p[0]-bg[0])+Math.abs(p[1]-bg[1])+Math.abs(p[2]-bg[2]);g[gy*gw+gx]=dd>30?1:0;}
   const seen=new Uint8Array(gw*gh),out=[];
   for(let i=0;i<g.length;i++){if(!g[i]||seen[i])continue;let x0=1e9,y0=1e9,x1=0,y1=0,n=0;const st=[i];seen[i]=1;
     while(st.length){const j=st.pop();n++;const gx=j%gw,gy=(j/gw)|0;if(gx<x0)x0=gx;if(gx>x1)x1=gx;if(gy<y0)y0=gy;if(gy>y1)y1=gy;for(const k of [j-1,j+1,j-gw,j+gw]){if(k<0||k>=g.length||seen[k]||!g[k])continue;if((k===j-1&&gx===0)||(k===j+1&&gx===gw-1))continue;seen[k]=1;st.push(k);}}
@@ -501,24 +506,59 @@ function bubbleLook(bmp,b){const w=Math.max(8,Math.round((b.x1-b.x0)/4)),h=Math.
   const Ls=[],sats=[];for(let i=0;i<d.length;i+=4){Ls.push(.299*d[i]+.587*d[i+1]+.114*d[i+2]);sats.push(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]));}
   const sorted=[...Ls].sort((a,b)=>a-b),bg=sorted[Math.floor(sorted.length/2)],sat=[...sats].sort((a,b)=>a-b)[Math.floor(sats.length/2)];
   const txt=Ls.filter(L=>Math.abs(L-bg)>45).sort((a,b)=>a-b);const tl=txt.length?(bg<128?txt[Math.floor(txt.length*.9)]:txt[Math.floor(txt.length*.1)]):bg;return{bg,sat,textLum:tl,fill:b.fill||1,inkShare:txt.length/Ls.length,square:Math.abs((b.x1-b.x0)/(b.y1-b.y0)-1)<.45};}
-async function readThread(file){const bmp=await bitmapOf(file);const bs=bubblesOf(bmp);const msgs=[];let i=0;
-  for(const b of bs){i++;ocrProgress(.7+.3*i/bs.length);const look=bubbleLook(bmp,b);
-    // a quoted message ("Replied to you" / "You replied"): grey bubble with grey text, so it isn't a new message
-    if(look.sat<25&&(look.bg<128?look.textLum<200&&look.textLum>70:look.textLum>90&&look.textLum<200))continue;
-    // an emoji on its own (no bubble): round, colourful, not a rectangle
-    const emo=look.square&&look.sat>40&&look.fill<.84&&(b.x1-b.x0)<bmp.width*.25;if(emo){msgs.push({who:b.mid<.5?"them":"me",text:"(emoji)",on:true});continue;}
-    const inset=Math.min(Math.round(bmp.width*.009),Math.round(Math.min(b.y1-b.y0,b.x1-b.x0)*.08)),cut=Math.round(bmp.width*.007);const sw=b.x1-b.x0-2*inset,sh=b.y1-b.y0-2*inset-cut;if(sw<10||sh<10)continue;
-    const scale=Math.min(2.6,Math.max(1,2100/bmp.width));
-    const c=bwCanvas(bmp,b.x0+inset,b.y0+inset,sw,sh,scale,24);const data=await ocrText(c);let t=fixI(String(data.text||"").split("\n").map(x=>x.replace(/\s*[|\\/]\s*$/,"").replace(/^\s*[|\\/]\s*(?=\p{Lu})/u,"")).join(" ")).replace(/\s+([,.?!])/g,"$1").replace(/\s+/g," ").trim();
-    t=t.replace(/^[”“"'’‘|.,:;~\-–—\s]+(?=[\p{L}\p{N}])/u,"");
-    {const ws=[];for(const bl of (data.blocks||[]))for(const pa of (bl.paragraphs||[]))for(const ln of (pa.lines||[]))for(const w of (ln.words||[]))ws.push(w);
-     if(ws.length>=3){const last=ws[ws.length-1],prev=ws[ws.length-2],lh=Math.max(8,prev.bbox.y1-prev.bbox.y0);const lw=String(last.text||"").trim();
-       if(lw.length<=2&&(last.bbox.y0+last.bbox.y1)/2>(prev.bbox.y0+prev.bbox.y1)/2+lh*.45)t=t.replace(new RegExp("\\s*"+lw.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"$"),"");}}
-    // a reaction (❤️) sitting on the bubble's corner leaves a 1-2 letter scrap at the end
-    const side=b.mid<.5?"them":"me";
-    if(!t||!/\p{L}{1,}/u.test(t)||data.confidence<40)continue;
-    if(JUNK.test(t))continue;msgs.push({who:side,text:t,on:true});}
-  ocrProgress(1);return msgs;}
+// One bubble read on this device (only when the Mac can't do it).
+async function bubbleText(bmp,b){const inset=Math.min(Math.round(bmp.width*.009),Math.round(Math.min(b.y1-b.y0,b.x1-b.x0)*.08)),cut=Math.round(bmp.width*.007);const sw=b.x1-b.x0-2*inset,sh=b.y1-b.y0-2*inset-cut;if(sw<10||sh<10)return"";
+  const c=bwCanvas(bmp,b.x0+inset,b.y0+inset,sw,sh,Math.min(2.6,Math.max(1,2100/bmp.width)),24);const data=await ocrText(c);if(data.confidence<40)return"";
+  let t=fixI(String(data.text||"").split("\n").map(x=>x.replace(/\s*[|\\/]\s*$/,"").replace(/^\s*[|\\/]\s*(?=\p{Lu})/u,"")).join(" ")).replace(/\s+([,.?!])/g,"$1").replace(/\s+/g," ").trim().replace(/^[”“"'’‘|.,:;~\-–—\s]+(?=[\p{L}\p{N}])/u,"");
+  t=t.replace(/^(?:[€©®&@=%|*]\s+)+/,"").replace(/([.?!…:)])(?:\s+(?:\(?\d|[©®&€@=%|*)(]))+$/,"$1").replace(/(?:\s+[©®&€@=%|*])+$/,"").trim();
+  if(t.replace(/[^\p{L}]/gu,"").length<12&&data.confidence<78)return"";return /\p{L}{2}/u.test(t)||/^(k|y|n)$/i.test(t)?t:"";}
+// Read the whole screenshot on Oskar's Mac with Apple's text reader (through his own Google script; the picture is deleted once read). null = Mac off or too slow.
+async function macRead(bmp){if(!cfg||!navigator.onLine)return null;try{const k=Math.min(1,960/bmp.width,3200/bmp.height);const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+    const b64=c.toDataURL("image/jpeg",.72).split(",")[1],id="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),parts=[];for(let i=0;i<b64.length;i+=90000)parts.push(b64.slice(i,i+90000));if(parts.length>40)return null;
+    const rs=await Promise.all(parts.map((data,i)=>api({op:"shotPut",id,i,data})));if(Date.now()-(rs[0].beat||0)>90000)return null;
+    await api({op:"shotGo",id,n:parts.length});const end=Date.now()+22000;while(Date.now()<end){const p=await api({op:"shotPeek",id});if(p.res)return p.res.lines&&p.res.lines.length?p.res.lines:null;await new Promise(r=>setTimeout(r,500));}}catch(e){console.warn("mac read",e);}return null;}
+const CHATTY=/^(message\s*(\.|…)|wiadomość|view profile|zobacz profil|seen\b|you replied|replied to you|new messages)/i;
+const looksChat=L=>L.some(x=>CHATTY.test(x.t))&&!L.some(x=>/started following you|liked your (reel|post|photo|story)|zaczął cię obserwować/i.test(x.t));
+const NOTMSG=/^(seen\b.*|delivered|sent|active( now| \d.*)?|typing.*|message\s*(\.|…).*|wiadomość.*|new messages|nowe wiadomości|view (profile|transcription)|follows you|you (both )?follow.*|you don't follow.*|[\d.,k]+ followers.*|edited|forwarded|tap to .*|(mon|tue|wed|thu|fri|sat|sun|today|yesterday|dzisiaj|wczoraj|\d{1,2} \p{L}{3,9})?( at)?[ ,]*\d{1,2}:\d{2}( ?[ap]m)?)$/iu;
+const QUOTE=/^(you replied|replied to you|you replied to .*|replied to .*|odpowiedź.*|odpowiedziano.*)$/i;
+// Lines of one bubble into one text; a clear gap inside the bubble stays a line break.
+function joinLines(L){L=[...L].sort((a,b)=>a.y0-b.y0);const rows=[];for(const x of L){const p=rows[rows.length-1];if(p&&x.y0<p.y0+(p.y1-p.y0)*.5){p.xs.push(x);p.y1=Math.max(p.y1,x.y1);}else rows.push({y0:x.y0,y1:x.y1,xs:[x]});}
+  const gaps=rows.slice(1).map((r,i)=>r.y0-rows[i].y0).sort((a,b)=>a-b),pitch=gaps.length?gaps[Math.floor(gaps.length*.3)]:0;
+  return rows.map((r,i)=>(i?(pitch&&r.y0-rows[i-1].y0>pitch*1.6?"\n":" "):"")+r.xs.sort((a,b)=>a.x0-b.x0).map(x=>x.t).join(" ")).join("").trim();}
+// A DM thread: bubbles give the shape, the text reader gives the words. Who wrote it: colour first (yours are the coloured ones), then the side.
+async function chatFrom(bmp,lines){const W0=bmp.width,H0=bmp.height,tall=H0>W0*1.6;const inp=lines&&lines.find(x=>x.y0>.5&&/^(message\s*(\.|…)|wiadomość)/i.test(x.t));
+  const head=lines&&tall?lines.filter(x=>x.y0<.135&&x.y0>.06).reduce((m,x)=>/^[a-z0-9._ ]{2,32}$/.test(x.t)&&x.x0>.2&&x.x0<.4&&x.y1<.135?Math.max(m,x.y1):m,0):0;
+  const top=(tall?Math.max(.127,head+.006):0)*H0,bot=(inp?inp.y0-.012:tall?.895:1)*H0;const bs=[];
+  for(const b of bubblesOf(bmp)){if(b.y1<=top+H0*.012||b.y0>=bot)continue;const c=Object.assign({},b,{cut:b.y0<top+H0*.004,y0:Math.max(b.y0,top),y1:Math.min(b.y1,bot)});if(c.y1-c.y0>H0*.012)bs.push(c);}
+  const L=(lines||[]).filter(x=>{const m=(x.y0+x.y1)/2*H0;return m>top&&m<bot;}),used=new Set();
+  const quotes=L.filter(x=>QUOTE.test(x.t.trim()));quotes.forEach(x=>used.add(x));const out=[];let i=0;
+  for(const b of bs){i++;const mine=L.filter(x=>!used.has(x)&&(x.y0+x.y1)/2*H0>b.y0-2&&(x.y0+x.y1)/2*H0<b.y1+2&&x.x0*W0>b.x0-W0*.02&&x.x1*W0<b.x1+W0*.03);
+    let box=b;if(b.cut&&mine.length)box=Object.assign({},b,{x0:Math.min(...mine.map(x=>x.x0))*W0,x1:Math.max(...mine.map(x=>x.x1))*W0,y0:mine[0].y0*H0,y1:mine[mine.length-1].y1*H0});
+    const look=bubbleLook(bmp,box);const q=quotes.some(x=>b.y0/H0>x.y0&&b.y0/H0-x.y1<.045);
+    if(q||(!lines&&look.sat<25&&(look.bg<128?look.textLum<200&&look.textLum>70:look.textLum>90&&look.textLum<200))){mine.forEach(x=>used.add(x));continue;}
+    if(lines&&!mine.length)continue;if(!lines){if(b.x1-b.x0<W0*.12&&look.square)continue;ocrProgress(.7+.3*i/bs.length);}
+    const text=lines?joinLines(mine):await bubbleText(bmp,b);mine.forEach(x=>used.add(x));if(!text||NOTMSG.test(text))continue;
+    out.push({text,y:b.y0,x0:box.x0/W0,x1:box.x1/W0,sat:look.sat,cut:b.cut});}
+  const bg=bubblesOf.bg||[0,0,0],pc=document.createElement("canvas");pc.width=pc.height=1;const px=pc.getContext("2d",{willReadFrequently:true}),onBg=(fx,fy)=>{px.drawImage(bmp,Math.round(fx*W0),Math.round(fy*H0),1,1,0,0,1,1);const d=px.getImageData(0,0,1,1).data;return Math.abs(d[0]-bg[0])+Math.abs(d[1]-bg[1])+Math.abs(d[2]-bg[2])<=24;};
+  // text that no bubble claimed (faint bubbles): group by side
+  let g=null;for(const x of L.filter(x=>!used.has(x)&&!NOTMSG.test(x.t.trim())).sort((a,b)=>a.y0-b.y0)){const mid=(x.x0+x.x1)/2,same=g&&Math.abs(x.x0-g.x0)<.015&&(x.y0-g.y1<.006||x.y0-g.y1<.06&&!onBg(x.x0,(g.y1+x.y0)/2));if(!same&&(Math.abs(mid-.5)<.07&&x.x0>.24||x.x1-x.x0<.05))continue;
+    if(same){g.L.push(x);g.y1=x.y1;g.x1=Math.max(g.x1,x.x1);}else{g={L:[x],x0:x.x0,x1:x.x1,y1:x.y1,y:x.y0*H0,sat:0};out.push(g);}}
+  for(const m of out)if(m.L){m.text=joinLines(m.L);const y0=m.L[0].y0*H0,y1=m.L[m.L.length-1].y1*H0;m.sat=m.x0>.24?99:bubbleLook(bmp,{x0:m.x0*W0,x1:m.x1*W0,y0,y1}).sat;delete m.L;}
+  for(const m of out){const v=m.text.match(/(\d{1,2}:\d{2})\s*View transcription$/i);if(v)m.text="(voice message, "+v[1]+")";}
+  const colour=out.some(m=>m.sat>=40);out.sort((a,b)=>a.y-b.y);
+  return out.filter(m=>m.text).map(m=>({who:m.sat>=40?"me":colour?"them":m.x0<=1-m.x1+.02&&m.x0<.2?"them":"me",text:m.text,cut:!!m.cut,on:false}));}
+// Whose chat is it: the handle in the top bar, forgiving one or two misread letters, then the name.
+function chatOwner(lines){const T=(lines||[]).filter(x=>x.y0<.45).sort((a,b)=>a.y0-b.y0),top=T.filter(x=>x.y0<.135&&x.y0>.05);const clean=t=>String(t).replace(/\s*[>›v•]+\s*$/,"").trim();
+  const hs=top.concat(T.filter(x=>Math.abs((x.x0+x.x1)/2-.5)<.06)).map(x=>clean(x.t).replace(/\s+/g,"")).filter(h=>/^[a-z0-9._]{3,30}$/.test(h)&&/[a-z]/.test(h)&&!/^(oz\.mindset|now|ads|today|seen)$/.test(h));
+  const nameLine=top.map(x=>clean(x.t)).find(t=>/\p{L}{2}/u.test(t)&&!/^[a-z0-9._]+$/.test(t))||"";const part=fold(nameLine.replace(/(\.{2,}|…).*$/,"")).trim();
+  for(const h of hs){const l=findLead(h);if(l)return{lead:l};}for(const h of hs){const l=twinOf(h);if(l)return{lead:l};}
+  if(part.length>=4){const c=leads.filter(l=>!l._del&&fold(l.name||"").startsWith(part));if(c.length===1&&(!hs.length||!c[0].handle||lev(hnorm(c[0].handle),hnorm(hs[0]))<=3))return{lead:c[0]};}
+  return{handle:hs[0]||"",name:/(\.{2,}|…)/.test(nameLine)?nameLine.replace(/\s*\S*(\.{2,}|…).*$/,""):nameLine};}
+async function readShot(file){const bmp=await bitmapOf(file);const mac=await macRead(bmp);return mac?{bmp,lines:mac,mac:true}:devRead(file,bmp);}
+async function devRead(file,bmp){const res=await readImage(file);
+  if(looksChat(res.lines)&&bmp.height>bmp.width*1.6)try{const W0=bmp.width,H0=bmp.height,d=await ocrText(bwCanvas(bmp,W0*.275,H0*.08,W0*.3,H0*.044,2,24));String(d.text||"").split("\n").map(t=>t.trim()).filter(Boolean).slice(0,2).forEach((t,i)=>res.lines.unshift({t:i?t.toLowerCase():t,x0:.29,x1:.5,y0:.085+i*.02,y1:.1+i*.02,c:80}));}catch(_){}
+  return{bmp,lines:res.lines,mac:false};}
+async function readThread(file){const x=await readShot(file);return chatFrom(x.bmp,x.mac?x.lines:null);}
 function threadOf(x){return x;}
 function fixI(t){return String(t).replace(/(^|[\s.,!?])[|](?=[\s'’]|m\b)/g,"$1I").replace(/(^|\s)l(?=\s+(am|can|could|know|think|was|have|do|did|don't|will|want|need|just|really|feel|get|guess|mean|like|see|said|would|freeze|stay|try|tried)\b)/g,"$1I");}
 // Notifications and profiles: handles and what they did.
@@ -542,7 +582,7 @@ function peopleOf(res){const out=[];const txt=res.lines.map(x=>x.t).join("\n");
         const cands=res.lines.slice(hi+1,iFol>hi?iFol:hi+4).concat(res.lines.slice(iFol+1,iFol+3)).map(x=>nameOf(x.t)).filter(x=>x.length>=3);if(cands.length)out[0].name=cands[0];}}
   return out;}
 const normT=t=>fold(t).replace(/[^\p{L}\p{N}]+/gu," ").trim();
-function mergeMsgs(l,old,add){const out=(old||[]).filter(m=>m.text.trim());for(const m of add){const n=normT(m.text);if(n.length<2)continue;if(out.some(o=>o.who===m.who&&(normT(o.text)===n||similar(normT(o.text),n)>.85)))continue;out.push(Object.assign({},m,{on:!alreadyLogged(l,m.text)}));}return out;}
+function mergeMsgs(l,old,add){const out=(old||[]).filter(m=>m.text.trim());for(const m of add){const n=normT(m.text);if(n.length<2)continue;const part=out.findIndex(o=>o.who===m.who&&n.length>5&&normT(o.text).length>5&&(o.cut&&n.endsWith(normT(o.text))||m.cut&&normT(o.text).endsWith(n)));if(part>=0){if(m.text.length>out[part].text.length)out[part]=Object.assign({},m,{on:false,dup:alreadyLogged(l,m.text)});continue;}if(!/^\(voice/.test(m.text)&&out.some(o=>o.who===m.who&&(normT(o.text)===n||similar(normT(o.text),n)>.85)))continue;out.push(Object.assign({},m,{on:false,dup:alreadyLogged(l,m.text)}));}return out;}
 function alreadyLogged(l,text){const n=normT(text);if(n.length<4)return false;return (l.log||[]).some(e=>{const b=normT(bodyOf(W(e)));return b.includes(n)||n.includes(b)&&b.length>8||similar(n,b)>.8;});}
 
 // ===== Adding people =====
@@ -553,15 +593,46 @@ function twinOf(h,self){const n=hnorm(h);if(n.length<7)return null;return leads.
 function cleanHandle(h){return String(h||"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/[/?#].*$/,"").replace(/^@/,"").toLowerCase();}
 const idOf=h=>h.replace(/[^a-z0-9_]/g,"_");
 function findLead(h){h=cleanHandle(h);return leads.find(l=>String(l.handle||"").toLowerCase()===h||l.id===idOf(h));}
-async function addFromFiles(files){const imgs=[...files].filter(f=>/^image\//.test(f.type));if(!imgs.length)return;addSt.busy=true;addSt.status="Reading "+imgs.length+" screenshot"+(imgs.length>1?"s":"")+" on this device…";renderAdd();
-  try{for(const f of imgs){const res=await readImage(f);const ppl=peopleOf(res);
-      if(!ppl.length){const th=await readThread(f);const top=res.lines.filter(x=>x.y0<.12).map(x=>x.t).join(" ");const guess=leads.find(l=>l.handle&&fold(top).includes(fold(l.handle)))||leads.find(l=>fname(l).length>2&&fold(top).includes(fold(l.name||"").split(" ")[0]));
-        if(guess&&th.length){const prev=ui.shots[guess.id];ui.shots[guess.id]={via:"screenshot",msgs:mergeMsgs(guess,prev&&prev.via==="screenshot"?prev.msgs:[],th)};ui.panel[guess.id]="reply";ui.open[guess.id]=true;addSt.status="That's a chat with "+(guess.name||"@"+guess.handle)+": opened on their card below.";render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(guess.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},60);continue;}
-        addSt.status="Couldn't find a handle in that screenshot. Type it above.";continue;}
-      for(const p of ppl){const r=addSt.rows.find(r=>r.handle===p.handle);if(!r)addSt.rows.push(Object.assign(p,{on:true}));else if(r.src==="Liked your reel"&&p.src!=="Liked your reel")r.src=p.src;};}
-    fixMisreads();if(addSt.rows.length)addSt.status="Check the names, then Save.";}
-  catch(e){addSt.status="Couldn't read it here ("+(e&&e.message||e)+"). Type the handles instead.";}
-  addSt.busy=false;renderAdd();}
+const isImg=f=>/^image\//.test(f.type)||/\.(png|jpe?g|heic|webp)$/i.test(f.name||"");
+// Handles: the Mac reads more of them, this device is better at underscores and cut-off ends. Same person in both: keep the fuller handle.
+function bothReads(a,b){const out=a.map(x=>Object.assign({},x));for(const d of b){const n=hnorm(d.handle);const m=out.find(x=>{const k=hnorm(x.handle);return k===n||(k.length>=4&&n.length>=4&&(n.startsWith(k)||n.endsWith(k)||k.startsWith(n)||k.endsWith(n)))||n.length>=6&&lev(k,n)<=2;});
+    if(!m)out.push(d);else{const k=hnorm(m.handle);if(d.handle.length>m.handle.length&&(k===n||n.startsWith(k)||n.endsWith(k)))m.handle=d.handle;if(!m.name)m.name=d.name;}}return out;}
+// The picker's list, rebuilt from all its screenshots. What Oskar ticked, switched or edited stays his when the Mac's cleaner text comes in.
+function carry(l,st){const old=st.msgs||[];let M=[];for(const p of st.parts)M=mergeMsgs(l,M,p);const left=new Set(old.filter(o=>o.on||o.touched||o.edit));
+  for(let i=0;i<M.length;i++){const m=M[i],n=normT(m.text);let best=null,bs=.6;for(const o of old){const v=similar(normT(o.text),n);if(v>bs){bs=v;best=o;}}if(!best)continue;left.delete(best);if(best.touched||best.edit)M[i]=Object.assign({},best,{dup:m.dup});else m.on=best.on;}
+  st.msgs=M.concat([...left]);}
+// Any screenshot, dropped anywhere: a chat opens on that person's card and asks which messages to add; a list or profile adds people.
+async function takeShots(files,lead){const imgs=[...files].filter(isImg);if(!imgs.length){if([...files].length)toast("That isn't a picture");return;}if(takeShots.busy){toast("Still reading the last one");return;}
+  takeShots.busy=true;const say=(t,w)=>{addSt.status=t;shotBar(w===false?null:t);renderAdd();};const opened=[];addSt.busy=true;let n=0,bad=0;
+  try{for(const f of imgs){n++;say("Reading screenshot"+(imgs.length>1?" "+n+" of "+imgs.length:"")+"…");const bmp=await bitmapOf(f),macP=macRead(bmp);let x=await devRead(f,bmp),th=lead||looksChat(x.lines)?await chatFrom(bmp,null):[],who=lead?{lead}:chatOwner(x.lines),early=th.length&&who.lead;
+      if(!early){say("Checking it on your Mac…");const m=await macP;if(m){let ppl=lead||looksChat(m)?[]:peopleOf({lines:m});if(ppl.length)ppl=bothReads(ppl,peopleOf(x));x={bmp,lines:m,mac:true,ppl};}}
+      const ppl=x.ppl||(lead||looksChat(x.lines)?[]:peopleOf({lines:x.lines}));
+      if(ppl.length){for(const p of ppl){const r=addSt.rows.find(r=>r.handle===p.handle);if(!r)addSt.rows.push(Object.assign(p,{on:true}));else if(r.src==="Liked your reel"&&p.src!=="Liked your reel")r.src=p.src;}continue;}
+      if(!early){th=await chatFrom(bmp,x.mac?x.lines:null);who=lead?{lead}:chatOwner(x.lines);}if(!th.length){bad++;continue;}
+      if(who.lead){const l=who.lead;let st=ui.shots[l.id];if(!st||st.via!=="screenshot")st=ui.shots[l.id]={via:"screenshot",parts:[],msgs:[],check:0};const k=st.parts.push(th)-1;carry(l,st);
+        if(early){st.check++;macP.then(async m=>{if(m){const t2=await chatFrom(bmp,m);if(t2.length){st.parts[k]=t2;carry(l,st);}}else st.off=true;}).catch(()=>{st.off=true;}).finally(()=>{st.check--;if(ui.shots[l.id]===st)render();});}else if(!x.mac)st.off=true;
+        ui.panel[l.id]=ui.panel[l.id]==="ctx"&&lead?"ctx":"reply";if(!opened.includes(l.id))opened.push(l.id);}
+      else{const c=addSt.chat&&addSt.chat.handle===who.handle?addSt.chat:(addSt.chat={handle:who.handle,name:who.name||"",parts:[]});c.parts.push(th);c.off=!x.mac;}}
+    fixMisreads();}
+  catch(e){say("Couldn't read it ("+(e&&e.message||e)+").",false);bad=-1;}
+  takeShots.busy=false;addSt.busy=false;if(bad>=0)addSt.status=addSt.rows.length?"Check the names, then Save.":addSt.chat?"":bad&&!opened.length?"Found no messages or people in that screenshot.":"";shotBar(null);
+  if(bad>0&&!addSt.rows.length&&!addSt.chat)toast(opened.length?bad+" screenshot"+(bad>1?"s":"")+" had no messages":"Found no messages or people in that screenshot");
+  renderAdd();render();if(opened.length){ui.shotQ=opened.slice(1);jumpTo(leads.find(l=>l.id===opened[0]));}else if(addSt.rows.length||addSt.chat)$("drop").scrollIntoView({block:"start",behavior:"smooth"});}
+const addFromFiles=f=>takeShots(f),shotsInto=(l,f)=>takeShots(f,l);
+function shotBar(t){let b=$("shotBar");if(!t){if(b)b.remove();return;}if(!b){b=el("div",{id:"shotBar",class:"toast",role:"status"});document.body.append(b);}b.replaceChildren(el("span",{class:"spin"}),el("span",{},t));}
+// After picking: close, clear the search the jump set, go to the next person if several chats were dropped.
+function shotDone(l){ui.panel[l.id]=null;ui.shots[l.id]=null;if(ui.qAuto){ui.qAuto=false;ui.q="";$("q").value="";}const nx=(ui.shotQ||[]).shift(),n=nx&&leads.find(x=>x.id===nx);render();if(n&&ui.shots[n.id])jumpTo(n);}
+// "Which messages should I add?"
+function pickPanel(l,ctx){const st=ui.shots[l.id],M=st.msgs,p=el("div",{class:"panel pick"}),nw=M.filter(m=>!m.dup),on=M.filter(m=>m.on);
+  p.append(el("div",{class:"row",style:"justify-content:space-between"},el("b",{style:"font-size:18px"},"Which messages should I add?"),nw.length?el("button",{class:"sm",onclick:()=>{const all=nw.every(m=>m.on);nw.forEach(m=>{m.on=!all;});render();}},nw.every(m=>m.on)?"Untick all":"Tick all new ("+nw.length+")"):null),
+    el("div",{class:"note"},(nw.length?"Tap a message to tick it.":"Everything here is already on the card.")+(st.check>0?" Your Mac is double-checking the text…":st.off?" Your Mac was off, so check the text.":"")));
+  M.forEach(m=>p.append(el("div",{class:"pk "+m.who+(m.on?" on":"")+(m.dup?" dup":"")},
+    m.edit?el("textarea",{value:m.text,"aria-label":"Message text",oninput:e=>{m.text=e.target.value;m.touched=true;}}):el("button",{class:"pkb","aria-pressed":m.on?"true":"false",onclick:()=>{m.on=!m.on;render();}},el("span",{class:"tick"},m.on?"✓":""),el("span",{},m.text)),
+    el("div",{class:"pkt"},el("button",{title:"Wrong person? Tap to switch",onclick:()=>{m.who=m.who==="me"?"them":"me";m.touched=true;render();}},m.who==="me"?"You ⇄":(fname(l)||"Them")+" ⇄"),el("button",{onclick:()=>{m.edit=!m.edit;render();}},m.edit?"Done":"Edit"),m.dup?el("span",{},"already added"):m.cut?el("span",{},"top is cut off"):null))));
+  const go=async f=>{const pick=M.filter(m=>m.on);if(!pick.length)return toast("Tick at least one message");await f(pick);shotDone(l);};
+  p.append(el("div",{class:"acts"},el("button",{class:"pri grow",disabled:!on.length,onclick:()=>go(x=>ctx?actContext(l,x):actReply(l,x,"screenshot"))},on.length?(ctx?"Save ":"Add ")+on.length+" message"+(on.length>1?"s":""):"Tick messages to add"),
+    ctx?null:el("button",{disabled:!on.length,title:"Saved for reference only: doesn't count as a new reply",onclick:()=>go(x=>actContext(l,x))},"As background only"),el("button",{onclick:()=>shotDone(l)},"Cancel")));
+  p.addEventListener("paste",e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();e.stopPropagation();takeShots(f,l);}});return p;}
 // One letter misread ("is6521741" vs "js6521741", "aa_a" vs "_sit__aa_a"): fold it into the handle seen elsewhere in this batch (only within the batch: a Desk handle one letter off may be a different person).
 function lev1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i);}
 function fixMisreads(){
@@ -576,6 +647,11 @@ async function saveAdds(){if(!db)return;const now=Date.now();let n=0,m=0;
     try{await db.collection("leads").doc(idOf(r.handle)).set(doc);n++;}catch(_){}}
   addSt.rows=[];addSt.status=n+" added"+(m?", "+m+" already on the Desk (logged)":"")+".";renderAdd();}
 function renderAdd(){const o=$("addOut");o.replaceChildren();if(addSt.busy)o.append(el("div",{class:"prog"},el("i")));if(addSt.status)o.append(el("div",{class:"note"},addSt.status));
+  if(addSt.chat){const c=addSt.chat,h=el("input",{value:c.handle,placeholder:"@handle",style:"flex:1 1 150px","aria-label":"handle",oninput:e=>{c.handle=e.target.value;}}),nm=el("input",{value:c.name,placeholder:"First name",style:"flex:1 1 130px","aria-label":"name",oninput:e=>{c.name=e.target.value;}});
+    o.append(el("div",{class:"panel"},el("b",{},c.handle?"A chat with someone who isn't on the Desk":"Whose chat is this?"),el("div",{class:"note"},"I read "+c.parts.flat().length+" message"+(c.parts.flat().length>1?"s":"")+". Check the handle, then pick which ones to add."),el("div",{class:"row"},h,nm),el("div",{class:"row",style:"margin-top:10px"},
+      el("button",{class:"pri",onclick:async()=>{const hh=cleanHandle(c.handle);if(!/^[a-z0-9._]{2,30}$/.test(hh))return toast("Type their handle first");let l=findLead(hh);const now=Date.now();
+        if(!l){await db.collection("leads").doc(idOf(hh)).set({handle:hh,name:c.name.trim(),source:"DM",stage:"opener",status:"waiting",fu:0,createdAt:now,nextDueAt:now,lastSentAt:null,lastReplyAt:null,nextLine:"",notes:"",log:[{t:now,what:"added: from a chat screenshot"}]});l=leads.find(x=>x.id===idOf(hh));}
+        {const st=ui.shots[l.id]={via:"screenshot",parts:c.parts,msgs:[],check:0,off:c.off};carry(l,st);}ui.panel[l.id]="reply";addSt.chat=null;renderAdd();render();jumpTo(l);}},"Pick messages"),el("button",{onclick:()=>{addSt.chat=null;renderAdd();}},"Cancel"))));}
   if(!addSt.rows.length)return;
   for(const r of addSt.rows){const ex=findLead(r.handle);o.append(el("div",{class:"msg"},el("input",{type:"checkbox",checked:r.on,onchange:e=>{r.on=e.target.checked;}}),
     el("div",{style:"flex:1"},el("div",{class:"row"},el("input",{value:r.handle,style:"flex:1 1 140px",onchange:e=>{r.handle=cleanHandle(e.target.value);},"aria-label":"handle"}),el("input",{value:r.name,placeholder:"First name",style:"flex:1 1 120px",oninput:e=>{r.name=e.target.value;},"aria-label":"name"})),
@@ -644,28 +720,22 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="ctx"?null:"ctx";ui.shots[l.id]=null;render();}},"Add context"),
     !["pitched","booked"].includes(l.stage)&&everReplied(l)?el("button",{onclick:()=>save(l,{cat:"pitch",catAt:l.lastReplyAt||0,status:"your_move"})},"Pitch now"):null]));
   c.append(more);
-  const pn=ui.panel[l.id];if(pn==="reply")c.append(replyPanel(l));if(pn==="ctx")c.append(replyPanel(l,true));if(pn==="book")c.append(bookPanel(l));if(pn==="later")c.append(laterPanel(l));if(pn==="notes")c.append(notesPanel(l));if(pn==="edit")c.append(editPanel(l));
+  const pn=ui.panel[l.id];if(pn==="reply"||pn==="ctx"){const rp=replyPanel(l,pn==="ctx");if(rp.classList.contains("pick"))c.querySelector(".top").after(rp);else c.append(rp);}if(pn==="book")c.append(bookPanel(l));if(pn==="later")c.append(laterPanel(l));if(pn==="notes")c.append(notesPanel(l));if(pn==="edit")c.append(editPanel(l));
   return c;}
 const pct=v=>(v.sent||0)?Math.round(100*rateOf(v))+"% of "+v.sent:"new";
 function rateTxt(v){return (v.sent||0)?(v.replied||0)+"/"+v.sent+" replied"+((v.booked||0)?" · "+v.booked+" booked":""):"new version, being tested";}
-function replyPanel(l,ctx){const st=ui.shots[l.id]||(ui.shots[l.id]={msgs:[{who:"them",text:"",on:true}]});const p=el("div",{class:"panel"});
-  p.append(el("div",{class:"note"},ctx?"Context: drop screenshots of your chat with them (read on this device). Saved as background only: nothing counts as a new reply, and the suggestion below re-picks from it.":"Paste what they wrote, or drop a chat screenshot here (read on this device)."));
+function replyPanel(l,ctx){if(ui.shots[l.id]&&ui.shots[l.id].via==="screenshot")return pickPanel(l,ctx);const st=ui.shots[l.id]||(ui.shots[l.id]={msgs:[{who:"them",text:"",on:true}]});const p=el("div",{class:"panel"});
+  p.append(el("div",{class:"note"},ctx?"Context: drop screenshots of your chat with them . Saved as background only: nothing counts as a new reply, and the suggestion below re-picks from it.":"Paste what they wrote, or drop a chat screenshot anywhere on this card."));
   const fi=el("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:e=>shotsInto(l,e.target.files)});
   p.append(el("div",{class:"row"},el("button",{class:"sm",onclick:()=>fi.click()},"Chat screenshot"),fi,el("button",{class:"sm",onclick:()=>{st.msgs.push({who:"them",text:"",on:true});render();}},"+ message")));
   if(st.busy)p.append(el("div",{class:"prog"},el("i")));if(st.status)p.append(el("div",{class:"note"},st.status));
   st.msgs.forEach(m=>p.append(el("div",{class:"msg"},el("input",{type:"checkbox",checked:m.on,onchange:e=>{m.on=e.target.checked;}}),
     el("select",{onchange:e=>{m.who=e.target.value;}},el("option",{value:"them",selected:m.who!=="me"},"They"),el("option",{value:"me",selected:m.who==="me"},"Me")),
     el("textarea",{value:m.text,oninput:e=>{m.text=e.target.value;},placeholder:"Their message"}))));
-  p.addEventListener("dragover",e=>{e.preventDefault();});p.addEventListener("drop",e=>{e.preventDefault();shotsInto(l,e.dataTransfer.files);});
-  p.addEventListener("paste",e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();shotsInto(l,f);}});
+  
+  p.addEventListener("paste",e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();e.stopPropagation();shotsInto(l,f);}});
   p.append(el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:()=>ctx?actContext(l,st.msgs.filter(m=>m.on)):actReply(l,st.msgs.filter(m=>m.on),st.via||"paste")},ctx?"Save context":"Log it"),el("button",{onclick:()=>{ui.panel[l.id]=null;ui.shots[l.id]=null;render();}},"Cancel")));
   return p;}
-async function shotsInto(l,files){const st=ui.shots[l.id]||(ui.shots[l.id]={msgs:[]});st.busy=true;st.status="Reading on this device…";render();
-  try{let msgs=(st.via==="screenshot"?st.msgs:[]);for(const f of [...files].filter(f=>/^image\//.test(f.type))){msgs=mergeMsgs(l,msgs,await readThread(f));}
-    const fresh=msgs.filter(m=>m.on);st.msgs=msgs.length?msgs:[{who:"them",text:"",on:true}];st.via="screenshot";
-    st.status=msgs.length?fresh.length+" new message"+(fresh.length===1?"":"s")+" ticked ("+(msgs.length-fresh.length)+" already logged, repeats from overlapping screenshots dropped). Check who said what, fix typos.":"Couldn't find messages. Paste the text instead.";}
-  catch(e){st.status="Couldn't read it here ("+(e&&e.message||e)+"). Paste the text instead.";}
-  st.busy=false;render();}
 function bookPanel(l){const p=el("div",{class:"panel"});const d=l.callAt?new Date(l.callAt):null;const iso=d?new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
   const dt=el("input",{type:"datetime-local",value:iso}),says=el("input",{value:l.callSays||"",placeholder:"Their time, as they'd say it (e.g. 6pm)"});
   p.append(el("div",{class:"note"},"Call time, in your time. Reminders land the day before, the morning of, and just before."),dt,el("div",{style:"height:6px"}),says,
@@ -816,7 +886,7 @@ function renderBulk(){let b=$("bulk");if(!ui.sel||!ui.sel.ids.size){if(b)b.remov
 document.addEventListener("focusout",()=>{if(render.pending)setTimeout(()=>{if(!(document.activeElement&&document.activeElement.tagName==="TEXTAREA"))render();},250);});
 
 // ===== Wiring =====
-$("q").addEventListener("input",e=>{ui.q=e.target.value;render();});
+$("q").addEventListener("input",e=>{ui.qAuto=false;ui.q=e.target.value;render();});
 // Mac shortcuts: "/" search, "m" manager, Esc clears the search. Never while typing.
 document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="Escape"&&t===$("q")&&ui.q){ui.q="";$("q").value="";render();return;}if(typing)return;
@@ -826,9 +896,13 @@ $("handles").addEventListener("keydown",e=>{if(e.key==="Enter")addFromText();});
 $("handles").addEventListener("change",addFromText);
 $("pick").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",e=>{addFromFiles(e.target.files);e.target.value="";});
-const dz=$("drop");dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("on");});dz.addEventListener("dragleave",()=>dz.classList.remove("on"));
-dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("on");addFromFiles(e.dataTransfer.files);});
-document.addEventListener("paste",e=>{if(e.target.closest&&e.target.closest(".panel"))return;const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFromFiles(f);}});
+// Drop a screenshot anywhere: on a card it belongs to that person, elsewhere the app finds out whose chat it is. (Before, a miss made the browser open the picture.)
+const hasFiles=e=>[...(e.dataTransfer&&e.dataTransfer.types||[])].includes("Files");let dropT=null;
+function dropHint(card){let o=$("dropOv");if(card===undefined){if(o)o.remove();document.querySelectorAll(".card.hot").forEach(x=>x.classList.remove("hot"));return;}if(!o){o=el("div",{id:"dropOv"},el("span",{}));document.body.append(o);}
+  document.querySelectorAll(".card.hot").forEach(x=>x!==card&&x.classList.remove("hot"));if(card)card.classList.add("hot");const l=card&&leads.find(x=>x.id===card.dataset.id);o.firstChild.textContent=l?"Drop: chat with "+(fname(l)||"@"+l.handle):"Drop the screenshot anywhere";clearTimeout(dropT);dropT=setTimeout(()=>dropHint(),700);}
+document.addEventListener("dragover",e=>{if(!hasFiles(e))return;const own=e.defaultPrevented;e.preventDefault();if(own||e.target.closest&&e.target.closest("#adsBox,#postsBox"))return dropHint();e.dataTransfer.dropEffect="copy";dropHint(e.target.closest&&e.target.closest("#lists .card[data-id]")||null);});
+document.addEventListener("drop",e=>{dropHint();if(!hasFiles(e)||e.defaultPrevented)return;e.preventDefault();if(e.target.closest&&e.target.closest("#adsBox,#postsBox"))return;const c=e.target.closest&&e.target.closest("#lists .card[data-id]");takeShots(e.dataTransfer.files,c?leads.find(l=>l.id===c.dataset.id):undefined);});
+document.addEventListener("paste",e=>{if(e.defaultPrevented)return;const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length){e.preventDefault();addFromFiles(f);}});
 $("work").addEventListener("toggle",renderWork);$("days").addEventListener("toggle",renderDays);
 setInterval(()=>{if(!render.pending)render();},60e3);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
@@ -1031,7 +1105,7 @@ function md(t){const d=el("div",{class:"aitxt"});t=String(t||"").replace(/\r/g,"
     at=rx.lastIndex;}
   block(t.slice(at));return d;}
 // Bring a lead's card into view next to (or above) the chat.
-function jumpTo(l){const find=()=>document.querySelector('#lists [data-id="'+CSS.escape(l.id)+'"]');if(!find()){ui.q=l.handle||l.name||"";$("q").value=ui.q;render();}if(isSheet())setSheet("half");
+function jumpTo(l){const find=()=>document.querySelector('#lists [data-id="'+CSS.escape(l.id)+'"]');if(!find()){ui.qAuto=true;ui.q=l.handle||l.name||"";$("q").value=ui.q;render();}if(isSheet())setSheet("half");
   setTimeout(()=>{const c=find();if(!c)return;c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash");},60);}
 function suggBox(sid){const x=(S.c.aiSugg||{})[sid];if(!x||x._del)return null;const sg=Object.assign({id:sid},x);const st=sg.status;
   return el("div",{class:"aipend"},el("div",{class:"note",style:"margin:0 0 4px;font-weight:600;color:var(--ink)"},sg.title),...(sg.actions||[]).map(a=>el("div",{class:"note",style:"margin:0"},"• "+aiDescribe(a.tool,a.input||{}).slice(0,220))),
@@ -1102,7 +1176,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();els
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
-window.__desk={restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,mgrNotes,bubblesOf,readImage,readThread,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
