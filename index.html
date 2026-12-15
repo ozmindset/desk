@@ -361,7 +361,9 @@ function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map
 
 // ===== Lists =====
 function cutoff(){const now=Date.now();return tpls.mergeDay===dayKey(now)?endOfDay(now):now;}
-function bucket(l){if(l.status==="parked"||["closed","client"].includes(l.stage))return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return "live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
+// One-window day: each person once. Messaged since it was switched on = done for today (unless moved to due by hand after that).
+function doneInWindow(l){if(tpls.mergeDay!==dayKey(Date.now())||!l.lastSentAt)return false;const on=((S.c.templates||{}).mergeDay||{})._u||0;const last=W((l.log||[])[(l.log||[]).length-1]);return l.lastSentAt>=on&&!/^due moved/.test(last);}
+function bucket(l){if(l.status==="parked"||["closed","client"].includes(l.stage))return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return "live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
 function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");}
 
 // ===== Saving =====
