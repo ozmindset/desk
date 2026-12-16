@@ -69,7 +69,7 @@ h2.acc .n{background:var(--acc);color:#fff}
 .chips button{min-height:38px;font-size:15px;border-radius:20px}
 .chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.acts .grow{flex:1}
+.acts .grow{flex:1 0 auto;white-space:nowrap}
 .more{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .more button{min-height:40px;font-size:15px}
 .panel{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--soft)}
@@ -149,7 +149,7 @@ body.chat-open .aibar{display:none}
  #aiHead .w,#aiTabs .w{display:none}#aiTabs button{font-size:15px;margin-right:8px}.card{padding:16px}.mine{margin-left:0}
 }
 select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit;font-size:15px;max-width:100%}
-a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}button.quiet{border-color:transparent;background:none;color:var(--mut)}.mgr.ai .tag{background:rgba(140,110,255,.18);color:#a990ff}
+a.abtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer;-webkit-user-select:none;user-select:none}a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}button.quiet{border-color:transparent;background:none;color:var(--mut)}.mgr.ai .tag{background:rgba(140,110,255,.18);color:#a990ff}
 #bulk button{flex:none}#bulk::-webkit-scrollbar{display:none}
 </style>
 </head>
@@ -306,6 +306,10 @@ function toTemplate(text,l){let t=String(text);const n=fname(l);if(n)t=t.replace
 function words(x){return new Set(String(x).toLowerCase().replace(/\{[a-z]+\}/g," ").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(w=>w.length>2));}
 function similar(a,b){const A=words(a),B=words(b);if(!A.size||!B.size)return A.size===B.size?1:0;let n=0;A.forEach(w=>{if(B.has(w))n++;});return n/Math.max(A.size,B.size);}
 
+// Copy at once, inside the tap: Safari (the Desk on the Mac and iPhone) blocks whatever comes after a wait. Old way first (instant), the new way as backup.
+function copyNow(text){text=String(text||"");let ok=false;const t=document.createElement("textarea"),was=document.activeElement;t.value=text;t.readOnly=true;t.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";document.body.append(t);
+  try{t.focus({preventScroll:true});t.select();t.setSelectionRange(0,text.length);ok=document.execCommand("copy");}catch(_){}t.remove();if(was&&was!==document.body&&was.focus&&!/^(TEXTAREA|INPUT)$/.test(was.tagName))was.focus({preventScroll:true});
+  if(!ok&&navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>toast("Couldn't copy: press and hold the message to copy it"));return ok;}
 // ===== Where each lead is on the path =====
 // Warm = they named a problem or asked for help (Shaun's path). Lukewarm = replied, no problem yet (warm-up path). The 🔥/🌤 chip overrides.
 const PAIN=/\b(struggl\w*|freez\w*|froze|nervous|anxi\w*|afraid|scared|fear|embarrass\w*|impost[eo]r|overthink\w*|procrastinat\w*|pushover|people.?pleas\w*|not confident|no confidence|lack of confidence|(stay|staying|sit|sitting|keep|keeping) quiet|speak(ing)? up|interrupted|boje|stres\w*|zwlek\w*|wstydz\w*)\b/;
@@ -759,8 +763,8 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
         el("button",{title:"Always use this version for this step",onclick:async()=>{for(const v of vs)if(v.pinned&&v.id!==cv.id)await db.collection("lines").doc(v.id).update({pinned:false});await db.collection("lines").doc(cv.id).update({pinned:!cv.pinned});toast(cv.pinned?"Unpinned: the app picks again":"Pinned: always this one");}},cv.pinned?"📌 Unpin":"📌 Pin"),
         el("button",{class:"danger",title:"Stop using this version (restore it under What's working)",onclick:async()=>{if(!confirm("Delete this version for future leads? You can restore it under What's working."))return;await db.collection("lines").doc(cv.id).update({retired:true,retiredWhy:"deleted by you",pinned:false});ui.draft[l.id]=null;toast("Version deleted");}},"🗑 Delete version")])));
       if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
-      c.append(el("div",{class:"acts"},el("button",{class:"ink grow",onclick:async e=>{try{await navigator.clipboard.writeText(fillSaid(ta.value,l));e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy";},1500);}catch(_){ta.select();toast("Select and copy by hand");}}},"Copy"),
-        l.handle?el("button",{class:"grow",title:"Copies the message and opens your Instagram chat with them",onclick:async e=>{try{await navigator.clipboard.writeText(fillSaid(ta.value,l));}catch(_){}window.open("https://ig.me/m/"+encodeURIComponent(l.handle),"_blank","noopener");e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy → DM";},2500);}},"Copy → DM"):null,
+      c.append(el("div",{class:"acts"},el("button",{class:"ink grow",onclick:e=>{const b=e.currentTarget;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},"Copy"),
+        l.handle?el("a",{class:"abtn grow",href:"https://ig.me/m/"+encodeURIComponent(l.handle),target:"_blank",rel:"noopener",title:"Copies the message and opens your Instagram chat with them",onclick:e=>{const b=e.currentTarget;if(ta.value.trim())copyNow(fillSaid(ta.value,l));b.textContent=ta.value.trim()?"Copied ✓":"Opening…";setTimeout(()=>{b.textContent="Copy → DM";},2500);}},"Copy → DM"):null,
         el("button",{class:"pri grow",onclick:()=>actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid)},"Sent ✓")));}}
   else if(!["parked"].includes(l.status)&&!["closed","client","declined"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Nothing planned right now."),el("button",{onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=l.stage==="booked"?"booked_chat":"question";render();}},"✎ Write a message")));
   if(!step&&l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
@@ -948,7 +952,8 @@ function renderMgr(){const box=$("mgrIn"),sum=$("tabMgr");if(!box||!loaded)retur
       n.ls.length?el("div",{class:"chips",style:"margin-top:4px"},n.ls.slice(0,6).map(l=>el("button",{class:"sm",onclick:()=>jumpTo(l)},"@"+(l.handle||l.id)))):null),
     el("button",{class:"sm",title:"Hide this note",onclick:()=>{mgrSeen[n.id]=Date.now();db.collection("mgr").doc("seen").set({ids:mgrSeen});renderMgr();}},"Got it")));
   if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));lbox();}
-function render(){if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
+let pressed=false;document.addEventListener("pointerdown",()=>{pressed=true;},true);for(const ev of ["pointerup","pointercancel"])document.addEventListener(ev,()=>{setTimeout(()=>{pressed=false;if(render.held){render.held=false;render();}},120);},true);
+function render(){if(pressed)return void(render.held=true);if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
   const wEl=()=>ui.work&&document.querySelector('#lists [data-id="'+CSS.escape(ui.work)+'"]'),w0=wEl(),y0=w0&&w0.getBoundingClientRect().top;
   renderTop();const q=fold(ui.q);const box=$("lists");box.replaceChildren();
   if(!loaded){box.append(el("p",{class:"empty"},"Loading your leads…"));return;}
@@ -983,14 +988,14 @@ function renderBulk(){let b=$("bulk");if(!ui.sel||!ui.sel.ids.size){if(b)b.remov
 document.addEventListener("focusout",()=>{if(render.pending)setTimeout(()=>{if(!(document.activeElement&&document.activeElement.tagName==="TEXTAREA"))render();},250);});
 
 // ===== Wiring =====
-$("lists").addEventListener("click",e=>{const t=e.target.closest("button,input,textarea,select"),c=t&&t.closest(".card[data-id]");if(!c||ui.sel)return;const id=c.dataset.id;if(ui.work===id&&!ui.q)return;ui.work=id;clearQ();
+$("lists").addEventListener("click",e=>{const t=e.target.closest("button,input,textarea,select,a.abtn"),c=t&&t.closest(".card[data-id]");if(!c||ui.sel)return;const id=c.dataset.id;if(ui.work===id&&!ui.q)return;ui.work=id;clearQ();
   if(t.matches("textarea,select,input:not([type=checkbox])"))render.pending=true;else setTimeout(render,/^Copy/.test(t.textContent)?1600:0);},true);
 $("q").addEventListener("input",e=>{ui.qAuto=false;ui.q=e.target.value;render();});
 // Mac shortcuts: "/" search, "m" manager, Esc clears the search. Never while typing.
 document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="Escape"&&t===$("q")&&ui.q){ui.q="";$("q").value="";render();return;}if(typing)return;
   if(e.key==="/"){e.preventDefault();$("q").focus();window.scrollTo({top:$("q").offsetTop-80,behavior:"smooth"});}else if(e.key==="m"){e.preventDefault();openAI();}
-  else if(/^[crt]$/.test(e.key)&&ui.work){const c=document.querySelector('#lists [data-id="'+CSS.escape(ui.work)+'"]'),b=c&&[...c.querySelectorAll("button")].find(b=>({c:/^Copy → DM/,r:/^They replied/,t:/^⏭/})[e.key].test(b.textContent));if(b){e.preventDefault();b.click();}}});
+  else if(/^[crt]$/.test(e.key)&&ui.work){const c=document.querySelector('#lists [data-id="'+CSS.escape(ui.work)+'"]'),b=c&&[...c.querySelectorAll("button,a.abtn")].find(b=>({c:/^Copy → DM/,r:/^They replied/,t:/^⏭/})[e.key].test(b.textContent));if(b){e.preventDefault();b.click();}}});
 // ⌘+Enter in the message box = Sent.
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"||!(e.metaKey||e.ctrlKey)||!e.target.matches||!e.target.matches("textarea.msgbox"))return;e.preventDefault();const b=[...e.target.closest(".card").querySelectorAll("button")].find(b=>/^Sent/.test(b.textContent));e.target.blur();if(b)b.click();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ai").open&&$("ai").contains(document.activeElement)){e.preventDefault();$("ai").close();}});
@@ -1225,7 +1230,7 @@ function md(t){const d=el("div",{class:"aitxt"});t=String(t||"").replace(/\r/g,"
   const rx=/[“"]([^“”"]{25,})[”"]/g;let m,at=0;while((m=rx.exec(t))){const before=t.slice(at,m.index),line=t.slice(0,m.index).split("\n").filter(x=>x.trim()).pop()||"",alone=/(^|\n)\s*$/.test(t.slice(0,m.index))&&/^\s*(\n|$)/.test(t.slice(rx.lastIndex));
     if(!alone&&!/\b(send|reply|say|message|write|draft|try|ask|dm|copy)\b[^\n]*$/i.test(line))continue;
     block(before);const txt=m[1].trim(),near=(line.match(/@[A-Za-z0-9._]{2,30}/g)||[]).map(h=>findLead(h.replace(/\.+$/,""))).filter(Boolean),l=near.length===1?near[0]:all.length===1?all[0]:null;
-    d.append(el("div",{class:"aidm"},el("div",{},txt),el("div",{class:"chips"},el("button",{class:"sm",onclick:async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(txt);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}catch(_){toast("Select and copy by hand");}}},"Copy"),
+    d.append(el("div",{class:"aidm"},el("div",{},txt),el("div",{class:"chips"},el("button",{class:"sm",onclick:e=>{const b=e.currentTarget;copyNow(txt);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},"Copy"),
       l?el("button",{class:"sm",onclick:async()=>{try{await aiApply("draft_reply",{handle:l.handle,text:txt});render();jumpTo(l);}catch(e){toast(e.message||String(e));}}},"Put on "+(fname(l)||"@"+l.handle)+"'s card"):null)));
     at=rx.lastIndex;}
   block(t.slice(at));return d;}
