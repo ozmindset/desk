@@ -50,7 +50,7 @@ h2.acc .n{background:var(--acc);color:#fff}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;scroll-margin-top:12px}
 .card.live{border-left:4px solid var(--acc)}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.who{font-weight:600;font-size:21px;line-height:1.2}
+.who{font-weight:600;font-size:21px;line-height:1.2;overflow-wrap:anywhere}.top>div:first-child{min-width:0}
 .who a{color:var(--mut);font-weight:400;font-size:16px;text-decoration:none;margin-left:6px}
 .meta{font-size:15px;color:var(--mut);margin-top:4px}
 .chip{display:inline-block;font-size:14px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut);white-space:nowrap}
@@ -94,7 +94,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{color:var(--mut);font-size:16px;padding:6px 0}
 @media (prefers-reduced-motion:reduce){.prog i{transition:none}}
 @media(max-width:600px){.scale{grid-template-columns:repeat(3,minmax(0,1fr))}.scale div:nth-child(4){border-left:0}.scale b{font-size:22px}h1{font-size:30px}}
-.nur{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.nur b{grid-column:1/-1;font-size:15px;margin-bottom:2px}.nur div{display:flex;align-items:center;gap:8px;min-width:0}.nur input{width:20px;height:20px;flex:none;margin:0}.nur button{border:0;background:none;padding:8px 0;min-height:36px;text-align:left;font-size:15px;line-height:1.25;color:var(--ink);font-weight:500}.nur .ok button{color:var(--mut)}.nur .now button{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.nur{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.nur b{grid-column:1/-1;font-size:15px;margin-bottom:2px}.nur div{display:flex;align-items:center;gap:8px;min-width:0}.nur input{width:20px;height:20px;flex:none;margin:0}.nur button{border:0;background:none;padding:8px 0;min-height:36px;text-align:left;font-size:15px;line-height:1.25;color:var(--ink);font-weight:500}.nur .ok button{color:var(--mut)}.nur.pth{grid-template-columns:1fr}.nur.pth div{flex-wrap:wrap;gap:0 8px}.nur.pth .q{flex:1 1 100%;margin:0 0 6px 28px;padding:2px 0 2px 10px;min-height:0;border-left:2px solid var(--acc);border-radius:0;color:var(--ink)!important;font-weight:400!important;text-decoration:none!important;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.nur.pth .q.add{border-color:transparent;color:var(--mut)!important}.nur .now button{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .vidcard{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(51,224,122,.45);background:rgba(51,224,122,.08)}.alts button{font-size:15px}
 .mgr{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:14px 0;border-top:1px solid rgba(127,127,127,.25);font-size:16px}.mgr .tag{font-size:14px;font-weight:700;padding:2px 7px;border-radius:8px;margin-top:2px}.mgr.fix .tag{background:rgba(255,120,80,.18);color:#ff8a5c}.mgr.idea .tag{background:rgba(51,224,122,.15);color:#33E07A}
 button.danger{color:#ff6b5c;border-color:rgba(255,107,92,.5)}
@@ -143,7 +143,7 @@ body.chat-open .aibar{display:none}
  body.chat-open .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}body.chat-open:has(#bulk) #toast{top:calc(74px + env(safe-area-inset-top,0px))}
  .aimsgs{padding:12px 16px}#mgrV{padding:4px 16px 20px}.aifoot{padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px))}body.kb .aifoot{padding-bottom:10px}
  #aiStart{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#aiStart button{flex:0 0 auto;white-space:nowrap}
- #aiHead .w{display:none}.card{padding:16px}.mine{margin-left:0}
+ #aiHead .w,#aiTabs .w{display:none}.card{padding:16px}.mine{margin-left:0}
 }
 select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit;font-size:15px;max-width:100%}
 .mgr.ai .tag{background:rgba(140,110,255,.18);color:#a990ff}
@@ -172,6 +172,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;backgroun
 </div>
 <input class="search" id="q" placeholder="Search name, @handle, notes" autocomplete="off">
 <div id="lists"></div>
+<details id="wantsBox"><summary id="wantsSum">Content requests</summary><div id="wantsIn"></div></details>
 <details id="adsBox"><summary>Ads (drop the Ads Manager CSV)</summary><div id="adsIn"></div></details>
 <details id="postsBox"><summary>Content (insights → follows per 1k views)</summary><div id="postsIn"></div></details>
 <details id="closeBox"><summary>Close the day</summary><div id="closeIn"></div></details>
@@ -182,7 +183,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;backgroun
 <div id="toast" class="toast" role="status" hidden></div>
 <button id="aiBtn" class="aibar" aria-label="Open the manager">Manager</button>
 <dialog id="ai" aria-label="Manager"><button id="aiGrip" aria-label="Make the chat bigger or smaller"><i></i></button><div id="aiHead"></div><div id="aiMenu" hidden></div>
-<div id="aiTabs"><button id="tabChat" class="on">Chat</button><button id="tabMgr">To check</button></div>
+<div id="aiTabs"><button id="tabChat" class="on">Chat</button><button id="tabMgr">To check</button><button id="tabSup" aria-label="Superagent">Super<span class="w">agent</span></button></div>
 <div id="aiChatV"><div id="aiMsgs" class="aimsgs"></div>
 <div class="aifoot"><div class="chips" id="aiStart"></div><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><textarea id="aiIn" rows="1" placeholder="Ask or tell it what to change"></textarea><button class="pri" id="aiSend">Send</button></div></div></div>
 <div id="mgrV" hidden><div id="mgrIn"></div></div></dialog>
@@ -235,13 +236,13 @@ const STEP_INFO={
  thread:["Gone quiet · 1 of 4 · Their own words","Pick up what they said. No sheet yet: they haven't named a problem."],recycle:["A month later","Not now isn't never. One light message, once a month, three times at most."],
  pitch:["Pitch the call","They named a problem: pitch now, permission first, no link yet."],link:["Send the link","They said yes: booking link."],
  lean_content:["Lean back","Just here for the content: no push."],lean_no:["Lean back","Not interested: no push, leave the door open."],
- deliver_sheet:["Hand over the sheet","Attach the PDF from ~/Desktop/freebies/DEBUG-sheets/ (silent in meetings)."],deliver_video:["Hand over the video","They want it."],checkin_free:["Check in","How did they get on with what you sent?"],
+ deliver_sheet:["Hand over the sheet","Attach the PDF from ~/Desktop/freebies/DEBUG-sheets/ (silent in meetings)."],deliver_video:["Hand over the video","They want it."],checkin_free:["You sent them the PDF","They asked for it, so ask what they thought of it."],
  tq1:["Gone quiet · 1 of 4 · Free sheet","Give value: the one-page sheet, double tap."],tq2:["Gone quiet · 2 of 4 · 1-2-3 ask","Easy ask: just the number, 1, 2 or 3."],tq3:["Gone quiet · 3 of 4 · Your test","Try a line: the app keeps score of what gets replies."],video:["Video","Their words match one of your videos: offer it, double tap."],tq4:["Gone quiet · 4 of 4 · Given up?","Shaun: have they given up on it?"],
  ghost1:["Pitched, quiet · Shaun 1 of 4","Word for word."],ghost2:["Pitched, quiet · Shaun 2 of 4","Word for word."],ghost3:["Pitched, quiet · Shaun 3 of 4","Word for word."],ghost4:["Pitched, quiet · Shaun 4 of 4","Word for word."],
  ghost1n:["Pitched, quiet · Shaun 1 of 4","No link sent yet."],ghost2n:["Pitched, quiet · Shaun 2 of 4","No link sent yet."],
  booked_video:["Booked · pre-call video","It's essential for the call."],booked_check:["Booked · day before","Meet link check + video."],booked_proof:["Booked · client proof","A client's perspective."],booked_morning:["Booked · morning of","Looking forward to today."],booked_link:["Booked · just before","Meet link check."],
  booked_thoughts:["Booked · their thoughts","Ask what they think of the video. Then talk about that, no discovery."],booked_reel:["Booked · a reel that fits","One that matches what they told you."],booked_personal:["Booked · personal","Something from their life they mentioned. Write it yourself."],
- booked_chat:["Booked · nurture","Answer them. No discovery questions, no selling."],question:["They asked something","Answer it in a line, then back to the path."],checkin:["Check-in","Old contact: light, no pitch. Write it yourself."],later_back:["Back from 'later'","The date they gave has come."],
+ booked_chat:["Booked · nurture","Answer them. No discovery questions, no selling."],question:["Your own message","Asked something? Answer it in a line, then back to the path."],checkin:["Check-in","Old contact: light, no pitch. Write it yourself."],later_back:["Back from 'later'","The date they gave has come."],
  needtime:["Booked · call time missing","Add the call time so the reminders land right."]
 };
 const SEED=[]; // the first versions live in the data (pushed by tools/desk.py seed), not in this public code
@@ -258,17 +259,24 @@ function gamma(k){if(k<1){return gamma(k+1)*Math.pow(Math.random(),1/k);}const d
 function beta(a,b){const x=gamma(a),y=gamma(b);return x/(x+y);}
 const rateOf=v=>(v.replied||0)/Math.max(1,v.sent||0);
 function score(v){const s=v.sent||0,r=Math.min(v.replied||0,s);return beta(r+1,s-r+1)+.15*(v.booked||0)/(s+1);}
-function versions(step,lang){const all=lines.filter(v=>v.step===step&&!v.retired);const mine=all.filter(v=>v.lang===lang);return mine.length?mine:lang==="pl"?all.filter(v=>v.lang==="en"):mine;}
+function versions(step,lang){const all=lines.filter(v=>v.step===step&&!v.retired&&!v.parent);const mine=all.filter(v=>v.lang===lang);return mine.length?mine:lang==="pl"?all.filter(v=>v.lang==="en"):mine;}
 function chooseVersion(l,step){const lang=isPl(l)?"pl":"en",key=l.id+"|"+step+"|"+(l.log||[]).length;const vs=versionsFor(l,step,lang);if(!vs.length)return null;
   if(ui.pick[key]&&vs.some(v=>v.id===ui.pick[key]))return vs.find(v=>v.id===ui.pick[key]);
   const pin=vs.find(v=>v.pinned);if(pin){ui.pick[key]=pin.id;return pin;}
-  let best=null,bs=-1;for(const v of vs){const s=score(v);if(s>bs){bs=s;best=v;}}ui.pick[key]=best.id;return best;}
-function versionsFor(l,step,lang){const vs=versions(step,lang);const ok=vs.filter(v=>fitsLead(v,l));return ok.length?ok:vs;}
+  const top=a=>{let best=null,bs=-1;for(const [v,x] of a){const s=score(x);if(s>bs){bs=s;best=v;}}return best;};let best=top(vs.filter(v=>!v.parent).map(v=>[v,v]));const fam=vs.filter(v=>v.parent===best.id);if(fam.length)best=top([[best,ownOf(best)],...fam.map(v=>[v,v])]);ui.pick[key]=best.id;return best;}
+// Alternatives (16 Dec): a variation that belongs to a line (v.parent). Its sends and replies also count for that line, so it's one reply with two wordings. It shows only when its blanks can be filled.
+const altsOf=v=>lines.filter(x=>x.parent===v.id&&!x.retired);
+function ownOf(v){if(v.parent)return v;const a=altsOf(v),sum=k=>Math.max(0,(v[k]||0)-a.reduce((n,x)=>n+(x[k]||0),0));return a.length?Object.assign({},v,{sent:sum("sent"),replied:sum("replied"),booked:sum("booked")}):v;}
+function versionsFor(l,step,lang){const vs=versions(step,lang);const ok=vs.filter(v=>fitsLead(v,l));return (ok.length?ok:vs).flatMap(v=>[v,...altsOf(v).filter(a=>fitsLead(a,l))]);}
+function verLabels(vs){let n=-1,k=1;return vs.map(v=>{if(v.parent){k++;return String.fromCharCode(65+n)+k;}n++;k=1;return String.fromCharCode(65+n);});}
+// Their words for a blank ({help} {tried} {goal} {now}), in quotes; a long one is cut at a natural break, never reworded.
+const fillSaid=(t,l)=>String(t).replace(/["“]?\{(help|tried|goal|now)\}["”]?/g,(_,k)=>quoteOf(l,k));
+function quoteOf(l,k){let q=String(pathSaid(l)[k]||"").trim().replace(/^["'“”„]+|["'“”„.,;:]+$/g,"");if(q.length>110){const m=q.slice(0,111).match(/^(.{25,})(?:,| so | but | and | because |\. |\n)/s);q=m?m[1].trim():q.slice(0,110).replace(/\s+\S*$/,"")+"…";}return q?"“"+q+"”":"";}
 
 // ===== Filling a version for one lead =====
 // How they found you: ad follower, plain follower, liked a reel, or other. Lines must never claim more than that.
 function kindOf(l){const s=String(l.source||"");return /liked/i.test(s)?"liked":/\bad\b/i.test(s)?"ad":/follow/i.test(s)?"follow":/comment/i.test(s)?"comment":"other";}
-function fitsLead(v,l){const k=kindOf(l),t=String(v.text||"");if(/\{said\}/.test(t)&&!saidOf(l))return false;if(/\{topic\}/.test(t)&&["recycle","tq4"].includes(v.step)&&!String(l.problem||"").trim())return false;if(k!=="ad"&&/from (the|my) ad\b/i.test(t))return false;if(["liked","comment","other"].includes(k)&&/appreciate the follow|u followed me|since u followed|thanks for the follow/i.test(t))return false;return true;}
+function fitsLead(v,l){const k=kindOf(l),t=String(v.text||"");if(/\{said\}/.test(t)&&!saidOf(l))return false;if(v.step==="checkin_free"&&/pdf|sheet/i.test(t)&&freeState(l).cur==="video")return false;for(const k in PTH_RX)if(t.includes("{"+k+"}")&&!quoteOf(l,k))return false;if(/\{topic\}/.test(t)&&["recycle","tq4"].includes(v.step)&&!String(l.problem||"").trim())return false;if(k!=="ad"&&/from (the|my) ad\b/i.test(t))return false;if(["liked","comment","other"].includes(k)&&/appreciate the follow|u followed me|since u followed|thanks for the follow/i.test(t))return false;return true;}
 function truthFix(x,l){const k=kindOf(l);if(k==="ad")return x;x=x.replace(/my ad caught ur attention/ig,(k==="liked"||k==="comment"?"my reel":"my content")+" caught ur attention");
   if(k==="liked"||k==="comment"){const did=k==="liked"?"u liked my reel":"u commented on my reel";x=x.replace(/\s*appreciate the follow\s*C:\s*/i," ").replace(/u followed me from the ad about/ig,did+" about").replace(/since u followed me/ig,"since "+did).replace(/u followed me/ig,did);}
   else x=x.replace(/u followed me from the ad about/ig,"u followed me, and my page is about");
@@ -283,14 +291,14 @@ function saidOf(l){const g=l.log||[],mine=fold(g.filter(e=>isSend(W(e))).map(W).
 function fill(t,l){const n=fname(l),pl=isPl(l);let since=l.lastReplyAt;if(!since){const e=(l.log||[]).find(e=>/^call pitched/.test(W(e))||isPitch(W(e)));since=e&&e.t||l.lastSentAt||Date.now();}
   const thing=freeState(l).cur==="sheet"?(pl?"arkuszem":"the sheet"):(pl?"filmikiem":"the video");
   const callSays=String(l.callSays||"").trim();
-  let x=String(t).replace(/\{how\}/g,howOf(l)).replace(/\{src\}/g,/\bad\b/i.test(l.source||"")?"ad":/reel|post|liked/i.test(l.source||"")?"reel":"content").replace(/\{topic\}/g,topicOf(l)).replace(/\{problem\}/g,topicOf(l)).replace(/\{said\}/g,()=>saidOf(l))
+  let x=String(t).replace(/\{how\}/g,howOf(l)).replace(/\{src\}/g,/\bad\b/i.test(l.source||"")?"ad":/reel|post|liked/i.test(l.source||"")?"reel":"content").replace(/\{topic\}/g,topicOf(l)).replace(/\{problem\}/g,topicOf(l)).replace(/\{said\}/g,()=>saidOf(l)).replace(/["“]?\{(help|tried|goal|now)\}["”]?/g,(_,k)=>quoteOf(l,k))
    .replace(/\{date\}/g,new Date(since).toLocaleDateString(pl?"pl-PL":"en-GB",{day:"numeric",month:"long"})).replace(/\{link\}/g,String(tpls.bookingLink||LINK_DEFAULT).trim()).replace(/\{thing\}/g,thing).replace(/\{attime\}/g,callSays?" at "+callSays:"");
   if(/\{vid(about|link)\}/.test(x)){const v=vidFor(l);x=x.replace(/\{vidabout\}/g,v?v.about:"").replace(/\{vidlink\}/g,v?v.url:"");}
   x=truthFix(x,l);
   if(n)x=x.replace(/\{name\}/g,n);else x=x.replace(/\s*\{name\}\s*/g," ").replace(/^(Hey|Hej|Good morning)\s+,/,"$1,").replace(/ ,/g,",").replace(/^\s*,\s*/,"").replace(/ {2,}/g," ").trim();
   return x.trim();}
 // Oskar's edit back to a template, so it can be reused for the next lead.
-function toTemplate(text,l){let t=String(text);const n=fname(l);if(n)t=t.replace(new RegExp("\\b"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","g"),"{name}");const k=String(tpls.bookingLink||LINK_DEFAULT).trim();if(k)t=t.split(k).join("{link}");const p=String(l.problem||"").trim();if(p.length>3)t=t.split(p).join("{topic}");const sd=saidOf(l);if(sd)t=t.split(sd).join("{said}");for(const v of videos){if(v.url)t=t.split(v.url).join("{vidlink}");if(v.about&&v.about.length>8)t=t.split(v.about).join("{vidabout}");}return t;}
+function toTemplate(text,l){let t=String(text);const n=fname(l);if(n)t=t.replace(new RegExp("\\b"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","g"),"{name}");const k=String(tpls.bookingLink||LINK_DEFAULT).trim();if(k)t=t.split(k).join("{link}");for(const q of Object.keys(PTH_RX)){const w=quoteOf(l,q);if(w)t=t.split(w).join("{"+q+"}").split(w.replace("“",'"').replace("”",'"')).join("{"+q+"}");}const p=String(l.problem||"").trim();if(p.length>3)t=t.split(p).join("{topic}");const sd=saidOf(l);if(sd)t=t.split(sd).join("{said}");for(const v of videos){if(v.url)t=t.split(v.url).join("{vidlink}");if(v.about&&v.about.length>8)t=t.split(v.about).join("{vidabout}");}return t;}
 function words(x){return new Set(String(x).toLowerCase().replace(/\{[a-z]+\}/g," ").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(w=>w.length>2));}
 function similar(a,b){const A=words(a),B=words(b);if(!A.size||!B.size)return A.size===B.size?1:0;let n=0;A.forEach(w=>{if(B.has(w))n++;});return n/Math.max(A.size,B.size);}
 
@@ -305,9 +313,21 @@ function warmUpNext(l){const a=l.asked||[],p=pathAsked(l);if(!p.now&&!p.goal)ret
 function pathAsked(l){const k=l.asked||[],o=pathAskedText(l),n=l.pth||{},a={help:o.help||k.includes("help"),tried:o.tried||k.includes("tried"),goal:o.goal||k.includes("goal")||k.includes("w_goal"),now:o.now||k.includes("now")||k.includes("w_now")};for(const x in a)if(n[x]!=null)a[x]=!!n[x];return a;}
 // The warm path as a checklist on the card (16 Dec). The four questions tick when sent, a tap on a tick overrules (l.pth); pitch and link only tick from what was sent.
 const PTH=[["help","Looking for help?"],["tried","Tried anything?"],["goal","What instead?"],["now","Where now?"],["pitch","Pitch the call"],["link","They said yes: link"]];
+// Their own words next to each step: his fix (l.said) first, then the sentence the AI on his Mac picked from their replies, then what they answered right after that question.
+const PTH_RX={help:/looking to get (some )?help|just here for the content|szukasz pomocy/i,tried:/tried (anything|something)|próbowałeś/i,goal:/look like instead|what would that look like|jak chciałbyś/i,now:/where are (u|you) at|gdzie jesteś/i};
+function pathSaid(l){const g=l.log||[],after={},add=(k,w)=>{const t=bodyOf(w).trim();if(k&&!after[k]&&t&&!/^\W*\(?(liked|voice note)/i.test(t))after[k]=t;};let cur=null;const p=pitchedIdx(l);
+  g.forEach((e,i)=>{const w=W(e);if(isSend(w)){cur=/calendly\.com/i.test(w)?"link":p>=0&&i>=p?"pitch":e.step&&PTH_RX[e.step]?e.step:Object.keys(PTH_RX).find(k=>PTH_RX[k].test(w))||null;}else if(isRep(w))add(cur,w);});
+  if(p>=0&&!after.pitch){const x=g.slice(p+1).find(e=>isRep(W(e)));if(x&&!linkSent(l))add("pitch",W(x));}
+  return Object.assign(after,(aiRead(l)||{}).said||{},Object.fromEntries(Object.entries(l.said||{}).filter(([,v])=>v!=null)));}
 function pathDone(l){return Object.assign(pathAsked(l),{pitch:pitchedIdx(l)>=0,link:linkSent(l)});}
 function pathAskedText(l){const s=(l.log||[]).filter(e=>isSend(W(e))||/^context me:/.test(W(e))).map(W).join("\n");return{help:/looking to get (some )?help|just here for the content|szukasz pomocy/i.test(s),tried:/tried (anything|something)|próbowałeś/i.test(s),goal:/look like instead|what would that look like|jak chciałbyś/i.test(s),now:/where are (u|you) at|gdzie jesteś/i.test(s)};}
-function freeState(l){let cur="",st="none";for(const e of (l.log||[])){const w=W(e);if(isSend(w)){if(/double tap|dwa razy/i.test(w)){cur=/video|filmik/i.test(w)?"video":"sheet";st="offered";}else if(cur&&/check in in a few days|odezwę się za parę dni/i.test(w))st="sent";}else if(isRep(w)&&st==="offered")st=/^(no|nah|nope|nie)\b/i.test(bodyOf(w))?"declined":"wants";}return{cur,st};}
+// The free sheet or video: offered → they want it → sent (the PDF itself, or "here it is") → asked how it went. at = when it was handed over.
+const GAVE=/check in in a few days|odezwę się za parę dni|\.pdf\b/i,HERE=/\bhere (it is|u are|u go|you are|you go)\b|proszę, (oto|tutaj)/i,ASKED=/\b(pdf|sheet|video|arkusz|filmik)\w*\b|what (do|did) (u|you) think|(ur|your) (thoughts|feedback)|how (did|do) (u|you) get on|how useful/i;
+function freeState(l){let cur="",st="none",at=0;for(const e of (l.log||[])){const w=W(e),t=e.t||0;if(isSend(w)){
+      if(/^deliver_/.test(e.step||"")||GAVE.test(w)||(HERE.test(w)&&["offered","wants"].includes(st))){if(!cur||/\.pdf\b/i.test(w))cur=/\.pdf\b/i.test(w)?"sheet":/video|filmik/i.test(w)?"video":"sheet";st="sent";at=t;}
+      else if(/double tap|dwa razy/i.test(w)){cur=/video|filmik/i.test(w)?"video":"sheet";st="offered";}
+      else if(st==="sent"&&t-at>3*H&&ASKED.test(w))st="asked";}
+    else if(isRep(w)&&st==="offered")st=/^(no|nah|nope|nie)\b/i.test(bodyOf(w))?"declined":"wants";}return{cur,st,at};}
 const YES=/\b(yes|yeah|yep|yup|sure|ok(ay)?|sounds good|let'?s do it|down|i'?m in|definitely|absolutely|why not|tak|jasne|pewnie|chętnie|dawaj)\b/i,NO=/\b(no|nah|nope|not really|not now|not interested|no thanks|i'?m good|maybe later|nie)\b/i,CONTENT=/\b(just (here )?for (the )?content|just (the|ur|your) content|(just )?(following|follow|here) (u |you )?(just |only )?for (the |ur |your )?content|only (for )?(the )?content|just (looking|watching|browsing)|just content|for the content|tylko (dla|treści))\b/i,HELP=/\b(help|yes|yeah|definitely|i do|i am|i'?d like|would like|struggle|tak|pomoc)\b/i;
 function guessCat(l){const r=lastReplies(l,3).join(" \n ");if(!r)return "answered";const mine=lastMine(l);
   if(pitchedIdx(l)>=0&&!linkSent(l)){if(YES.test(r)&&!NO.test(r.replace(/\bno (problem|worries|stress)\b/ig,"")))return "yes";if(NO.test(r))return "no";if(/\?/.test(r))return "question";return "question";}
@@ -373,7 +393,7 @@ function nextStep(l){
   if(pitchedIdx(l)>=0){const k=ghostK(l);if(!k)return null;return k<=2&&!linkSent(l)?"ghost"+k+"n":"ghost"+k;}
   if(freeState(l).st==="sent"&&!everRepliedSince(l))return "checkin_free";
   return ladderStep(l,everReplied(l)?"tq":"nr",n);}
-function everRepliedSince(l){const g=l.log||[];let lastSend=-1;g.forEach((e,i)=>{if(isSend(W(e))&&/check in in a few days|odezwę się/i.test(W(e)))lastSend=i;});return g.slice(lastSend+1).some(e=>isRep(W(e)));}
+function everRepliedSince(l){const at=freeState(l).at;return(l.log||[]).some(e=>(e.t||0)>at&&isRep(W(e))&&!/^\W*\(?(liked|voice note)/i.test(bodyOf(W(e))));}
 function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map(W);let q=-1;w.forEach((x,i)=>{if(isRep(x))q=i;});let base=p;if(q>p){base=-1;for(let i=q+1;i<w.length;i++)if(isSend(w[i])){base=i;break;}if(base<0)return 0;}let k=0;for(let i=base+1;i<w.length;i++)if(isSend(w[i]))k++;return Math.min(k+1,4);}
 
 // ===== Lists =====
@@ -395,13 +415,13 @@ async function save(l,patch,msg,canUndo){if(!db||!writable){toast("Can't save ri
   try{await db.collection("leads").doc(l.id).update(patch);if(msg)toast(msg,canUndo?async()=>{try{await restoreLead(l.id,before);delete ui.before[l.id];toast("Undone");}catch(e){toast("Couldn't undo");}}:null);return true;}
   catch(e){toast("Didn't save: "+(e&&e.message||"try again"));return false;}}
 const logged=(l,...entries)=>(l.log||[]).concat(entries.map(what=>(typeof what==="string"?{t:Date.now(),what}:what)));
-async function bumpLine(id,patch){const v=lines.find(x=>x.id===id);if(!v||!db)return;try{await db.collection("lines").doc(id).update(patch(v));}catch(_){}}
-async function addLine(step,lang,text,src){const id=step+"_"+lang+"_u"+Date.now().toString(36);const doc={step,lang,text,src,sent:0,replied:0,booked:0,retired:false,at:Date.now()};try{await db.collection("lines").doc(id).set(doc);lines.push(Object.assign({id},doc));}catch(_){return null;}
+async function bumpLine(id,patch){const v=lines.find(x=>x.id===id);if(!v||!db)return;const x=patch(v);try{await db.collection("lines").doc(id).update(x);const up=v.parent&&lines.find(y=>y.id===v.parent);if(up&&["sent","replied","booked"].some(k=>k in x))await db.collection("lines").doc(up.id).update(patch(up));}catch(_){}}
+async function addLine(step,lang,text,src,parent){const id=step+"_"+lang+"_u"+Date.now().toString(36);const doc={step,lang,text,src,sent:0,replied:0,booked:0,retired:false,at:Date.now()};if(parent)doc.parent=parent;try{await db.collection("lines").doc(id).set(doc);if(!lines.some(x=>x.id===id))lines.push(Object.assign({id},doc));}catch(_){return null;}
   // Keep each step lean: past 10 live versions, the weakest one with enough sends retires.
-  const live=lines.filter(v=>v.step===step&&v.lang===lang&&!v.retired&&!v.locked);if(live.length>10){const old=live.filter(v=>(v.sent||0)>=8).sort((a,b)=>rateOf(a)-rateOf(b))[0];if(old)bumpLine(old.id,()=>({retired:true,retiredWhy:"weakest of 10+"}));}
+  const live=lines.filter(v=>v.step===step&&v.lang===lang&&!v.retired&&!v.locked&&!v.parent);if(live.length>10){const old=live.filter(v=>(v.sent||0)>=8).sort((a,b)=>rateOf(a)-rateOf(b))[0];if(old)bumpLine(old.id,()=>({retired:true,retiredWhy:"weakest of 10+"}));}
   return id;}
 // Retire versions that lose clearly: 15+ sends and under half the best one's reply rate (best needs 10+ sends). Runs on load, no tokens.
-function autoRetire(){const groups={};for(const v of lines){if(v.retired||v.locked)continue;(groups[v.step+"|"+v.lang]=groups[v.step+"|"+v.lang]||[]).push(v);}
+function autoRetire(){const groups={};for(const v of lines){if(v.retired||v.locked||v.parent)continue;(groups[v.step+"|"+v.lang]=groups[v.step+"|"+v.lang]||[]).push(v);}
   for(const k in groups){const g=groups[k];if(g.length<2)continue;const best=g.filter(v=>(v.sent||0)>=10).sort((a,b)=>rateOf(b)-rateOf(a))[0];if(!best)continue;
     for(const v of g)if(v!==best&&(v.sent||0)>=15&&rateOf(v)<rateOf(best)/2&&g.filter(x=>!x.retired).length>1){v.retired=true;bumpLine(v.id,()=>({retired:true,retiredWhy:"lost to a better version"}));}}}
 
@@ -426,7 +446,7 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
   else if(step==="lean_content"){p.status="parked";p.stage="closed";p.nextDueAt=null;extra.push({t:now+1,what:"leaned back: just here for the content"});recyc();}
   else if(step==="recycle"){const k=(l.recycled||0)+1;if(!recyc(k)){p.status="parked";p.stage="closed";p.nextDueAt=null;p.recycled=k;extra.push({t:now+1,what:"parked: 3 monthly messages, no answer"});}}
   else if(step==="lean_no"){p.status="parked";p.stage="declined";p.nextDueAt=null;extra.push({t:now+1,what:"call declined"});}
-  else if(/^deliver_/.test(step)||step==="busy"){p.fu=0;p.nextDueAt=snap(winAt(now,3,0));}
+  else if(/^deliver_/.test(step)||step==="busy"){p.fu=0;p.nextDueAt=step==="busy"?snap(winAt(now,3,0)):dueAfter(now,1);}
   else if(live||unsent){p.fu=0;p.nextDueAt=live?nextTouch(l,now):dueAfter(now,1);if(unsent&&l.status==="todo")p.status="waiting";}
   else{p.fu=n;if(n>=4){p.status="parked";p.nextDueAt=null;extra.push({t:now+1,what:"parked: 4 follow-ups, no answer"});recyc();}else p.nextDueAt=dueAfter(now,n+1);}
   if(["pitch","w_pitch"].includes(step)&&l.stage!=="booked")p.stage="pitched";else if(p.stage!=="later"&&!["booked","pitched","later"].includes(l.stage)&&everReplied(l)&&["tried","goal","now","help","w_keep","w_now","w_goal","w_gap"].includes(step))p.stage=/^help$|^w_/.test(step)?"qualify":"pain";
@@ -436,13 +456,16 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
   if(!custom&&!MANUAL.has(step)&&STEP_INFO[step]){const tpl=toTemplate(text,l),lang=isPl(l)||isPlText(text)?"pl":"en";
     if(!v||(!v.locked&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:await addLine(step,lang,tpl,"you");}}
   if(used){bumpLine(used,x=>({sent:(x.sent||0)+1}));p.lastVar=used;p.varHist=(l.varHist||[]).concat([used]).slice(-20);p.credited=false;}
-  p.log=logged(l,{t:now,what},...extra);
+  p.log=logged(l,Object.assign({t:now,what},PTH_RX[step]||/^deliver_/.test(step)?{step}:{}),...extra);
   if(live)aiScore(l);
-  ui.draft[l.id]=null;const go=nextUp(l);
+  ui.draft[l.id]=null;const go=nextUp(l);workDone(l);
   if(await save(l,p,p.status==="parked"?"Sent and closed.":"Sent. Next: "+fmtWhen(p.nextDueAt),true))go();}
 // After Sent / Log it: bring up whoever needs him next (or the same person, if it's still their turn). Not while searching.
+// The person he's working on (16 Dec): the first tap in their card pins it on top and empties the search; sending, parking, later or booked puts it back.
+function clearQ(){ui.qAuto=false;if(ui.q||$("q").value){ui.q="";$("q").value="";}}
+function workDone(l){if(ui.work===l.id)ui.work=null;clearQ();}
 function nextUp(l){const ids=[...document.querySelectorAll("#lists [data-id]")].map(c=>c.dataset.id),after=ids.slice(ids.indexOf(l.id)+1);
-  return()=>{if(ui.q||ui.sel)return;setTimeout(()=>{const todo=id=>{const x=leads.find(y=>y.id===id);return x&&["live","due"].includes(bucket(x));};const id=todo(l.id)?l.id:after.find(todo)||ids.find(todo);const c=id&&document.querySelector('#lists [data-id="'+CSS.escape(id)+'"]');if(!c)return;
+  return()=>{if(ui.q||ui.sel)return;setTimeout(()=>{const todo=id=>{const x=leads.find(y=>y.id===id);return x&&["live","due"].includes(bucket(x));};const id=todo(l.id)?l.id:after.find(todo)||ids.find(todo)||[...document.querySelectorAll("#lists [data-id]")].map(c=>c.dataset.id).find(todo);const c=id&&document.querySelector('#lists [data-id="'+CSS.escape(id)+'"]');if(!c)return;
     const t=c.getBoundingClientRect().top;if(t>=0&&t<innerHeight*.25)return;c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});},80);};}
 // One touch a day until the call. Calls from 16:00 are mostly the Americas: 9:00 here is night there, so 12:30.
 function bookedDue(l,now){const c=l.callAt;if(!c)return null;const d=nurDone(l),late=new Date(c).getHours()>=16,at=t=>new Date(t).setHours(late?12:9,late?30:0,0,0);
@@ -460,16 +483,16 @@ async function actReply(l,msgs,via){msgs=msgs.filter(m=>m.text.trim());if(!msgs.
   if(lastThem){p.lastReplyAt=now;p.recycled=null;if(!l.credited&&l.lastVar){bumpLine(l.lastVar,x=>({replied:(x.replied||0)+1}));p.credited=true;}}
   if(lastIsMe){p.status="waiting";p.fu=0;p.lastSentAt=now;p.lastSentText=msgs[msgs.length-1].text.trim();const x=Object.assign({},l,p);p.nextDueAt=l.stage==="booked"?bookedDue(x,now):nextTouch(x,now);}
   else{p.status="your_move";p.cat=null;p.nextDueAt=now;if(["opener"].includes(l.stage||"opener")||!l.stage)p.stage="rapport";if(l.stage==="later")p.stage="rapport";}
-  ui.panel[l.id]=null;ui.shots[l.id]=null;const go=nextUp(l);if(await save(l,p,lastIsMe?"Logged. Next: "+fmtWhen(p.nextDueAt):"Logged. Your move.",true))go();if(!lastIsMe&&via!=="like")aiWait(l.id,now);}
+  ui.panel[l.id]=null;ui.shots[l.id]=null;const go=nextUp(l);if(lastIsMe)workDone(l);else if(via!=="manager"){ui.work=l.id;clearQ();}if(await save(l,p,lastIsMe?"Logged. Next: "+fmtWhen(p.nextDueAt):"Logged. Your move.",true))go();if(!lastIsMe&&via!=="like")aiWait(l.id,now);}
 // Keeps score: how often Oskar agreed with the AI's pick (and the misses, to improve it later).
 function aiScore(l){const d=aiRead(l);if(!d||d.at!==l.lastReplyAt||!d.kind||d.p<SURE||!db)return;const o=Object.assign({n:0,fixed:0,miss:[]},(S.c.mgr||{}).aiScore||{});delete o._u;delete o._r;const you=l.cat&&l.catAt===l.lastReplyAt?l.cat:d.kind;o.n++;if(you!==d.kind){o.fixed++;o.miss=o.miss.concat([{them:lastReplies(l,3).join(" / ").slice(0,300),ai:d.kind,p:d.p,you}]).slice(-40);}db.collection("mgr").doc("aiScore").set(o);}
 // After a logged reply: send it up now, then look a few times for the AI's decision.
 function aiWait(id,at){if(!cfg)return;sync();for(const s of [10,17,26,40,70])setTimeout(()=>{const d=(S.c.aiRead||{})[id];if(!(d&&d.at===at))sync();},s*1000);setTimeout(()=>render(),92e3);}
 async function actLiked(l){await actReply(l,[{who:"them",text:"(liked the message)"}],"like");}
-async function actBooked(l,when,says){const now=Date.now(),c=when?new Date(when).getTime():null;const hist=[...new Set(l.varHist||[])];hist.forEach(id=>bumpLine(id,x=>({booked:(x.booked||0)+1})));
+async function actBooked(l,when,says){workDone(l);const now=Date.now(),c=when?new Date(when).getTime():null;const hist=[...new Set(l.varHist||[])];hist.forEach(id=>bumpLine(id,x=>({booked:(x.booked||0)+1})));
   await save(l,{stage:"booked",status:"waiting",callAt:c||null,callSays:says||"",nextDueAt:now,cat:null,...(l.nur?{nur:Object.fromEntries(Object.entries(l.nur).filter(([k])=>c===l.callAt||!["check","morning","link"].includes(k)))}:{}),log:logged(l,"call booked"+(c?": "+new Date(c).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""))},"Booked. Pre-call messages are lined up.",true);ui.panel[l.id]=null;}
-async function actLater(l,date){const d=new Date(date+"T09:00");if(isNaN(d))return toast("Pick a date");const due=snap(d.getTime());await save(l,{stage:"later",status:"waiting",recycled:null,nextDueAt:due,log:logged(l,"later: back on "+date)},"Back on "+fmtWhen(due),true);ui.panel[l.id]=null;}
-async function actPark(l,why){await save(l,{status:"parked",nextDueAt:null,log:logged(l,"parked"+(why?": "+why:""))},"Parked",true);}
+async function actLater(l,date){const d=new Date(date+"T09:00");if(isNaN(d))return toast("Pick a date");workDone(l);const due=snap(d.getTime());await save(l,{stage:"later",status:"waiting",recycled:null,nextDueAt:due,log:logged(l,"later: back on "+date)},"Back on "+fmtWhen(due),true);ui.panel[l.id]=null;}
+async function actPark(l,why){workDone(l);await save(l,{status:"parked",nextDueAt:null,log:logged(l,"parked"+(why?": "+why:""))},"Parked",true);}
 async function actRevive(l){await save(l,{status:everReplied(l)?"your_move":"waiting",stage:l.stage==="closed"||l.stage==="declined"?(everReplied(l)?"rapport":"opener"):l.stage,nextDueAt:Date.now(),log:logged(l,"revived")},"Back on the Desk",true);}
 
 // ===== Screenshot reading, on this device (tesseract, bundled with the page). =====
@@ -637,11 +660,11 @@ async function takeShots(files,lead){const imgs=[...files].filter(isImg);if(!img
   catch(e){say("Couldn't read it ("+(e&&e.message||e)+").",false);bad=-1;}
   takeShots.busy=false;addSt.busy=false;if(bad>=0)addSt.status=addSt.rows.length?"Check the names, then Save.":addSt.chat?"":bad&&!opened.length?"Found no messages or people in that screenshot.":"";shotBar(null);
   if(bad>0&&!addSt.rows.length&&!addSt.chat)toast(opened.length?bad+" screenshot"+(bad>1?"s":"")+" had no messages":"Found no messages or people in that screenshot");
-  renderAdd();render();if(opened.length){ui.shotQ=opened.slice(1);jumpTo(leads.find(l=>l.id===opened[0]));}else if(addSt.rows.length||addSt.chat)$("drop").scrollIntoView({block:"start",behavior:"smooth"});}
+  renderAdd();render();if(opened.length){ui.shotQ=opened.slice(1);ui.work=opened[0];clearQ();render();jumpTo(leads.find(l=>l.id===opened[0]));}else if(addSt.rows.length||addSt.chat)$("drop").scrollIntoView({block:"start",behavior:"smooth"});}
 const addFromFiles=f=>takeShots(f),shotsInto=(l,f)=>takeShots(f,l);
 function shotBar(t){let b=$("shotBar");if(!t){if(b)b.remove();return;}if(!b){b=el("div",{id:"shotBar",class:"toast",role:"status"});document.body.append(b);}b.replaceChildren(el("span",{class:"spin"}),el("span",{},t));}
 // After picking: close, clear the search the jump set, go to the next person if several chats were dropped.
-function shotDone(l){ui.panel[l.id]=null;ui.shots[l.id]=null;if(ui.qAuto){ui.qAuto=false;ui.q="";$("q").value="";}const nx=(ui.shotQ||[]).shift(),n=nx&&leads.find(x=>x.id===nx);render();if(n&&ui.shots[n.id])jumpTo(n);}
+function shotDone(l){ui.panel[l.id]=null;ui.shots[l.id]=null;if(ui.qAuto){ui.qAuto=false;ui.q="";$("q").value="";}const nx=(ui.shotQ||[]).shift(),n=nx&&leads.find(x=>x.id===nx);if(n&&ui.shots[n.id])ui.work=n.id;render();if(n&&ui.shots[n.id])jumpTo(n);}
 // "Which messages should I add?"
 function pickPanel(l,ctx){const st=ui.shots[l.id],M=st.msgs,p=el("div",{class:"panel pick"}),nw=M.filter(m=>!m.dup),on=M.filter(m=>m.on);
   p.append(el("div",{class:"row",style:"justify-content:space-between"},el("b",{style:"font-size:18px"},"Which messages should I add?"),nw.length?el("button",{class:"sm",onclick:()=>{const all=nw.every(m=>m.on);nw.forEach(m=>{m.on=!all;});render();}},nw.every(m=>m.on)?"Untick all":"Tick all new ("+nw.length+")"):null),
@@ -695,9 +718,10 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     else c.append(el("div",{class:"chips"},CATS.map(([k,t])=>el("button",{class:cur===k?"on":"",onclick:()=>{ui.draft[l.id]=null;ui.sort=null;save(l,{cat:k,catAt:l.lastReplyAt||0});}},t))));}
   if(everReplied(l)&&!["booked"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:4px 0"},el("input",{value:l.problem||"",placeholder:"Their problem, in their words (fills Shaun's lines)",style:"flex:1",onchange:e=>save(l,{problem:e.target.value.trim()},"Saved")})));
   if(everReplied(l)&&pitchedIdx(l)<0&&l.stage!=="booked"&&!isCheckin(l)){const w=isWarm(l);c.append(el("div",{class:"chips"},[["warm","🔥 Warm: Shaun's path"],["luke","🌤 Lukewarm: warm-up"]].map(([k,t])=>el("button",{class:(k==="warm")===w?"on":"",title:k==="warm"?"They named a problem or want help: direct questions, then pitch":"They replied but named no problem: short warm-up first",onclick:()=>{ui.draft[l.id]=null;save(l,{temp:k});}},t))));}
-  if(step&&everReplied(l)&&isWarm(l)&&!["booked","declined","client","closed","later"].includes(l.stage)&&!isCheckin(l)){const d=pathDone(l);c.append(el("div",{class:"nur"},el("b",{},"Path to the call · "+PTH.filter(x=>d[x[0]]).length+" of "+PTH.length),...PTH.map(([k,t],i)=>{const st=k==="pitch"?pitchStep(l):k;return el("div",{class:(d[k]?"ok":"")+(st===step||(k==="pitch"&&/^(w_)?pitch$/.test(step))?" now":"")},
+  if(step&&everReplied(l)&&isWarm(l)&&!["booked","declined","client","closed","later"].includes(l.stage)&&!isCheckin(l)){const d=pathDone(l),said=pathSaid(l),fixSaid=(l,k,t,v)=>{const x=prompt(t+" Their words:",v);if(x!=null)save(l,{said:Object.assign({},l.said,{[k]:x.trim()})},"Saved");};c.append(el("div",{class:"nur pth"},el("b",{},"Path to the call · "+PTH.filter(x=>d[x[0]]).length+" of "+PTH.length),...PTH.map(([k,t],i)=>{const st=k==="pitch"?pitchStep(l):k;return el("div",{class:(d[k]?"ok":"")+(st===step||(k==="pitch"&&/^(w_)?pitch$/.test(step))?" now":"")},
     el("input",{type:"checkbox",checked:d[k],disabled:i>3,title:i>3?"Ticks itself once you send it":"","aria-label":t+" done",onchange:e=>{ui.draft[l.id]=null;save(l,{temp:"warm",pth:Object.assign({},l.pth,{[k]:e.target.checked?Date.now():0})});}}),
-    el("button",{title:"Put this message in the box",onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=st;render();}},(i+1)+". "+t));}),
+    el("button",{title:"Put this message in the box",onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=st;render();}},el("span",{},(i+1)+". "+t)),
+    said[k]?el("button",{class:"q",title:"Their words. Tap to change",onclick:()=>fixSaid(l,k,t,said[k])},"“"+(said[k].length>170?said[k].slice(0,170)+"…":said[k])+"”"):d[k]?el("button",{class:"q add",onclick:()=>fixSaid(l,k,t,"")},"+ their words"):null);}),
     d.pitch?null:el("div",{class:"note",style:"grid-column:1/-1;margin:4px 0 0"},"They named a problem you can solve? Skip ahead and pitch.")));}
   if(l.stage==="booked"&&l.callAt&&l.callAt>Date.now()-2*H){const d=nurDone(l);c.append(el("div",{class:"nur"},el("b",{},"Before the call · "+NUR.filter(x=>d[x[0]]).length+" of "+NUR.length),...NUR.map(([k,t,st])=>el("div",{class:(d[k]?"ok":"")+(st===step?" now":"")},
     el("input",{type:"checkbox",checked:d[k],"aria-label":t+" done",onchange:e=>{ui.draft[l.id]=null;save(l,{nur:Object.assign({},l.nur,{[k]:e.target.checked?Date.now():0})});}}),
@@ -717,27 +741,32 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     if(live&&/^(help|tried|goal|now|w_)/.test(step))c.append(el("div",{class:"note row",style:"gap:8px"},el("span",{style:"flex:1"},"First react to what they said in one line (hear them, relate), then this question."),el("button",{class:"sm",onclick:()=>{openAI();aiAsk("Write a reply for @"+(l.handle||l.id)+". First one short line that reacts to what they just said, then end with this question: "+ta0());}},"✨ Draft it")));
     if(/^ghost[234]/.test(step))c.append(el("div",{class:"note"},"Text not landing? Try a voice note under 60 seconds: use their name, say what they told you, ask one question."));
     if(step==="needtime")c.append(bookPanel(l));
-    else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;d.vid=v.id;d.custom=false;d.text=fill(v.text,l);d.touched=false;render();}},String.fromCharCode(65+i)+" · "+pct(v))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{d.custom=true;d.touched=true;d.text="";render();}},"Custom (only them)"),el("button",{style:"margin-left:auto;border-color:transparent;color:var(--mut)","aria-expanded":ui.tools===l.id?"true":"false",onclick:()=>{ui.tools=ui.tools===l.id?null:l.id;render();}},ui.tools===l.id?"Hide line tools":"Line tools")])));
-      const ta=el("textarea",{value:d.text,placeholder:MANUAL.has(step)?"Write it here, then Sent.":"",oninput:e=>{d.text=e.target.value;d.touched=true;showEd();}});c.append(ta);
+    else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;d.vid=v.id;d.custom=false;d.text=fill(v.text,l);d.touched=false;render();}},verLabels(vs)[i]+" · "+pct(v))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{d.custom=true;d.touched=true;d.text="";render();setTimeout(()=>{const t=document.querySelector('#lists [data-id="'+CSS.escape(l.id)+'"] textarea.msgbox');if(t)t.focus({preventScroll:true});},60);}},"✎ Write my own"),el("button",{style:"margin-left:auto;border-color:transparent;color:var(--mut)","aria-expanded":ui.tools===l.id?"true":"false",onclick:()=>{ui.tools=ui.tools===l.id?null:l.id;render();}},ui.tools===l.id?"Hide line tools":"Line tools")])));
+      const ta=el("textarea",{class:"msgbox",value:d.text,placeholder:d.custom||MANUAL.has(step)?"Write your own message here, then Sent.":"",oninput:e=>{d.text=e.target.value;d.touched=true;showEd();}});c.append(ta);
       const cv=!d.custom&&lines.find(x=>x.id===d.vid);
       const edRow=cv&&!MANUAL.has(step)?el("div",{class:"chips edrow"},el("span",{class:"note",style:"margin:0"},"You changed this line:"),
         el("button",{title:"Replace this version's text with what's in the box, for everyone from now on",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;await db.collection("lines").doc(cv.id).update({text:t,editedAt:Date.now()});d.touched=false;toast("Remembered: future leads get this version");render();}},"Remember for everyone"),
-        el("button",{title:"Keep the old one and add the box's text as a new version to test",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;const id=await addLine(step,lang,t,"you");if(id){d.vid=id;ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=id;}toast("Added as a new version");render();}},"Keep both")):null;
+        el("button",{title:"Keep the old one and add the box's text as a new version to test",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;const id=await addLine(step,lang,t,"you");if(id){d.vid=id;ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=id;}toast("Added as a new version");render();}},"Keep both"),
+        el("button",{title:"A second wording of the same line: their scores count together",onclick:()=>saveAlt(cv)},"Save as an alternative")):null;
+      async function saveAlt(v){const t=toTemplate(ta.value,l);if(!t.trim())return toast("The box is empty");const up=v.parent||v.id,id=await addLine(step,v.lang,t,"you",up);if(!id)return toast("Couldn't save it");d.vid=id;d.custom=false;d.touched=false;ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=id;const ls=versionsFor(l,step,lang),i=ls.findIndex(x=>x.id===id);toast("Saved as alternative "+(i<0?"":verLabels(ls)[i]));render();}
       function showEd(){if(edRow)edRow.style.display=ta.value.trim()&&ta.value.trim()!==fill(cv.text,l).trim()?"":"none";}if(edRow){c.append(edRow);showEd();}
+      if(d.custom&&vs.length)c.append(el("div",{class:"chips edrow"},el("span",{class:"note",style:"margin:0"},"Use it again? Save as an alternative of:"),vs.map((v,i)=>v.parent?null:el("button",{class:"sm",title:v.text,onclick:()=>saveAlt(v)},verLabels(vs)[i])),el("span",{class:"note",style:"margin:0;flex-basis:100%"},"{help} {tried} {goal} {now} fill in their own words from the path.")));
       if(ui.tools===l.id&&!MANUAL.has(step))c.append(el("div",{class:"chips ltools"},el("button",{class:"sm",title:"Sync and re-pick the suggestion",onclick:async()=>{ui.draft[l.id]=null;if(ui.alt)delete ui.alt[altKey];for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];await sync(true);render();}},"↻ Refresh"),...(!cv?[]:[
         el("button",{title:"Always use this version for this step",onclick:async()=>{for(const v of vs)if(v.pinned&&v.id!==cv.id)await db.collection("lines").doc(v.id).update({pinned:false});await db.collection("lines").doc(cv.id).update({pinned:!cv.pinned});toast(cv.pinned?"Unpinned: the app picks again":"Pinned: always this one");}},cv.pinned?"📌 Unpin":"📌 Pin"),
         el("button",{class:"danger",title:"Stop using this version (restore it under What's working)",onclick:async()=>{if(!confirm("Delete this version for future leads? You can restore it under What's working."))return;await db.collection("lines").doc(cv.id).update({retired:true,retiredWhy:"deleted by you",pinned:false});ui.draft[l.id]=null;toast("Version deleted");}},"🗑 Delete version")])));
       if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
-      c.append(el("div",{class:"acts"},el("button",{class:"ink grow",disabled:!n&&!MANUAL.has(step)&&!/^ghost|booked_proof|lean_no|link|deliver/.test(step),onclick:async e=>{try{await navigator.clipboard.writeText(ta.value);e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy";},1500);}catch(_){ta.select();toast("Select and copy by hand");}}},"Copy"),
-        l.handle?el("button",{class:"grow",title:"Copies the message and opens your Instagram chat with them",disabled:!n&&!MANUAL.has(step)&&!/^ghost|booked_proof|lean_no|link|deliver/.test(step),onclick:async e=>{try{await navigator.clipboard.writeText(ta.value);}catch(_){}window.open("https://ig.me/m/"+encodeURIComponent(l.handle),"_blank","noopener");e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy → DM";},2500);}},"Copy → DM"):null,
-        el("button",{class:"pri grow",onclick:()=>actSent(l,step,ta.value,d.custom?"__custom":d.vid)},"Sent ✓")));}}
-  else if(l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
+      c.append(el("div",{class:"acts"},el("button",{class:"ink grow",disabled:!n&&!MANUAL.has(step)&&!/^ghost|booked_proof|lean_no|link|deliver/.test(step),onclick:async e=>{try{await navigator.clipboard.writeText(fillSaid(ta.value,l));e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy";},1500);}catch(_){ta.select();toast("Select and copy by hand");}}},"Copy"),
+        l.handle?el("button",{class:"grow",title:"Copies the message and opens your Instagram chat with them",disabled:!n&&!MANUAL.has(step)&&!/^ghost|booked_proof|lean_no|link|deliver/.test(step),onclick:async e=>{try{await navigator.clipboard.writeText(fillSaid(ta.value,l));}catch(_){}window.open("https://ig.me/m/"+encodeURIComponent(l.handle),"_blank","noopener");e.target.textContent="Copied ✓";setTimeout(()=>{e.target.textContent="Copy → DM";},2500);}},"Copy → DM"):null,
+        el("button",{class:"pri grow",onclick:()=>actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid)},"Sent ✓")));}}
+  else if(!["parked"].includes(l.status)&&!["closed","client","declined"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Nothing planned right now."),el("button",{onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=l.stage==="booked"?"booked_chat":"question";render();}},"✎ Write a message")));
+  if(!step&&l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
   const more=el("div",{class:"more"},
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
     el("button",{onclick:()=>actLiked(l)},"❤️ Liked it"),
     l.stage!=="booked"?el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Booked"):el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Call time"),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="later"?null:"later";render();}},"Later…"),
     el("button",{onclick:()=>openAI("About @"+(l.handle||l.id)+": ")},"💬 Ask manager"),
+    everReplied(l)?el("button",{title:"They said what they'd like to see more of",onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="want"?null:"want";render();}},"💡 Content request"):null,
     ui.before&&ui.before[l.id]?el("button",{title:"Undo your last change to this card",onclick:async()=>{const b=ui.before[l.id];delete ui.before[l.id];await restoreLead(l.id,b);toast("Undone");}},"↶ Undo"):null,
     l.status==="parked"||["closed","declined"].includes(l.stage)?el("button",{onclick:()=>actRevive(l)},"Bring back"):el("button",{onclick:()=>actPark(l,"")},"Park"),
     el("button",{"aria-expanded":ui.more===l.id?"true":"false",onclick:()=>{ui.more=ui.more===l.id?null:l.id;render();}},ui.more===l.id?"Less":"More"+((l.myNotes||[]).length?" · "+l.myNotes.length+" note"+(l.myNotes.length>1?"s":""):"")),
@@ -747,7 +776,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="ctx"?null:"ctx";ui.shots[l.id]=null;render();}},"Add context"),
     !["pitched","booked"].includes(l.stage)&&everReplied(l)?el("button",{onclick:()=>save(l,{cat:"pitch",catAt:l.lastReplyAt||0,status:"your_move"})},"Pitch now"):null]));
   c.append(more);
-  const pn=ui.panel[l.id];if(pn==="reply"||pn==="ctx"){const rp=replyPanel(l,pn==="ctx");if(rp.classList.contains("pick"))c.querySelector(".top").after(rp);else c.append(rp);}if(pn==="book")c.append(bookPanel(l));if(pn==="later")c.append(laterPanel(l));if(pn==="notes")c.append(notesPanel(l));if(pn==="edit")c.append(editPanel(l));
+  const pn=ui.panel[l.id];if(pn==="reply"||pn==="ctx"){const rp=replyPanel(l,pn==="ctx");if(rp.classList.contains("pick"))c.querySelector(".top").after(rp);else c.append(rp);}if(pn==="want")c.append(wantPanel(l));if(pn==="book")c.append(bookPanel(l));if(pn==="later")c.append(laterPanel(l));if(pn==="notes")c.append(notesPanel(l));if(pn==="edit")c.append(editPanel(l));
   return c;}
 const pct=v=>(v.sent||0)?Math.round(100*rateOf(v))+"% of "+v.sent:"new";
 function rateTxt(v){return (v.sent||0)?(v.replied||0)+"/"+v.sent+" replied"+((v.booked||0)?" · "+v.booked+" booked":""):"new version, being tested";}
@@ -822,7 +851,8 @@ function renderTop(){const s=dayStats(dayKey(Date.now()));const due=leads.filter
     el("button",{class:merged?"pri sm":"sm",onclick:async()=>{await db.collection("templates").doc("mergeDay").set({text:merged?"":dayKey(Date.now())});}},merged?"Today: one window ✓":"Make today one window"),
     el("button",{class:"sm",id:"syncBtn",onclick:()=>sync(true)},"Sync"),
     el("button",{class:"sm",onclick:checkCal},"Calendly"),
-    el("button",{class:"sm",onclick:openOff},"Time off"));renderSync();
+    el("button",{class:"sm",onclick:openOff},"Time off"),
+    el("button",{class:"sm",onclick:()=>{$("wantsBox").open=true;renderWants();$("wantsBox").scrollIntoView({behavior:"smooth",block:"start"});}},"Content requests"+(wantsAll().filter(w=>w.status!=="done").length?" ("+wantsAll().filter(w=>w.status!=="done").length+")":"")));renderSync();
   $("sub").textContent=merged?"Today runs as one window: everything due by tonight is below, each person once.":"Shaun's path, on your devices. No Claude, no tokens.";}
 
 // ===== What's working =====
@@ -832,13 +862,27 @@ function renderWork(){const box=$("workIn");if(!$("work").open){box.replaceChild
   box.append(el("p",{class:"note"},"Each step shows its versions. The Desk picks the one most likely to get a reply (bookings count extra), keeps testing new ones, and retires a version after 15 sends at under half the best one's rate. When you change a line before sending, your version joins the test."));
   for(const s of steps){const vs=lines.filter(v=>v.step===s).sort((a,b)=>(a.retired-b.retired)||rateOf(b)-rateOf(a)||(b.sent||0)-(a.sent||0));
     const t=el("table",{},el("thead",{},el("tr",{},el("th",{},(STEP_INFO[s]||[s])[0]),el("th",{class:"num"},"sent"),el("th",{class:"num"},"replied"),el("th",{class:"num"},"booked"),el("th",{}))));const tb=el("tbody");
-    for(const v of vs){const r=rateOf(v);tb.append(el("tr",{style:v.retired?"opacity:.45":""},el("td",{},el("div",{style:"white-space:pre-wrap;font-size:15px"},(v.pinned?"📌 ":"")+(v.lang==="pl"?"🇵🇱 ":"")+(v.src==="you"?"✍️ ":"")+v.text.slice(0,240)+(v.retired&&v.retiredWhy?" ("+v.retiredWhy+")":"")),el("span",{class:"rate"},el("i",{style:"width:"+Math.round(r*100)+"%"}))),
+    for(const v of vs){const r=rateOf(v);tb.append(el("tr",{style:v.retired?"opacity:.45":""},el("td",{},el("div",{style:"white-space:pre-wrap;font-size:15px"},(v.pinned?"📌 ":"")+(v.lang==="pl"?"🇵🇱 ":"")+(v.src==="you"?"✍️ ":"")+(v.parent?"↳ Alternative (also counts for its line): ":"")+v.text.slice(0,240)+(v.retired&&v.retiredWhy?" ("+v.retiredWhy+")":"")),el("span",{class:"rate"},el("i",{style:"width:"+Math.round(r*100)+"%"}))),
       el("td",{class:"num"},String(v.sent||0)),el("td",{class:"num"},(v.replied||0)+((v.sent||0)?" ("+Math.round(r*100)+"%)":"")),el("td",{class:"num"},String(v.booked||0)),
       el("td",{},v.locked?el("span",{class:"chip"},"fixed"):el("button",{class:"sm",onclick:()=>bumpLine(v.id,()=>({retired:!v.retired,retiredWhy:v.retired?null:"retired by you",pinned:false}))},v.retired?"Bring back":"Retire"))));}
     t.append(tb);box.append(el("div",{class:"card"},t,el("div",{class:"row",style:"margin-top:8px"},el("input",{placeholder:"Add a version ({name} = their name)",style:"flex:1",onkeydown:e=>{if(e.key==="Enter"&&e.target.value.trim()){addLine(s,isPlText(e.target.value)?"pl":"en",e.target.value.trim(),"you");e.target.value="";}}}))));}}
 function renderDays(){const box=$("daysIn");if(!$("days").open){box.replaceChildren();return;}const t=el("table",{},el("thead",{},el("tr",{},["Day","reached","replied","rate","pitched","links","booked"].map((h,i)=>el("th",{class:i?"num":""},h)))));const tb=el("tbody");
   for(let i=0;i<7;i++){const k=dayKey(Date.now()-i*DAY),s=dayStats(k);tb.append(el("tr",{},el("td",{},new Date(k+"T12:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})),[s.reached,s.replies,s.reached?Math.round(100*s.replies/s.reached)+"%":"–",s.pitched,s.links,s.booked].map(v=>el("td",{class:"num"},String(v)))));}
   t.append(tb);box.replaceChildren(t);}
+
+// ===== Content requests (16 Dec): what leads say they'd like to see. Added by hand, from a card, or spotted by the AI on his Mac. fit = about what he helps with. =====
+function wantsAll(){return Object.entries(S.c.wants||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>(b.at||0)-(a.at||0));}
+async function addWant(text,l,src){text=String(text||"").trim();if(!text)return toast("Write what they'd like to see");const now=Date.now();await db.collection("wants").doc("w"+now.toString(36)).set({text,lead:l?l.id:"",handle:l?l.handle||"":"",at:now,fit:true,status:"open",src:src||"you"});toast("Saved under Content requests");}
+function wantPanel(l){const ta=el("textarea",{value:lastReplies(l,1)[0]||"",placeholder:"What would they like to see more of?"});return el("div",{class:"panel"},el("b",{},"Content request from "+(fname(l)||"@"+l.handle)),ta,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:async()=>{if(!ta.value.trim())return toast("Write what they'd like to see");ui.panel[l.id]=null;await addWant(ta.value,l);render();}},"Save request"),el("button",{onclick:()=>{ui.panel[l.id]=null;render();}},"Cancel")));}
+function renderWants(){const box=$("wantsIn");if(!box)return;const all=wantsAll(),open=all.filter(w=>w.status!=="done"),done=all.filter(w=>w.status==="done");$("wantsSum").textContent="Content requests"+(open.length?" ("+open.length+")":"");
+  if(!$("wantsBox").open)return void box.replaceChildren();if(box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;const up=(w,p)=>db.collection("wants").doc(w.id).update(p);
+  const inp=el("input",{placeholder:"Add one yourself",style:"flex:1","aria-label":"Content request"}),row=w=>{const l=w.lead&&leads.find(x=>x.id===w.lead);return el("div",{class:"mgr"},el("div",{style:"flex:1 1 240px;min-width:0"},el("div",{style:"white-space:pre-wrap;overflow-wrap:anywhere"},w.text),
+      el("div",{class:"note",style:"margin:2px 0 0"},[w.handle?"@"+w.handle:null,w.at?fmtWhen(w.at):null,w.src==="ai"?"spotted by the AI":null].filter(Boolean).join(" · "))),
+    el("div",{class:"chips",style:"margin:0"},l?el("button",{class:"sm",onclick:()=>jumpTo(l)},"Open card"):null,w.status!=="done"?el("button",{class:"sm",onclick:()=>up(w,{fit:w.fit===false})},w.fit===false?"It is my topic":"Not my topic"):null,
+      el("button",{class:"sm",onclick:()=>up(w,{status:w.status==="done"?"open":"done",doneAt:Date.now()})},w.status==="done"?"Not made yet":"Made it ✓"),el("button",{class:"sm",onclick:()=>up(w,{_del:true}).then(()=>toast("Removed",()=>up(w,{_del:false})))},"Remove")));};
+  const part=(t,g)=>g.length?[el("h2",{style:"margin:16px 0 4px;font-size:16px"},t+" ("+g.length+")"),...g.map(row)]:[];
+  box.replaceChildren(el("p",{class:"note"},"What leads say they'd like to see more of. Add one from a card (💡 Content request), or here."),el("div",{class:"row"},inp,el("button",{class:"sm",onclick:async()=>{const v=inp.value;inp.value="";inp.blur();await addWant(v);}},"Add")),
+    ...part("About what you help with",open.filter(w=>w.fit!==false)),...part("Other topics",open.filter(w=>w.fit===false)),...part("Made",done.slice(0,20)),...(open.length||done.length?[]:[el("p",{class:"empty"},"No requests yet.")]));}
 
 // ===== Render =====
 const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["soon","Coming up",false],["later","Later (a date they gave, or a month on)",false],["declined","Call declined (check-up waves only)",false],["parked","Parked and closed",false]];
@@ -863,7 +907,7 @@ function mgrNotes(){const now=Date.now(),out=[],act=leads.filter(l=>!l._del&&l.s
   const late=dueNow.filter(l=>l.nextDueAt&&l.nextDueAt<now-DAY);if(late.length>=3)fix("late|"+late.length,late.length+" follow-ups are more than a day late. Clear them first: late ones go cold.",late);
   {const hs=leads.filter(l=>!l._del&&l.handle);for(let i=0;i<hs.length;i++)for(let j=i+1;j<hs.length;j++){const a=hnorm(hs[i].handle),b=hnorm(hs[j].handle);if(a===b||(a.length>=7&&lev(a,b)<=2))fix("dup|"+hs[i].id+"|"+hs[j].id,"Maybe the same person twice (a misread handle?): "+tag(hs[i])+" and "+tag(hs[j])+". Open one → Edit → Merge.",[hs[i],hs[j]]);}}
   // ideas: what could be better
-  const STEPN=x=>(STEP_INFO[x]||[x])[0];const groups={};for(const v of lines.filter(v=>!v.retired))(groups[v.step+"|"+v.lang]=groups[v.step+"|"+v.lang]||[]).push(v);
+  const STEPN=x=>(STEP_INFO[x]||[x])[0];const groups={};for(const v of lines.filter(v=>!v.retired&&!v.parent))(groups[v.step+"|"+v.lang]=groups[v.step+"|"+v.lang]||[]).push(v);
   for(const v of lines.filter(v=>!v.retired&&!v.locked&&(v.sent||0)>=12&&!(v.replied||0)))idea("dead|"+v.id+"|"+v.sent,STEPN(v.step)+": “"+String(v.text).replace(/\s*\{name\}/g,"").replace(/\s+([,.!?])/g,"$1").replace(/\s+/g," ").slice(0,70)+"…” got 0 replies from "+v.sent+" sends. Try a new wording in that slot (edit the box before Sent: the app tests it).");
   for(const k in groups){const g=groups[k],st=k.split("|")[0];if(g.length===1&&(g[0].sent||0)>=10&&/^(open|nr\d|tq\d|pitch|help)$/.test(st))idea("lone|"+k+"|"+Math.floor((g[0].sent||0)/10),STEPN(st)+" has one line only ("+(g[0].replied||0)+"/"+g[0].sent+" replied). Write a second version to test against it.");}
   const today=new Date().setHours(0,0,0,0),touched=leads.filter(l=>(l.log||[]).some(e=>e.t>=today&&isSend(W(e)))).length;
@@ -883,10 +927,13 @@ function renderMgr(){const box=$("mgrIn"),sum=$("tabMgr");if(!box||!loaded)retur
     el("button",{class:"sm",title:"Hide this note",onclick:()=>{mgrSeen[n.id]=Date.now();db.collection("mgr").doc("seen").set({ids:mgrSeen});renderMgr();}},"Got it")));
   if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));}
 function render(){if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
+  const wEl=()=>ui.work&&document.querySelector('#lists [data-id="'+CSS.escape(ui.work)+'"]'),w0=wEl(),y0=w0&&w0.getBoundingClientRect().top;
   renderTop();const q=fold(ui.q);const box=$("lists");box.replaceChildren();
   if(!loaded){box.append(el("p",{class:"empty"},"Loading your leads…"));return;}
   const pool=q?leads.filter(l=>fold([l.name,l.handle,"@"+(l.handle||""),l.notes,l.source,l.problem,stageLabel(l),(l.myNotes||[]).map(x=>x.text).join(" "),q.length>=4?(l.log||[]).slice(-30).map(W).join(" "):""].join(" ")).includes(q)):leads;
-  const groups={};for(const l of pool)(groups[bucket(l)]=groups[bucket(l)]||[]).push(l);
+  const wl=!q&&!ui.sel&&ui.work?leads.find(l=>l.id===ui.work):null;
+  if(wl)box.append(el("h2",{class:"acc"},el("span",{},"Working on now"),el("button",{class:"sm",style:"margin-left:auto;min-height:30px",title:"Back to its place in the list",onclick:()=>{ui.work=null;render();}},"Put back")),card(wl));
+  const groups={};for(const l of pool)if(l!==wl)(groups[bucket(l)]=groups[bucket(l)]||[]).push(l);
   const near=l=>l.stage==="booked"?0:pitchedIdx(l)>=0?1:everReplied(l)?(isWarm(l)?2:3):isUnsent(l)?5:4;
   const order={live:(a,b)=>(catOf(b)==="yes")-(catOf(a)==="yes")||near(a)-near(b)||(a.lastReplyAt||0)-(b.lastReplyAt||0),due:(a,b)=>near(a)-near(b)||(a.nextDueAt||0)-(b.nextDueAt||0),booked:(a,b)=>(a.callAt||9e15)-(b.callAt||9e15),soon:(a,b)=>(a.nextDueAt||0)-(b.nextDueAt||0),later:(a,b)=>(a.nextDueAt||0)-(b.nextDueAt||0)};
   for(const [k,t,acc] of SECTIONS){const g=(groups[k]||[]).sort(order[k]||((a,b)=>(b.lastSentAt||0)-(a.lastSentAt||0)));if(!g.length&&!acc)continue;const open=q?true:!!shown[k];
@@ -898,7 +945,8 @@ function render(){if(document.activeElement&&document.activeElement.tagName==="T
     if(open)for(const l of g.slice(0,k==="parked"||k==="soon"?80:400)){const c=card(l);if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;c.prepend(el("label",{class:"row",style:"margin:0 0 6px;gap:8px;font-size:14px;color:var(--mut)"},el("input",{type:"checkbox",style:"width:22px;height:22px",checked:ids.has(l.id),onchange:e=>{if(e.target.checked)ids.add(l.id);else ids.delete(l.id);renderBulk();}}),"Select"));}box.append(c);}
     const cap=k==="parked"||k==="soon"?80:400;if(open&&g.length>cap)box.append(el("p",{class:"note"},"Showing "+cap+" of "+g.length+". Search to find anyone else."));}
   renderBulk();
-  renderWork();renderDays();}
+  const w1=wEl();if(w0&&w1){const dy=w1.getBoundingClientRect().top-y0;if(Math.abs(dy)>2)window.scrollBy(0,dy);}
+  renderWork();renderDays();renderWants();}
 // Bulk actions on the selected cards (one Undo brings them all back).
 function renderBulk(){let b=$("bulk");if(!ui.sel||!ui.sel.ids.size){if(b)b.remove();return;}if(!b){b=el("div",{id:"bulk",class:"toast",style:"flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:8px;white-space:nowrap;scrollbar-width:none"});document.body.append(b);}
   const sel=()=>leads.filter(l=>ui.sel.ids.has(l.id));const tom=()=>{const x=new Date();x.setDate(x.getDate()+1);x.setHours(9,0,0,0);return x.getTime();};
@@ -913,6 +961,8 @@ function renderBulk(){let b=$("bulk");if(!ui.sel||!ui.sel.ids.size){if(b)b.remov
 document.addEventListener("focusout",()=>{if(render.pending)setTimeout(()=>{if(!(document.activeElement&&document.activeElement.tagName==="TEXTAREA"))render();},250);});
 
 // ===== Wiring =====
+$("lists").addEventListener("click",e=>{const t=e.target.closest("button,input,textarea,select"),c=t&&t.closest(".card[data-id]");if(!c||ui.sel)return;const id=c.dataset.id;if(ui.work===id&&!ui.q)return;ui.work=id;clearQ();
+  if(t.matches("textarea,select,input:not([type=checkbox])"))render.pending=true;else setTimeout(render,/^Copy/.test(t.textContent)?1600:0);},true);
 $("q").addEventListener("input",e=>{ui.qAuto=false;ui.q=e.target.value;render();});
 // Mac shortcuts: "/" search, "m" manager, Esc clears the search. Never while typing.
 document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);if(e.metaKey||e.ctrlKey||e.altKey)return;
@@ -1070,7 +1120,7 @@ function renderOffBusy(){const b=$("offGo");if(b){b.disabled=true;b.textContent=
 // on Oskar's Mac answers it (tools/desk_manager.py, checks once a minute). No API key, no Claude usage. Suggestions wait in the Manager box; Desk changes apply here with one tap,
 // app changes ("app_change") are sent back to the Mac to build and publish.
 const AI={todo:0,tab:"chat",sheet:"half",menu:false,poll:null,out:null,beat:0,peekBusy:false};
-const AI_ACTIONS={update_lead:["handle","why"],add_lead:["handle"],park_lead:["handle"],revive_lead:["handle"],log_reply:["handle","text"],mark_sent:["handle"],book_call:["handle","when_iso"],move_due:["handle","when_iso"],draft_reply:["handle","text"],save_line:["step","lang","text","why"],retire_line:["id","why"],pin_line:["id","pinned"],save_video:["url","about","keys","why"],app_change:["request"]};
+const AI_ACTIONS={update_lead:["handle","why"],add_lead:["handle"],park_lead:["handle"],revive_lead:["handle"],log_reply:["handle","text"],mark_sent:["handle"],book_call:["handle","when_iso"],move_due:["handle","when_iso"],draft_reply:["handle","text"],save_line:["step","lang","text","why"],retire_line:["id","why"],pin_line:["id","pinned"],save_video:["url","about","keys","why"],one_window:["on"],add_want:["text"],app_change:["request"]};
 function aiCheck(name,i){if(!AI_ACTIONS[name])return"unknown action "+name;if(!i||typeof i!=="object")return"input must be an object";for(const k of AI_ACTIONS[name])if(i[k]==null||i[k]==="")return"missing "+k;return"";}
 // Applies one manager action. Lead changes go through save() so each one has Undo; returns a short result.
 async function aiApply(name,i){const L=()=>{const l=findLead(i.handle);if(!l)throw new Error("no lead @"+cleanHandle(i.handle));return l;};
@@ -1083,15 +1133,17 @@ async function aiApply(name,i){const L=()=>{const l=findLead(i.handle);if(!l)thr
   if(name==="log_reply"){const l=L();await actReply(l,[{who:"them",text:String(i.text)}],"manager");return"logged their reply on @"+l.handle;}
   if(name==="mark_sent"){const l=L();const un=isUnsent(l),now=Date.now(),n=un?0:(l.fu||0)+1;await save(l,{log:logged(l,{t:now,what:(un?"first message sent":"follow-up "+n+" sent")+": "+(i.text||"(sent outside the app)")}),fu:n,status:"waiting",lastSentAt:now,nextDueAt:dueAfter(now,n+1)},null,true);return"logged as messaged: @"+l.handle;}
   if(name==="draft_reply"){const l=L();const altKey=l.id+"|"+(l.log||[]).length,step=(ui.alt&&ui.alt[altKey])||nextStep(l)||"question";ui.draft[l.id]={step,len:(l.log||[]).length,vid:null,text:String(i.text),touched:true,custom:true};ui.open[l.id]=true;
-    if(!step||!nextStep(l)){ui.alt=ui.alt||{};ui.alt[altKey]="question";ui.draft[l.id].step="question";}ui.q=l.handle;$("q").value=l.handle;render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(l.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},80);return"draft is in @"+l.handle+"'s card (Custom), check it and send";}
+    if(!step||!nextStep(l)){ui.alt=ui.alt||{};ui.alt[altKey]="question";ui.draft[l.id].step="question";}if(!ui.work||!leads.some(x=>x.id===ui.work)){ui.work=l.id;clearQ();}render();setTimeout(()=>{const c=document.querySelector('[data-id="'+CSS.escape(l.id)+'"]');if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},80);return"draft is in @"+l.handle+"'s card (Custom), check it and send";}
   if(name==="move_due"){const l=L();const t=i.when_iso==="now"?Date.now():new Date(i.when_iso).getTime();if(isNaN(t))throw new Error("bad time "+i.when_iso);await save(l,{nextDueAt:t,status:l.status==="parked"||l.status==="todo"?"waiting":l.status,log:logged(l,"due moved to "+new Date(t).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))},null,true);return"@"+l.handle+" due "+fmtWhen(t);}
   if(name==="book_call"){const l=L();const t=new Date(i.when_iso);if(isNaN(t))throw new Error("bad time "+i.when_iso);await actBooked(l,new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,16),i.says||"");return"booked @"+l.handle;}
   if(name==="save_line"){if(i.replace_id){if(!lines.find(v=>v.id===i.replace_id))throw new Error("no line "+i.replace_id);await db.collection("lines").doc(i.replace_id).update({text:i.text,editedAt:Date.now()});return"line replaced";}const id=await addLine(i.step,i.lang||"en",i.text,"manager");return id?"new line added":"line not added";}
   if(name==="retire_line"){if(!lines.find(v=>v.id===i.id))throw new Error("no line "+i.id);await db.collection("lines").doc(i.id).update({retired:true,pinned:false,retiredWhy:"manager: "+(i.why||"")});return"line retired";}
   if(name==="pin_line"){const v=lines.find(x=>x.id===i.id);if(!v)throw new Error("no line "+i.id);if(i.pinned)for(const x of lines)if(x.pinned&&x.step===v.step&&x.lang===v.lang&&x.id!==v.id)await db.collection("lines").doc(x.id).update({pinned:false});await db.collection("lines").doc(i.id).update({pinned:!!i.pinned});return i.pinned?"line pinned":"line unpinned";}
   if(name==="save_video"){const id="v_"+((String(i.url).split("/reel/")[1]||Date.now().toString(36)).replace(/[^A-Za-z0-9_]/g,"_"));await db.collection("videos").doc(id).set({title:i.title||"",url:i.url,about:String(i.about).replace(/[.]+$/,""),keys:i.keys,on:true});return"video saved";}
+  if(name==="one_window"){const on=String(i.on)!=="false";await db.collection("templates").doc("mergeDay").set({text:on?dayKey(Date.now()):""});return on?"today runs as one window: everyone due by tonight is open now, closest to a call first":"back to the normal windows";}
+  if(name==="add_want"){await addWant(i.text,i.handle?L():null,"manager");return"saved a content request";}
   return"";}
-function aiDescribe(name,i){const h="@"+cleanHandle(i.handle||"");if(name==="update_lead")return"Update "+h+": "+Object.entries(i).filter(([k])=>!["handle","why"].includes(k)).map(([k,v])=>k+" → "+v).join(", ");
+function aiDescribe(name,i){if(name==="one_window")return String(i.on)!=="false"?"Open everyone due today now (one window)":"Back to the normal windows";if(name==="add_want")return"Content request: “"+i.text+"”";const h="@"+cleanHandle(i.handle||"");if(name==="update_lead")return"Update "+h+": "+Object.entries(i).filter(([k])=>!["handle","why"].includes(k)).map(([k,v])=>k+" → "+v).join(", ");
   if(name==="add_lead")return"Add "+h+(i.name?" ("+i.name+")":"");if(name==="park_lead")return"Park "+h+(i.why?": "+i.why:"");if(name==="revive_lead")return"Bring back "+h;if(name==="log_reply")return"Log "+h+"'s reply: “"+i.text+"”";if(name==="mark_sent")return"Log as messaged: "+h;if(name==="book_call")return"Book "+h+" for "+i.when_iso;if(name==="draft_reply")return"Draft for "+h+": “"+i.text+"”";if(name==="move_due")return"Move "+h+" to "+i.when_iso;
   if(name==="save_line")return(i.replace_id?"Replace a "+((STEP_INFO[i.step]||[i.step])[0])+" version":"New version for "+((STEP_INFO[i.step]||[i.step])[0]))+": “"+i.text+"”";if(name==="retire_line"){const v=lines.find(x=>x.id===i.id);return"Retire: “"+(v?v.text.slice(0,140):i.id)+"”";}
   if(name==="pin_line"){const v=lines.find(x=>x.id===i.id);return(i.pinned?"Pin":"Unpin")+": “"+(v?v.text.slice(0,140):i.id)+"”";}if(name==="save_video")return"Video: "+(i.title||i.url)+" · about “"+i.about+"”";
@@ -1103,7 +1155,7 @@ async function aiApplySugg(sg,quiet){if(sg.status&&sg.status!=="open")return;sg.
     try{done.push(await aiApply(a.tool,a.input));}catch(e){bad.push(e.message||String(e));}}
   await db.collection("aiSugg").doc(sg.id).update(app?{status:"approved",approvedAt:Date.now(),result:done.join("; ")}:{status:bad.length&&!done.length?"failed":"done",doneAt:Date.now(),result:done.concat(bad.map(b=>"✗ "+b)).join("; "),undo:befores});
   const undo=Object.keys(befores).length?async()=>{for(const id in befores)await restoreLead(id,befores[id]);await db.collection("aiSugg").doc(sg.id).update({status:"undone"});toast("Undone");}:null;
-  toast(app?"Approved: your Mac builds it (a few minutes), then “new version ready”":(done.length?"Manager: "+done.join("; "):"")+(bad.length?" ✗ "+bad[0]:""),undo);sync(true);}
+  toast(app?"Approved: your Mac builds it (a few minutes), then “new version ready”":(done.length?"Manager: "+(done.length>3?done.length+" changes made":done.join("; ")):"")+(bad.length?" ✗ "+bad[0]:""),undo);sync(true);}
 async function aiUndoSugg(sg){for(const id in (sg.undo||{}))await restoreLead(id,sg.undo[id]);await db.collection("aiSugg").doc(sg.id).update({status:"undone"});toast("Undone");}
 function aiChat(){return Object.entries(S.c.aiChat||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>a.at-b.at);}
 const aiWaiting=()=>aiChat().some(d=>d.role==="user"&&d.status==="new"&&Date.now()-d.at<20*60000);
@@ -1132,17 +1184,29 @@ function md(t){const d=el("div",{class:"aitxt"});t=String(t||"").replace(/\r/g,"
     at=rx.lastIndex;}
   block(t.slice(at));return d;}
 // Bring a lead's card into view next to (or above) the chat.
-function jumpTo(l){const find=()=>document.querySelector('#lists [data-id="'+CSS.escape(l.id)+'"]');if(!find()){ui.qAuto=true;ui.q=l.handle||l.name||"";$("q").value=ui.q;render();}if(isSheet())setSheet("half");
+function jumpTo(l){const find=()=>document.querySelector('#lists [data-id="'+CSS.escape(l.id)+'"]');if(!find()){ui.work=l.id;clearQ();render();}if(isSheet())setSheet("half");
   setTimeout(()=>{const c=find();if(!c)return;c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash");},60);}
 function suggBox(sid){const x=(S.c.aiSugg||{})[sid];if(!x||x._del)return null;const sg=Object.assign({id:sid},x);const st=sg.status;
-  return el("div",{class:"aipend"},el("div",{class:"note",style:"margin:0 0 4px;font-weight:600;color:var(--ink)"},sg.title),...(sg.actions||[]).map(a=>el("div",{class:"note",style:"margin:0"},"• "+aiDescribe(a.tool,a.input||{}).slice(0,220))),
-    sg.result?el("div",{class:"note",style:"margin:4px 0 0"},(st==="undone"?"Undone. ":"")+sg.result):null,
+  return el("div",{class:"aipend"},el("div",{class:"note",style:"margin:0 0 4px;font-weight:600;color:var(--ink)"},sg.title),...(sg.actions||[]).slice(0,6).map(a=>el("div",{class:"note",style:"margin:0"},"• "+aiDescribe(a.tool,a.input||{}).slice(0,220))),(sg.actions||[]).length>6?el("div",{class:"note",style:"margin:0"},"and "+(sg.actions.length-6)+" more"):null,
+    sg.result&&(sg.actions||[]).length<=6?el("div",{class:"note",style:"margin:4px 0 0"},(st==="undone"?"Undone. ":"")+sg.result):null,
     el("div",{class:"chips",style:"margin:6px 0 0"},st==="open"?el("button",{class:"sm pri",onclick:()=>aiApplySugg(sg)},"Apply"):el("span",{class:"chip"+(st==="done"?" acc":"")},{done:"Applied ✓",approved:"Approved: building",building:"Building on your Mac…",failed:"Didn't work",undone:"Undone",dismissed:"Dismissed",applying:"Applying…"}[st]||st),
       st==="done"&&sg.undo&&Object.keys(sg.undo).length?el("button",{class:"sm",onclick:()=>aiUndoSugg(sg)},"Undo"):null,st==="open"?el("button",{class:"sm",onclick:()=>db.collection("aiSugg").doc(sid).update({status:"dismissed"})},"Dismiss"):null));}
 // The closed Manager: a thin edge on the Mac, a bar at the bottom on the phone. A dot when there's an unread answer.
 function renderFab(){const b=$("aiBtn");if(!b)return;const seen=+localStorage.getItem("desk.aiSeen")||0;const unread=aiChat().some(d=>d.role==="assistant"&&d.at>seen);const wait=aiWaiting();
   const t=wait?(AI.beat&&Date.now()-AI.beat>90000?"Manager: waiting for your Mac":"Manager is working…"):unread?"Manager answered":AI.todo?"Manager · "+AI.todo+" to check":"Manager";b.replaceChildren(unread&&!wait?el("span",{class:"dot"}):"",el("span",{},t));}
-function renderAI(force){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return;const ch=aiChat();if(!document.hidden&&AI.tab!=="mgr")localStorage.setItem("desk.aiSeen",String(Date.now()));
+// ===== Superagent (16 Dec): messages to Claude main, the chat on Oskar's Mac (collection superChat). new → mac (the worker has it) → claude (the chat has it) → answered. It uses his Claude plan. =====
+function supChat(){return Object.entries(S.c.superChat||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>a.at-b.at);}
+const supWaiting=()=>supChat().some(d=>d.role==="user"&&d.status!=="answered"&&Date.now()-d.at<2*H);
+const supSend=d=>api({op:"aiSend",id:d.id,text:d.text,at:d.at}).catch(()=>{});
+async function supAsk(text){text=String(text||"").trim();if(!text)return;if(!cfg)return toast("Connect the app first (Settings)");if(text.length>3900)return toast("Too long: keep it under 3,900 characters");const now=Date.now(),d={id:"sup"+now.toString(36),text,at:now};
+  await db.collection("superChat").doc(d.id).set({role:"user",text,at:now,status:"new"});renderAI(true);await sync();await supSend(d);supPoll();}
+let supT=null;function supPoll(){clearTimeout(supT);if(!supWaiting())return;const last=supChat().filter(d=>d.role==="user").pop(),age=Date.now()-last.at;supT=setTimeout(async()=>{if(!document.hidden){await sync();for(const d of supChat())if(d.role==="user"&&d.status==="new"&&Date.now()-d.at>45e3&&Date.now()-d.at<2*H)await supSend(d);renderAI();}supPoll();},age<3*60e3?8000:30000);}
+const supSay=d=>({new:"Sending…",mac:"On your Mac. Claude main picks it up when that chat is open and free.",claude:"Claude main has it and is working on it…"})[d.status]||"";
+function renderSup(force){const ch=supChat(),sig=JSON.stringify(ch.map(d=>[d.id,d.status,(d.text||"").length]));if(sig===AI.supSig&&!force)return;AI.supSig=sig;const box=$("aiMsgs"),top=box.scrollTop,atEnd=force||box.scrollHeight-top-box.clientHeight<80;AI.sig=null;
+  box.replaceChildren(el("div",{class:"note",style:"margin:0 0 14px"},"This goes to Claude, in your main chat on the Mac. It uses your Claude plan, so keep it for what the manager can't do. Anything that sends, posts, deletes or pays still needs your yes in that chat."));
+  for(const d of ch)box.append(d.role==="user"?el("div",{class:"aime"},d.text):el("div",{class:"aibot"},md(d.text)),d.role==="user"&&d.status!=="answered"?el("div",{class:"aithink"},supSay(d)):"");box.scrollTop=atEnd?box.scrollHeight:top;}
+function toSuper(q){showAI();setTab("super");const i=$("aiIn");i.value=q||"";setTimeout(()=>i.focus({preventScroll:true}),50);}
+function renderAI(force){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return;if(AI.tab==="super")return renderSup(force);AI.supSig=null;const ch=aiChat();if(!document.hidden&&AI.tab!=="mgr")localStorage.setItem("desk.aiSeen",String(Date.now()));
   const off=Date.now()-AI.beat>90000,o=AI.out;
   // Redraw only when something changed, so reading, selecting and scrolling aren't disturbed.
   const sig=JSON.stringify([ch.map(d=>[d.id,d.status,(d.text||"").length,(d.sugg||[]).map(x=>{const g=(S.c.aiSugg||{})[x]||{};return[g.status,g.result];})]),o&&[o.id,o.text,o.stage],aiWaiting()&&off,loaded&&leads.length]);if(sig===AI.sig&&!force)return;AI.sig=sig;
@@ -1150,13 +1214,13 @@ function renderAI(force){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return
   if(!ch.length)box.append(el("div",{class:"aitxt"},el("p",{},"Ask about your leads, or tell me what to change:"),el("ul",{},["“park @x”","“add @y, she liked my reel”","“move everyone due tonight to tomorrow 9:00”"].map(x=>el("li",{},x))),el("p",{},"Every change can be undone.")));
   for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new"){const w=o&&(o.replyTo||[]).includes(d.id)?o:null;
         if(w&&w.text)box.append(el("div",{class:"aibot"},md(w.text),el("div",{class:"aithink"},"writing…")));else box.append(el("div",{class:"aithink"},w&&w.stage?"Your Mac is "+w.stage+"…":off?"Your Mac looks asleep or offline. It answers when it's back.":"Working on it…"));}}
-    else box.append(el("div",{class:"aibot"},md(String(d.text||"").replace("in the Manager box","under “To check”")),...(d.sugg||[]).map(suggBox).filter(Boolean)));}
+    else box.append(el("div",{class:"aibot"},md(String(d.text||"").replace("in the Manager box","under “To check”")),...(d.sugg||[]).map(suggBox).filter(Boolean),d.help?el("div",{class:"chips",style:"margin:8px 0 0"},el("button",{class:"sm",onclick:()=>toSuper(d.ask||"")},"Give it to the Superagent")):""));}
   box.scrollTop=atEnd?box.scrollHeight:top;}
 const isSheet=()=>matchMedia("(max-width:679.9px)").matches;
 // Phone sheet: half (the card stays usable above it) or full. The keyboard pushes it up.
 function setSheet(m){if(m)AI.sheet=m;const vv=window.visualViewport,vh=vv?vv.height:innerHeight,kb=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0,up=kb>120;document.body.classList.toggle("kb",up);
   const h=up?vh-56:AI.sheet==="full"?innerHeight-56:Math.round(innerHeight*.54);const st=document.documentElement.style;st.setProperty("--sheet",Math.round(h)+"px");st.setProperty("--kb",(up?Math.round(kb):0)+"px");}
-function setTab(t){AI.tab=t;$("aiChatV").hidden=t==="mgr";$("mgrV").hidden=t!=="mgr";$("tabChat").className=t==="mgr"?"":"on";$("tabMgr").className=t==="mgr"?"on":"";if(t!=="mgr")renderAI(true);}
+function setTab(t){AI.tab=t;$("aiChatV").hidden=t==="mgr";$("mgrV").hidden=t!=="mgr";$("tabChat").className=t==="mgr"?"":"on";$("tabMgr").className=t==="mgr"?"on":"";$("tabSup").className=t==="super"?"on":"";if(t==="super")$("tabChat").className="";$("aiStart").hidden=t==="super";$("aiStart").style.display=t==="super"?"none":"";$("aiIn").placeholder=t==="super"?"Message Claude main":"Ask or tell it what to change";if(t==="super")supPoll();if(t!=="mgr")renderAI(true);}
 function showAI(){const d=$("ai");if(d.open)return;setSheet("half");d.show();if(d.contains(document.activeElement))document.activeElement.blur();document.body.classList.add("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","1");renderAIHead();renderMgr();setTab(AI.tab||"chat");aiPoll();}
 function openAI(prefill){const was=$("ai").open;showAI();setTab("chat");const inp=$("aiIn");if(prefill)inp.value=prefill;
   if(prefill||!isSheet())setTimeout(()=>{inp.focus({preventScroll:true});inp.setSelectionRange(inp.value.length,inp.value.length);},50);if(cfg)api({op:"aiWarm"}).catch(()=>{});if(!was)sync().then(()=>renderAI());}
@@ -1174,10 +1238,10 @@ const AI_AUTO_DONE=new Set();
 render();renderAdd();
 {const starts=[["What needs me now?","What needs me right now? Who first, and what do I send?"],["Closest to a call","Who's closest to booking a call, and what do I send them?"],["Failing lines","Which lines are failing? Write a better version for the worst one, in my voice."],["Tidy the Desk","Find cards that don't make sense (no name, stuck, wrong stage) and fix them."],["Today's numbers","How did today go? Numbers and who replied."]];
  $("aiStart").replaceChildren(...starts.map(([t,q])=>el("button",{class:"sm",onclick:()=>{aiAsk(q);renderAI(true);}},t)));
- $("aiBtn").onclick=()=>openAI();$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";aiAsk(v).then(()=>renderAI(true));renderAI(true);};db.collection("aiChat").onSnapshot(()=>renderAI());$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
+ $("aiBtn").onclick=()=>openAI();$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";if(AI.tab==="super")return void supAsk(v);aiAsk(v).then(()=>renderAI(true));renderAI(true);};db.collection("aiChat").onSnapshot(()=>renderAI());db.collection("superChat").onSnapshot(()=>renderAI());setTimeout(supPoll,4000);$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
  $("ai").addEventListener("close",()=>{document.body.classList.remove("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","0");renderFab();if(!aiWaiting())clearTimeout(AI.poll);});
  if(!CSS.supports("field-sizing","content"))$("aiIn").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=t.value?Math.min(180,t.scrollHeight+2)+"px":"";});
- $("tabChat").onclick=()=>setTab("chat");$("tabMgr").onclick=()=>setTab("mgr");$("aiIn").addEventListener("focus",()=>{if(cfg&&Date.now()-(AI.warmAt||0)>120e3){AI.warmAt=Date.now();api({op:"aiWarm"}).catch(()=>{});}});
+ $("tabChat").onclick=()=>setTab("chat");$("tabMgr").onclick=()=>setTab("mgr");$("tabSup").onclick=()=>setTab("super");$("aiIn").addEventListener("focus",()=>{if(cfg&&Date.now()-(AI.warmAt||0)>120e3){AI.warmAt=Date.now();api({op:"aiWarm"}).catch(()=>{});}});
  const g=$("aiGrip");let y0=null,h0=0,mv=false;g.addEventListener("pointerdown",e=>{y0=e.clientY;h0=$("ai").offsetHeight;mv=false;g.setPointerCapture(e.pointerId);});
  g.addEventListener("pointermove",e=>{if(y0==null)return;const dy=y0-e.clientY;if(Math.abs(dy)>6)mv=true;if(mv)document.documentElement.style.setProperty("--sheet",Math.min(innerHeight-56,Math.max(90,h0+dy))+"px");});
  const end=()=>{if(y0==null)return;y0=null;const h=$("ai").offsetHeight/innerHeight;if(mv){if(h<.32)$("ai").close();else setSheet(h>.72?"full":"half");}};g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
@@ -1190,6 +1254,7 @@ for(const [id,fn] of [["adsBox",renderAds],["postsBox",renderPosts],["closeBox",
 db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
 db.collection("templates").onSnapshot(s=>{tpls={};for(const d of s.docs){const x=d.data();if(x&&typeof x.text==="string")tpls[d.id]=x.text;}render();});
 db.collection("mgr").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="seen");const ids=d&&d.data().ids||{};const cut=Date.now()-7*DAY;mgrSeen={};for(const k in ids)if(ids[k]>cut)mgrSeen[k]=ids[k];renderMgr();});
+db.collection("wants").onSnapshot(()=>{if(loaded){renderTop();renderWants();}});$("wantsBox").addEventListener("toggle",renderWants);
 db.collection("aiRead").onSnapshot(()=>{if(loaded)render();});
 db.collection("aiSugg").onSnapshot(()=>{renderMgr();renderAI();aiAutoApply();});
 db.collection("videos").onSnapshot(s=>{videos=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(v=>!v._del);render();});
@@ -1203,7 +1268,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();els
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
-window.__desk={restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
