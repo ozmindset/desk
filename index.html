@@ -271,7 +271,7 @@ function chooseVersion(l,step){const lang=isPl(l)?"pl":"en",key=l.id+"|"+step+"|
 // Alternatives (16 Dec): a variation that belongs to a line (v.parent). Its sends and replies also count for that line, so it's one reply with two wordings. It shows only when its blanks can be filled.
 const altsOf=v=>lines.filter(x=>x.parent===v.id&&!x.retired);
 function ownOf(v){if(v.parent)return v;const a=altsOf(v),sum=k=>Math.max(0,(v[k]||0)-a.reduce((n,x)=>n+(x[k]||0),0));return a.length?Object.assign({},v,{sent:sum("sent"),replied:sum("replied"),booked:sum("booked")}):v;}
-function versionsFor(l,step,lang){const vs=versions(step,lang);const ok=vs.filter(v=>fitsLead(v,l));return (ok.length?ok:vs).flatMap(v=>[v,...altsOf(v).filter(a=>fitsLead(a,l))]);}
+function versionsFor(l,step,lang){const vs=versions(step,lang);const ok=vs.filter(v=>fitsLead(v,l));return (ok.length?ok:vs.filter(v=>claimsTrue(truthFix(String(v.text||""),l),l))).flatMap(v=>[v,...altsOf(v).filter(a=>fitsLead(a,l))]);}
 function verLabels(vs){let n=-1,k=1;return vs.map(v=>{if(v.parent){k++;return String.fromCharCode(65+n)+k;}n++;k=1;return String.fromCharCode(65+n);});}
 // Their words for a blank ({help} {tried} {goal} {now}), in quotes; a long one is cut at a natural break, never reworded.
 const fillSaid=(t,l)=>String(t).replace(/["“]?\{(help|tried|goal|now)\}["”]?/g,(_,k)=>quoteOf(l,k));
@@ -279,14 +279,20 @@ function quoteOf(l,k){let q=String(pathSaid(l)[k]||"").trim().replace(/^["'“�
 
 // ===== Filling a version for one lead =====
 // How they found you: ad follower, plain follower, liked a reel, or other. Lines must never claim more than that.
-function kindOf(l){const s=String(l.source||"");return /liked/i.test(s)?"liked":/\bad\b/i.test(s)?"ad":/follow/i.test(s)?"follow":/comment/i.test(s)?"comment":"other";}
-function fitsLead(v,l){const k=kindOf(l),t=String(v.text||"");if(/\{said\}/.test(t)&&!saidOf(l))return false;if(v.step==="checkin_free"&&/pdf|sheet/i.test(t)&&freeState(l).cur==="video")return false;for(const k in PTH_RX)if(t.includes("{"+k+"}")&&!quoteOf(l,k))return false;if(/\{topic\}/.test(t)&&["recycle","tq4"].includes(v.step)&&!String(l.problem||"").trim())return false;if(k!=="ad"&&/from (the|my) ad\b/i.test(t))return false;if(["liked","comment","other"].includes(k)&&/appreciate the follow|u followed me|since u followed|thanks for the follow/i.test(t))return false;return true;}
+// From the source and what was logged since ("seen again: Followed you"). Someone who followed AND liked is a follower first.
+function factsOf(l){if(l.found)return{ad:l.found==="ad",follow:["ad","follow"].includes(l.found),liked:l.found==="liked",comment:l.found==="comment"};const s=[l.source||""].concat((l.log||[]).map(W).filter(w=>/^(added|seen again|liked|followed|started following)\b/i.test(w))).join(" | ").replace(/unfollow\w*/ig,"").replace(/old follower who/ig,"");
+  const ad=/\bad\b/i.test(s),liked=/\blike[ds]?\b|\breel like|\bphoto like|\bstory like/i.test(s);return{ad,liked,follow:/follow/i.test(s)||(ad&&!/liked the ad/i.test(s)),comment:/comment/i.test(s)};}
+function kindOf(l){const f=factsOf(l);return f.follow?(f.ad?"ad":"follow"):f.liked?"liked":f.ad?"ad":f.comment?"comment":"other";}
+// A line may only say what this person really did: liked, followed, commented, came from the ad.
+const CLAIM={liked:/thanks for the like|(for|by) liking|(u|you) liked|(to|did u|did you) like (my|the) |dzi[eę]ki za (polubienie|lajka)|polubi[łl]/i,follow:/(appreciate|thanks for) the follow|(u|you) followed|drop a follow|(to|did u|did you) follow\b|for following|dzi[eę]ki za (follow|obserwacj)|zaobserwowa/i,comment:/(u|you)r? comment(ed)?\b|thanks for (the|ur|your) comment/i,ad:/(from|through) (the|my) ad\b|came from my ad|my ad caught/i};
+function claimsTrue(t,l){const f=factsOf(l);return Object.keys(CLAIM).every(k=>f[k]||!CLAIM[k].test(t));}
+function fitsLead(v,l){const k=kindOf(l),t=String(v.text||"");if(/\{said\}/.test(t)&&!saidOf(l))return false;if(v.step==="checkin_free"&&/pdf|sheet/i.test(t)&&freeState(l).cur==="video")return false;for(const k in PTH_RX)if(t.includes("{"+k+"}")&&!quoteOf(l,k))return false;if(/\{topic\}/.test(t)&&["recycle","tq4"].includes(v.step)&&!String(l.problem||"").trim())return false;return claimsTrue(truthFix(t,l),l);}
 function truthFix(x,l){const k=kindOf(l);if(k==="ad")return x;x=x.replace(/my ad caught ur attention/ig,(k==="liked"||k==="comment"?"my reel":"my content")+" caught ur attention");
   if(k==="liked"||k==="comment"){const did=k==="liked"?"u liked my reel":"u commented on my reel";x=x.replace(/\s*appreciate the follow\s*C:\s*/i," ").replace(/u followed me from the ad about/ig,did+" about").replace(/since u followed me/ig,"since "+did).replace(/u followed me/ig,did);}
   else x=x.replace(/u followed me from the ad about/ig,"u followed me, and my page is about");
-  if(k==="other")x=x.replace(/u followed me from the ad about/ig,"my page is about");
+  if(k==="other")x=x.replace(/u followed me from the ad about/ig,"my page is about").replace(/\s*appreciate the follow\s*C:\s*/i," ").replace(/\s*since u followed me/ig,"");
   return x.replace(/ {2,}/g," ");}
-function howOf(l){const s=String(l.source||"");return /\bad\b/i.test(s)?"u came from my ad":/liked/i.test(s)?"u liked my reel":/reel|post/i.test(s)?"u found me through one of my reels":"u just followed me";}
+function howOf(l){const k=kindOf(l);return k==="ad"?"u came from my ad":k==="liked"?"u liked my reel":k==="comment"?"u commented on my reel":k==="follow"?"u just followed me":"u found me through one of my reels";}
 function topicOf(l){const p=String(l.problem||"").trim().replace(/[.?!]+$/,"");return p||(isPl(l)?"tego, o czym pisałeś":"staying quiet in meetings");}
 // One short sentence of theirs worth quoting back: not a thanks, not a question, not quoted before.
 function saidOf(l){const g=l.log||[],mine=fold(g.filter(e=>isSend(W(e))).map(W).join(" "));for(let i=g.length-1;i>=0;i--){const w=W(g[i]);if(!/^they replied:/.test(w))continue;
@@ -295,7 +301,7 @@ function saidOf(l){const g=l.log||[],mine=fold(g.filter(e=>isSend(W(e))).map(W).
 function fill(t,l){const n=fname(l),pl=isPl(l);let since=l.lastReplyAt;if(!since){const e=(l.log||[]).find(e=>/^call pitched/.test(W(e))||isPitch(W(e)));since=e&&e.t||l.lastSentAt||Date.now();}
   const thing=freeState(l).cur==="sheet"?(pl?"arkuszem":"the sheet"):(pl?"filmikiem":"the video");
   const callSays=String(l.callSays||"").trim();
-  let x=String(t).replace(/\{how\}/g,howOf(l)).replace(/\{src\}/g,/\bad\b/i.test(l.source||"")?"ad":/reel|post|liked/i.test(l.source||"")?"reel":"content").replace(/\{topic\}/g,topicOf(l)).replace(/\{problem\}/g,topicOf(l)).replace(/\{said\}/g,()=>saidOf(l)).replace(/["“]?\{(help|tried|goal|now)\}["”]?/g,(_,k)=>quoteOf(l,k))
+  let x=String(t).replace(/\{how\}/g,howOf(l)).replace(/\{src\}/g,({ad:"ad",liked:"reel",comment:"reel"})[kindOf(l)]||"content").replace(/\{topic\}/g,topicOf(l)).replace(/\{problem\}/g,topicOf(l)).replace(/\{said\}/g,()=>saidOf(l)).replace(/["“]?\{(help|tried|goal|now)\}["”]?/g,(_,k)=>quoteOf(l,k))
    .replace(/\{date\}/g,new Date(since).toLocaleDateString(pl?"pl-PL":"en-GB",{day:"numeric",month:"long"})).replace(/\{link\}/g,String(tpls.bookingLink||LINK_DEFAULT).trim()).replace(/\{thing\}/g,thing).replace(/\{attime\}/g,callSays?" at "+callSays:"");
   if(/\{vid(about|link)\}/.test(x)){const v=vidFor(l);x=x.replace(/\{vidabout\}/g,v?v.about:"").replace(/\{vidlink\}/g,v?v.url:"");}
   x=truthFix(x,l);
@@ -724,6 +730,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     const sure=(l.cat&&l.catAt===(l.lastReplyAt||0))||(aiRead(l)&&aiRead(l).at===l.lastReplyAt&&aiRead(l).p>=SURE);const sk=l.id+"|"+(l.lastReplyAt||0),lbl=(CATS.find(x=>x[0]===cur)||[])[1];
     if(sure&&lbl&&ui.sort!==sk)c.append(el("div",{class:"saidas"},el("span",{},"Sorted as ",el("b",{},lbl)),el("button",{class:"sm",onclick:()=>{ui.sort=sk;render();}},"Change")));
     else c.append(el("div",{class:"chips"},CATS.map(([k,t])=>el("button",{class:cur===k?"on":"",onclick:()=>{ui.draft[l.id]=null;ui.sort=null;save(l,{cat:k,catAt:l.lastReplyAt||0});}},t))));}
+  if(!everReplied(l)&&!["booked"].includes(l.stage)&&!isCheckin(l)){const k=kindOf(l);c.append(el("div",{class:"chips",style:"margin:8px 0 0"},[["ad","Followed from ad","Ad"],["follow","Followed","Followed you"],["liked","Liked","Liked your reel"],["comment","Commented","Commented"]].map(([x,t,src])=>el("button",{class:"sm"+(k===x?" on":""),title:"How they found you: the message follows this",onclick:()=>{ui.draft[l.id]=null;save(l,{source:src,found:x},"Message changed to match");}},t))));}
   if(everReplied(l)&&!["booked"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:4px 0"},el("input",{value:l.problem||"",placeholder:"Their problem, in their words (fills Shaun's lines)",style:"flex:1",onchange:e=>save(l,{problem:e.target.value.trim()},"Saved")})));
   if(everReplied(l)&&pitchedIdx(l)<0&&l.stage!=="booked"&&!isCheckin(l)){const w=isWarm(l);c.append(el("div",{class:"chips"},[["warm","🔥 Warm: Shaun's path"],["luke","🌤 Lukewarm: warm-up"]].map(([k,t])=>el("button",{class:(k==="warm")===w?"on":"",title:k==="warm"?"They named a problem or want help: direct questions, then pitch":"They replied but named no problem: short warm-up first",onclick:()=>{ui.draft[l.id]=null;save(l,{temp:k});}},t))));}
   if(step&&everReplied(l)&&isWarm(l)&&!["booked","declined","client","closed","later"].includes(l.stage)&&!isCheckin(l)){const d=pathDone(l),said=pathSaid(l),fixSaid=(l,k,t,v)=>{const x=prompt(t+" Their words:",v);if(x!=null)save(l,{said:Object.assign({},l.said,{[k]:x.trim()})},"Saved");};c.append(el("div",{class:"nur pth"},el("b",{},"Path to the call · "+PTH.filter(x=>d[x[0]]).length+" of "+PTH.length),...PTH.map(([k,t],i)=>{const st=k==="pitch"?pitchStep(l):k;return el("div",{class:(d[k]?"ok":"")+(st===step||(k==="pitch"&&/^(w_)?pitch$/.test(step))?" now":"")},
@@ -1323,7 +1330,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();els
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
-window.__desk={restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
