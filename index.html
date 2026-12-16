@@ -317,10 +317,15 @@ function similar(a,b){const A=words(a),B=words(b);if(!A.size||!B.size)return A.s
 
 // Copy at once, inside the tap: Safari (the Desk on the Mac and iPhone) blocks whatever comes after a wait. Old way first (instant), the new way as backup.
 // The direct chat link (ig.me) only works in the phone app; on a computer Instagram answers "the link may be broken", so there it's their profile (one click on Message).
-const isPhone=()=>/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),dmLabel=l=>isPhone()||l.chat?"Copy → DM":"Copy → Profile",igLink=l=>isPhone()?"https://ig.me/m/"+encodeURIComponent(l.handle):l.chat?"https://www.instagram.com/direct/t/"+l.chat+"/":"https://www.instagram.com/"+encodeURIComponent(l.handle)+"/";
+const isPhone=()=>/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),// Laptop: the chat first. No browser lets the app see whether Instagram's page worked, so his next tap tells: Sent = it opened (dmOk); the same button again = it failed, so now the profile, remembered for that person (dmBad).
+  // Once it failed for 4 people and hardly ever worked, everyone new starts at the profile.
+  dmPending=l=>(l.igTry||0)>Date.now()-10*60e3,dmFails=()=>{const b=leads.filter(l=>l.dmBad).length,k=leads.filter(l=>l.dmOk).length;return b>=4&&k<=b/3;},
+  toProfile=l=>!isPhone()&&(dmPending(l)||(!l.chat&&!l.dmOk&&(!!l.dmBad||dmFails()))),
+  dmLabel=l=>toProfile(l)?"Copy → Profile":"Copy → DM",igLink=l=>toProfile(l)?"https://www.instagram.com/"+encodeURIComponent(l.handle)+"/":!isPhone()&&l.chat?"https://www.instagram.com/direct/t/"+l.chat+"/":"https://ig.me/m/"+encodeURIComponent(l.handle);
+function dmTapped(l){if(isPhone())return;const p=dmPending(l)?{igTry:null,dmBad:true,dmOk:false,chat:null}:toProfile(l)?null:{igTry:Date.now()};if(p)setTimeout(()=>db.collection("leads").doc(l.id).update(p),500);}
 // A chat's own web address, pasted once (anywhere on the Desk, for the person on top): from then on the laptop opens the chat itself.
 const chatId=t=>(/instagram\.com\/direct\/t\/(\d{6,})/.exec(String(t||""))||[])[1];
-function saveChat(l,id){const o=leads.find(x=>x.chat===id&&x.id!==l.id);if(o)return toast("That chat is already saved for "+(fname(o)||"@"+o.handle));save(l,{chat:id},"Chat saved: the laptop now opens it directly",true);}
+function saveChat(l,id){const o=leads.find(x=>x.chat===id&&x.id!==l.id);if(o)return toast("That chat is already saved for "+(fname(o)||"@"+o.handle));save(l,{chat:id,igTry:null,dmBad:false},"Chat saved: the laptop now opens it directly",true);}
 // Pasting anywhere: Safari only sends a paste outside a text field when "beforepaste" is claimed; the field on the card always works.
 document.addEventListener("beforepaste",e=>{const t=e.target;if(!(t&&t.matches&&t.matches("input,textarea,[contenteditable]")))e.preventDefault();});
 document.addEventListener("paste",e=>{const d=e.clipboardData,id=d&&chatId(d.getData("text/plain")||d.getData("text/uri-list")||d.getData("text"));if(!id||e.target.closest&&e.target.closest(".chatin"))return;const c=e.target.closest&&e.target.closest(".card[data-id]"),l=leads.find(x=>x.id===(c?c.dataset.id:ui.work));e.preventDefault();e.stopPropagation();if(!l)return toast("Open the person's card first, then paste the chat link");saveChat(l,id);},true);
@@ -488,6 +493,7 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
   if(!custom&&!MANUAL.has(step)&&STEP_INFO[step]){const tpl=toTemplate(text,l),lang=isPl(l)||isPlText(text)?"pl":"en";
     if(!v||(!v.locked&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:null;}}  // an edit stays with this person; it's for everyone only when he taps Remember, Keep both or Save as an alternative (16 Dec)
   if(used){bumpLine(used,x=>({sent:(x.sent||0)+1}));p.lastVar=used;p.varHist=(l.varHist||[]).concat([used]).slice(-20);p.credited=false;}
+  if(dmPending(l)){p.igTry=null;p.dmOk=true;}
   p.log=logged(l,Object.assign({t:now,what},PTH_RX[step]||/^deliver_/.test(step)?{step}:{}),...extra);
   if(live)aiScore(l);
   ui.draft[l.id]=null;const go=nextUp(l);workDone(l);
@@ -791,11 +797,11 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
         el("button",{class:"danger",title:"Stop using this version (restore it under What's working)",onclick:async()=>{if(!confirm("Delete this version for future leads? You can restore it under What's working."))return;await db.collection("lines").doc(cv.id).update({retired:true,retiredWhy:"deleted by you",pinned:false});ui.draft[l.id]=null;toast("Version deleted");}},"🗑 Delete version")])));
       if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
       c.append(el("div",{class:"acts"},el("button",{class:"ink grow",onclick:e=>{const b=e.currentTarget;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},"Copy"),
-        l.handle?el("a",{class:"abtn grow",href:igLink(l),target:"_blank",rel:"noopener",title:isPhone()||l.chat?"Copies the message and opens your Instagram chat with them":"Copies the message and opens their profile: click Message there, then paste",onclick:e=>{const b=e.currentTarget;if(ta.value.trim())copyNow(fillSaid(ta.value,l));b.textContent=ta.value.trim()?"Copied ✓":"Opening…";setTimeout(()=>{b.textContent=dmLabel(l);},2500);}},dmLabel(l)):null,
+        l.handle?el("a",{class:"abtn grow",href:igLink(l),target:"_blank",rel:"noopener",title:!toProfile(l)?"Copies the message and opens your Instagram chat with them":"Copies the message and opens their profile: click Message there, then paste",onclick:e=>{const b=e.currentTarget;if(ta.value.trim())copyNow(fillSaid(ta.value,l));dmTapped(l);b.textContent=ta.value.trim()?"Copied ✓":"Opening…";setTimeout(()=>{b.textContent=dmLabel(l);},2500);}},dmLabel(l)):null,
         el("button",{class:"pri grow",onclick:()=>actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid)},"Sent ✓")));}}
   else if(!["parked"].includes(l.status)&&!["closed","client","declined"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Nothing planned right now."),el("button",{onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=l.stage==="booked"?"booked_chat":"question";render();}},"✎ Write a message")));
   if(!step&&l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
-  if(step&&l.handle&&!l.chat&&!isPhone())c.append(el("input",{class:"chatin",style:"width:100%;margin-top:10px",placeholder:"Paste this chat's Instagram address here, to open it directly","aria-label":"Chat address",oninput:e=>{const v=e.target.value,id=chatId(v);if(id){e.target.blur();saveChat(l,id);}else if(v.length>12)toast(/instagram\.com/.test(v)?"Open the chat itself first: its address has /direct/t/ and a number in it":"That isn't an Instagram chat address");}}));
+  if(step&&l.handle&&!l.chat&&toProfile(l)&&!dmPending(l))c.append(el("input",{class:"chatin",style:"width:100%;margin-top:10px",placeholder:"Paste this chat's Instagram address here, to open it directly","aria-label":"Chat address",oninput:e=>{const v=e.target.value,id=chatId(v);if(id){e.target.blur();saveChat(l,id);}else if(v.length>12)toast(/instagram\.com/.test(v)?"Open the chat itself first: its address has /direct/t/ and a number in it":"That isn't an Instagram chat address");}}));
   const more=el("div",{class:"more"},
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
     el("button",{onclick:()=>actLiked(l)},"❤️ Liked it"),
@@ -1352,7 +1358,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();els
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
-window.__desk={chooseVersion,isSeen,factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={igLink,dmLabel,chooseVersion,isSeen,factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
