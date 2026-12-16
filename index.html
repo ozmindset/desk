@@ -34,8 +34,11 @@ header{padding:18px 0 6px}
 h1{font-size:34px;line-height:1.05;margin:0;font-weight:600;letter-spacing:-.02em}
 .sub{color:var(--mut);font-size:15px;margin-top:4px}
 .scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:16px 0 8px;border-top:2px solid var(--ink)}
-.scale div{padding:8px 6px 0;border-left:1px solid var(--line)}
-.scale div:first-child{border-left:0}
+header{position:relative}.scale .cell{padding:8px 6px 4px;border:0;border-left:1px solid var(--line);border-radius:0;background:none;color:inherit;text-align:left;display:block;min-height:0;font:inherit;width:100%}.scale button.cell{cursor:pointer}.scale button.cell span{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}.scale button.cell:hover span{text-decoration-color:var(--acc)}
+#who{position:absolute;left:0;right:0;z-index:15;margin:0;max-height:50vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+#dayBar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:12px}#dayBar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.mini{display:flex;width:100%;gap:10px;align-items:center;text-align:left;padding:10px 14px;margin:6px 0;min-height:56px;color:var(--ink);font:inherit;font-size:16px;cursor:pointer}.mini>span:first-child{flex:1;min-width:0}.mini .l2{display:block;color:var(--mut);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .st{flex:none;max-width:42%;font-size:14px;color:var(--mut);text-align:right}
+.scale .cell:first-child{border-left:0}
 .scale b{display:block;font-size:26px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
 .scale span{font-size:15px;color:var(--mut)}
 .scale .hot b{color:var(--acc)}
@@ -93,7 +96,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prog i{display:block;height:4px;background:var(--acc);width:0;transition:width .3s}
 .empty{color:var(--mut);font-size:16px;padding:6px 0}
 @media (prefers-reduced-motion:reduce){.prog i{transition:none}}
-@media(max-width:600px){.scale{grid-template-columns:repeat(3,minmax(0,1fr))}.scale div:nth-child(4){border-left:0}.scale b{font-size:22px}h1{font-size:30px}}
+@media(max-width:600px){.scale{grid-template-columns:repeat(3,minmax(0,1fr))}.scale .cell:nth-child(4){border-left:0}.scale b{font-size:22px}h1{font-size:30px}}
 .nur{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.nur b{grid-column:1/-1;font-size:15px;margin-bottom:2px}.nur div{display:flex;align-items:center;gap:8px;min-width:0}.nur input{width:20px;height:20px;flex:none;margin:0}.nur button{border:0;background:none;padding:8px 0;min-height:36px;text-align:left;font-size:15px;line-height:1.25;color:var(--ink);font-weight:500}.nur .ok button{color:var(--mut)}.nur.pth{grid-template-columns:1fr}.nur.pth div{flex-wrap:wrap;gap:0 8px}.nur.pth .q{flex:1 1 100%;margin:0 0 6px 28px;padding:2px 0 2px 10px;min-height:0;border-left:2px solid var(--acc);border-radius:0;color:var(--ink)!important;font-weight:400!important;text-decoration:none!important;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.nur.pth .q.add{border-color:transparent;color:var(--mut)!important}.nur .now button{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .vidcard{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(51,224,122,.45);background:rgba(51,224,122,.08)}.alts button{font-size:15px}
 .mgr{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:14px 0;border-top:1px solid rgba(127,127,127,.25);font-size:16px}.mgr .tag{font-size:14px;font-weight:700;padding:2px 7px;border-radius:8px;margin-top:2px}.mgr.fix .tag{background:rgba(255,120,80,.18);color:#ff8a5c}.mgr.idea .tag{background:rgba(51,224,122,.15);color:#33E07A}
@@ -143,10 +146,10 @@ body.chat-open .aibar{display:none}
  body.chat-open .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}body.chat-open:has(#bulk) #toast{top:calc(74px + env(safe-area-inset-top,0px))}
  .aimsgs{padding:12px 16px}#mgrV{padding:4px 16px 20px}.aifoot{padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px))}body.kb .aifoot{padding-bottom:10px}
  #aiStart{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#aiStart button{flex:0 0 auto;white-space:nowrap}
- #aiHead .w,#aiTabs .w{display:none}.card{padding:16px}.mine{margin-left:0}
+ #aiHead .w,#aiTabs .w{display:none}#aiTabs button{font-size:15px;margin-right:8px}.card{padding:16px}.mine{margin-left:0}
 }
 select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit;font-size:15px;max-width:100%}
-.mgr.ai .tag{background:rgba(140,110,255,.18);color:#a990ff}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}button.quiet{border-color:transparent;background:none;color:var(--mut)}.mgr.ai .tag{background:rgba(140,110,255,.18);color:#a990ff}
 #bulk button{flex:none}#bulk::-webkit-scrollbar{display:none}
 </style>
 </head>
@@ -156,6 +159,7 @@ select{min-height:40px;border:1px solid var(--line);border-radius:10px;backgroun
   <h1>Follow-up Desk</h1>
   <div class="sub" id="sub">Shaun's path, on your devices. No Claude, no tokens.</div>
   <div class="scale" id="scale"></div>
+  <div id="dayBar" role="presentation"></div><div class="note" id="dayTxt" style="margin:4px 0 0"></div>
   <div class="bar" id="topbar"></div>
 </header>
 <div id="banner"></div>
@@ -400,7 +404,7 @@ function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map
 function cutoff(){const now=Date.now();return tpls.mergeDay===dayKey(now)?endOfDay(now):now;}
 // One-window day: each person once. Messaged since it was switched on = done for today (unless moved to due by hand after that).
 function doneInWindow(l){if(tpls.mergeDay!==dayKey(Date.now())||!l.lastSentAt)return false;const on=((S.c.templates||{}).mergeDay||{})._u||0;const last=W((l.log||[])[(l.log||[]).length-1]);return l.lastSentAt>=on&&!/^due moved/.test(last);}
-function bucket(l){if(l.status==="parked"||["closed","client"].includes(l.stage))return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return "live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
+function bucket(l){if(l.status==="parked"||["closed","client"].includes(l.stage))return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0)?"soon":"live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
 function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");}
 
 // ===== Saving =====
@@ -465,7 +469,7 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
 function clearQ(){ui.qAuto=false;if(ui.q||$("q").value){ui.q="";$("q").value="";}}
 function workDone(l){if(ui.work===l.id)ui.work=null;clearQ();}
 function nextUp(l){const ids=[...document.querySelectorAll("#lists [data-id]")].map(c=>c.dataset.id),after=ids.slice(ids.indexOf(l.id)+1);
-  return()=>{if(ui.q||ui.sel)return;setTimeout(()=>{const todo=id=>{const x=leads.find(y=>y.id===id);return x&&["live","due"].includes(bucket(x));};const id=todo(l.id)?l.id:after.find(todo)||ids.find(todo)||[...document.querySelectorAll("#lists [data-id]")].map(c=>c.dataset.id).find(todo);const c=id&&document.querySelector('#lists [data-id="'+CSS.escape(id)+'"]');if(!c)return;
+  return()=>{if(ui.q||ui.sel)return;setTimeout(()=>{const todo=id=>{const x=leads.find(y=>y.id===id);return x&&["live","due"].includes(bucket(x));};const id=todo(l.id)?l.id:after.find(todo)||ids.find(todo)||[...document.querySelectorAll("#lists [data-id]")].map(c=>c.dataset.id).find(todo);if(id&&compact()){ui.work=id;render();}const c=id&&document.querySelector('#lists [data-id="'+CSS.escape(id)+'"]');if(!c)return;
     const t=c.getBoundingClientRect().top;if(t>=0&&t<innerHeight*.25)return;c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});},80);};}
 // One touch a day until the call. Calls from 16:00 are mostly the Americas: 9:00 here is night there, so 12:30.
 function bookedDue(l,now){const c=l.callAt;if(!c)return null;const d=nurDone(l),late=new Date(c).getHours()>=16,at=t=>new Date(t).setHours(late?12:9,late?30:0,0,0);
@@ -706,7 +710,7 @@ function stageLabel(l){return {opener:"Opener",rapport:"Talking",qualify:"Qualif
 function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step=(ui.alt&&ui.alt[altKey])||(dr&&dr.touched&&dr.len===(l.log||[]).length&&dr.step)||nextStep(l),live=l.status==="your_move";const info=STEP_INFO[step]||["",""];const n=fname(l);
   const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id});
   c.append(el("div",{class:"top"},el("div",{},el("div",{class:"who"},n||l.name||"No name yet",l.handle?el("a",{href:"https://instagram.com/"+encodeURIComponent(l.handle),target:"_blank",rel:"noopener"},"@"+l.handle):null),
-      el("div",{class:"meta"},[l.source,l.stage==="booked"&&l.callAt?"Call "+fmtWhen(l.callAt):null,l.status==="waiting"&&l.nextDueAt?"Due "+fmtWhen(l.nextDueAt):null].filter(Boolean).join(" · "))),
+      el("div",{class:"meta"},[l.source,l.stage==="booked"&&l.callAt?"Call "+fmtWhen(l.callAt):null,l.status==="waiting"&&l.nextDueAt?"Due "+fmtWhen(l.nextDueAt):null,live&&l.lastReplyAt?"Replied "+agoTxt(l.lastReplyAt):null].filter(Boolean).join(" · "))),
     live?null:el("span",{class:"chip",style:"flex:none"},stageLabel(l))));
   if(!n)c.append(el("div",{class:"row",style:"margin-top:10px"},el("input",{placeholder:"Their first name (every DM carries it)",style:"flex:1",onkeydown:e=>{if(e.key==="Enter")e.target.nextSibling.click();}}),el("button",{class:"ink",onclick:e=>{const v=e.target.previousSibling.value.trim();if(v)save(l,{name:v},"Name saved");}},"Save")));
   if(/backlog/i.test(l.source||"")&&isUnsent(l))c.append(el("div",{class:"warn"},"Backlog follower: open the chat first. Talked before? Park them."));
@@ -763,6 +767,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
   const more=el("div",{class:"more"},
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
     el("button",{onclick:()=>actLiked(l)},"❤️ Liked it"),
+    l.stage!=="booked"&&["live","due"].includes(bucket(l))?el("button",{title:"Not today: back tomorrow at 9:00",onclick:async()=>{const t=new Date();t.setDate(t.getDate()+1);t.setHours(9,0,0,0);const go=nextUp(l);workDone(l);if(await save(l,{nextDueAt:t.getTime(),...(live?{}:{status:"waiting"}),...(live?{snooze:t.getTime()}:{}),log:logged(l,"due moved to tomorrow 9:00")},"Moved to tomorrow 9:00",true))go();}},"⏭ Tomorrow"):null,
     l.stage!=="booked"?el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Booked"):el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Call time"),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="later"?null:"later";render();}},"Later…"),
     el("button",{onclick:()=>openAI("About @"+(l.handle||l.id)+": ")},"💬 Ask manager"),
@@ -840,12 +845,23 @@ function dayStats(key){const lo=new Date(key+"T00:00").getTime(),hi=lo+DAY;const
   for(const l of leads){const h=l.handle||l.id;for(const e of (l.log||[])){const t=e.t||0;if(t<lo||t>=hi)continue;const w=W(e).toLowerCase();
     if(isRep(w))S.replies.add(h);else if(isSend(w)){S.reached.add(h);if(w.startsWith("first message"))S.openers.add(h);if(/calendly\.com/.test(w))S.links.add(h);if(/youtu\.be\/ggdpqijyjts/.test(w))S.assets.add(h);}
     if(w.startsWith("call pitched"))S.pitched.add(h);if(w.startsWith("call booked"))S.booked.add(h);}}
-  const o={};for(const k in S)o[k]=S[k].size;return o;}
+  const o={who:S};for(const k in S)o[k]=S[k].size;return o;}
+// Tap (or hover on the Mac) a number to see who it is; tap a name to open their card.
+function openCard(l){ui.work=l.id;clearQ();render();jumpTo(l);}
+let whoT=null;function whoHide(now){clearTimeout(whoT);const go=()=>{const b=$("who");if(b)b.remove();};if(now)go();else whoT=setTimeout(go,300);}
+function whoShow(key,title,set,at,pin){clearTimeout(whoT);const old=$("who");if(old){const same=old.dataset.k===key;if(same&&!pin)return;if(same&&old.dataset.pin){old.remove();return;}old.remove();}
+  const ls=[...set].map(h=>leads.find(l=>(l.handle||l.id)===h)).filter(Boolean),b=el("div",{id:"who",class:"panel",role:"dialog","aria-label":title,onmouseenter:()=>clearTimeout(whoT),onmouseleave:()=>{if(!b.dataset.pin)whoHide();}},
+    el("div",{class:"row",style:"justify-content:space-between;margin:0 0 6px"},el("b",{},title+" ("+ls.length+")"),el("button",{class:"sm","aria-label":"Close",onclick:()=>whoHide(true)},"✕")),
+    ls.length?el("div",{class:"chips",style:"margin:0"},ls.map(l=>el("button",{class:"sm",onclick:()=>{whoHide(true);openCard(l);}},fname(l)?el("span",{},fname(l)+" ",l.handle?el("span",{style:"color:var(--mut)"},"@"+l.handle):""):"@"+(l.handle||l.id)))):el("p",{class:"note"},"Nobody yet today."));
+  b.dataset.k=key;if(pin)b.dataset.pin="1";$("scale").after(b);b.style.top=($("scale").offsetTop+$("scale").offsetHeight+4)+"px";}
+document.addEventListener("click",e=>{const b=$("who");if(b&&!b.contains(e.target)&&!e.target.closest("#scale"))b.remove();});
 function renderTop(){const s=dayStats(dayKey(Date.now()));const due=leads.filter(l=>bucket(l)==="due").length,live=leads.filter(l=>bucket(l)==="live").length;
   // The count on the app icon (Home Screen / Dock): people waiting on you now. Needs notifications allowed once (Settings).
   try{if(navigator.setAppBadge&&loaded){const n=live+due;if(n!==renderTop.badge){renderTop.badge=n;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});}}}catch(_){}
-  const cell=(v,t,hot)=>el("div",{class:hot?"hot":""},el("b",{},String(v)),el("span",{},t));
-  $("scale").replaceChildren(cell(live+due,"to do now",true),cell(s.reached,"reached today"),cell(s.replies,"replied"),cell(s.reached?Math.round(100*s.replies/s.reached)+"%":"–","reply rate"),cell(s.pitched,"pitched"),cell(s.booked,"booked"));
+  const cell=(v,t,hot,key,title)=>{const go=key==="todo"?()=>$("lists").scrollIntoView({behavior:"smooth",block:"start"}):key?e=>whoShow(key,title,s.who[key],e.currentTarget,true):null;
+    return el(go?"button":"div",{class:"cell"+(hot?" hot":""),onclick:go,title:key&&key!=="todo"?"See who":null,onmouseenter:key&&key!=="todo"&&matchMedia("(hover:hover)").matches?e=>whoShow(key,title,s.who[key],e.currentTarget):null,onmouseleave:()=>{const b=$("who");if(b&&!b.dataset.pin)whoHide();}},el("b",{},String(v)),el("span",{},t));};
+  $("scale").replaceChildren(cell(live+due,"to do now",true,"todo"),cell(s.reached,"reached today",false,"reached","Reached today"),cell(s.replies,"replied",false,"replies","Replied today"),cell(s.reached?Math.round(100*s.replies/s.reached)+"%":"–","reply rate"),cell(s.pitched,"pitched",false,"pitched","Pitched today"),cell(s.booked,"booked",false,"booked","Booked today"));
+  {const left=live+due,all=left+s.reached,pc=all?Math.round(100*s.reached/all):0;$("dayBar").replaceChildren(el("i",{style:"width:"+pc+"%"}));$("dayBar").title=s.reached+" done today, "+left+" to go";$("dayTxt").textContent=all?(left?s.reached+" done today · "+left+" to go":"All done for now · "+s.reached+" reached today"):"";}
   const merged=tpls.mergeDay===dayKey(Date.now());const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copied ✓";}catch(_){toast(t);}};
   $("topbar").replaceChildren(
     el("button",{class:merged?"pri sm":"sm",onclick:async()=>{await db.collection("templates").doc("mergeDay").set({text:merged?"":dayKey(Date.now())});}},merged?"Today: one window ✓":"Make today one window"),
@@ -885,6 +901,12 @@ function renderWants(){const box=$("wantsIn");if(!box)return;const all=wantsAll(
     ...part("About what you help with",open.filter(w=>w.fit!==false)),...part("Other topics",open.filter(w=>w.fit===false)),...part("Made",done.slice(0,20)),...(open.length||done.length?[]:[el("p",{class:"empty"},"No requests yet.")]));}
 
 // ===== Render =====
+// How close to a call: booked, pitched, warm, lukewarm, no answer yet, not messaged yet.
+const near=l=>l.stage==="booked"?0:pitchedIdx(l)>=0?1:everReplied(l)?(isWarm(l)?2:3):isUnsent(l)?5:4;
+const FILT=[["all","All",()=>true],["pitched","Pitched",l=>near(l)<=1],["warm","🔥 Warm",l=>near(l)===2],["luke","🌤 Lukewarm",l=>near(l)===3],["quiet","No answer yet",l=>near(l)===4],["new","First message",l=>near(l)===5]];
+const compact=()=>localStorage.getItem("desk.compact")==="1";
+function mini(l){const t=(lastReplies(l,1)[0]||"").replace(/\s+/g," "),m=(lastMine(l)||"").replace(/\s+/g," ");return el("button",{class:"card mini"+(l.status==="your_move"?" live":""),"data-id":l.id},el("span",{},el("b",{},fname(l)||"@"+(l.handle||l.id)),fname(l)&&l.handle?el("span",{style:"color:var(--mut)"}," @"+l.handle):"",el("span",{class:"l2"},t?"“"+t+"”":m?"You: "+m:"Not messaged yet")),el("span",{class:"st"},(STEP_INFO[nextStep(l)]||[stageLabel(l)])[0]));}
+const agoTxt=t=>{const h=Math.round((Date.now()-t)/H);return h<1?"just now":h<48?h+" h ago":Math.round(h/24)+" days ago";};
 const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["soon","Coming up",false],["later","Later (a date they gave, or a month on)",false],["declined","Call declined (check-up waves only)",false],["parked","Parked and closed",false]];
 const shown={live:true,due:true};
 // ===== Manager: checks the Desk on every open/sync and notes what doesn't make sense or could be better. Plain code, no AI, zero tokens. =====
@@ -921,11 +943,12 @@ function renderMgr(){const box=$("mgrIn"),sum=$("tabMgr");if(!box||!loaded)retur
   AI.todo=ns.length+sg.length;sum.textContent="To check"+(AI.todo?" ("+AI.todo+")":"");renderFab();box.replaceChildren();
   for(const x of sg)box.append(el("div",{class:"mgr ai"},el("span",{class:"tag"},"AI"),el("div",{style:"flex:1"},el("b",{},x.title),el("div",{class:"note",style:"margin:2px 0"},x.why),(x.actions||[]).length?el("div",{class:"note",style:"margin:0"},(x.actions||[]).map(a=>el("div",{},"• "+aiDescribe(a.tool,a.input||{}).split("\n")[0].slice(0,110)))):null,
       el("div",{class:"chips",style:"margin-top:4px"},(x.actions||[]).length?el("button",{class:"sm pri",onclick:()=>aiApplySugg(x)},"Apply"):null,el("button",{class:"sm",onclick:()=>openAI("About your suggestion “"+x.title+"”: ")},"Discuss"),el("button",{class:"sm",onclick:()=>db.collection("aiSugg").doc(x.id).update({status:"dismissed"})},"Dismiss")))));
-  if(!ns.length){if(!sg.length)box.append(el("p",{class:"note"},"Nothing odd on the Desk right now."));return;}
+  const ll=learned(),lbox=()=>{if(ll.length)box.append(el("details",{style:"margin-top:14px"},el("summary",{},"What the manager has learned ("+ll.length+")"),...ll.map(x=>el("div",{class:"mgr"},el("div",{style:"flex:1"},x.text),el("button",{class:"sm",onclick:()=>db.collection("mgrLearn").doc(x.id).update({_del:true})},"Remove")))));};
+  if(!ns.length){if(!sg.length)box.append(el("p",{class:"note"},"Nothing odd on the Desk right now."));lbox();return;}
   for(const n of ns.slice(0,12))box.append(el("div",{class:"mgr "+n.kind},el("span",{class:"tag"},n.kind==="fix"?"Fix":"Idea"),el("div",{style:"flex:1"},n.text,
       n.ls.length?el("div",{class:"chips",style:"margin-top:4px"},n.ls.slice(0,6).map(l=>el("button",{class:"sm",onclick:()=>jumpTo(l)},"@"+(l.handle||l.id)))):null),
     el("button",{class:"sm",title:"Hide this note",onclick:()=>{mgrSeen[n.id]=Date.now();db.collection("mgr").doc("seen").set({ids:mgrSeen});renderMgr();}},"Got it")));
-  if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));}
+  if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));lbox();}
 function render(){if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
   const wEl=()=>ui.work&&document.querySelector('#lists [data-id="'+CSS.escape(ui.work)+'"]'),w0=wEl(),y0=w0&&w0.getBoundingClientRect().top;
   renderTop();const q=fold(ui.q);const box=$("lists");box.replaceChildren();
@@ -934,15 +957,15 @@ function render(){if(document.activeElement&&document.activeElement.tagName==="T
   const wl=!q&&!ui.sel&&ui.work?leads.find(l=>l.id===ui.work):null;
   if(wl)box.append(el("h2",{class:"acc"},el("span",{},"Working on now"),el("button",{class:"sm",style:"margin-left:auto;min-height:30px",title:"Back to its place in the list",onclick:()=>{ui.work=null;render();}},"Put back")),card(wl));
   const groups={};for(const l of pool)if(l!==wl)(groups[bucket(l)]=groups[bucket(l)]||[]).push(l);
-  const near=l=>l.stage==="booked"?0:pitchedIdx(l)>=0?1:everReplied(l)?(isWarm(l)?2:3):isUnsent(l)?5:4;
   const order={live:(a,b)=>(catOf(b)==="yes")-(catOf(a)==="yes")||near(a)-near(b)||(a.lastReplyAt||0)-(b.lastReplyAt||0),due:(a,b)=>near(a)-near(b)||(a.nextDueAt||0)-(b.nextDueAt||0),booked:(a,b)=>(a.callAt||9e15)-(b.callAt||9e15),soon:(a,b)=>(a.nextDueAt||0)-(b.nextDueAt||0),later:(a,b)=>(a.nextDueAt||0)-(b.nextDueAt||0)};
-  for(const [k,t,acc] of SECTIONS){const g=(groups[k]||[]).sort(order[k]||((a,b)=>(b.lastSentAt||0)-(a.lastSentAt||0)));if(!g.length&&!acc)continue;const open=q?true:!!shown[k];
+  for(const [k,t,acc] of SECTIONS){const all0=groups[k]||[],fl=k==="due"&&!q&&ui.filt&&ui.filt!=="all"?FILT.find(f=>f[0]===ui.filt):null;const g=(fl?all0.filter(fl[2]):all0).sort(order[k]||((a,b)=>(b.lastSentAt||0)-(a.lastSentAt||0)));if(!g.length&&!acc)continue;const open=q?true:!!shown[k];
     const h=el("h2",{class:acc?"acc":""},el("span",{},t),el("span",{class:"n"},String(g.length)));
     if(!acc&&!q){h.style.cursor="pointer";h.append(el("span",{class:"note",style:"margin:0"},open?"hide":"show"));h.addEventListener("click",()=>{shown[k]=!shown[k];render();});}
     if(g.length>1&&open)h.append(el("button",{class:"sm",style:"margin-left:auto;min-height:30px",onclick:e=>{e.stopPropagation();if(ui.sel&&ui.sel.sec===k){ui.sel=null;}else ui.sel={sec:k,ids:new Set()};render();}},ui.sel&&ui.sel.sec===k?"Done selecting":"Select"));
-    box.append(h);if(!g.length){box.append(el("p",{class:"empty"},k==="live"?"No one waiting on you.":"All clear. Nothing due."));continue;}
+    box.append(h);if(k==="due"&&!q&&all0.length>3)box.append(el("div",{class:"chips",style:"margin:4px 0 8px"},FILT.map(([f,n,fn])=>{const c=all0.filter(fn).length;return f==="all"||c?el("button",{class:(ui.filt||"all")===f?"on":"",onclick:()=>{ui.filt=f;render();}},n+(f==="all"?"":" "+c)):null;}),el("button",{style:"margin-left:auto","aria-pressed":compact()?"true":"false",title:"One line per person; tap to open",onclick:()=>{localStorage.setItem("desk.compact",compact()?"0":"1");render();}},compact()?"Show full cards":"Compact list")));
+    if(!g.length&&fl){box.append(el("p",{class:"empty"},"Nobody here right now."));continue;}if(!g.length){box.append(el("p",{class:"empty"},k==="live"?"No one waiting on you.":"All clear. Nothing due."));continue;}
     if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;box.append(el("div",{class:"chips"},el("button",{class:"sm",onclick:()=>{g.forEach(l=>ids.add(l.id));render();}},"All "+g.length),el("button",{class:"sm",onclick:()=>{ids.clear();render();}},"None")));}
-    if(open)for(const l of g.slice(0,k==="parked"||k==="soon"?80:400)){const c=card(l);if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;c.prepend(el("label",{class:"row",style:"margin:0 0 6px;gap:8px;font-size:14px;color:var(--mut)"},el("input",{type:"checkbox",style:"width:22px;height:22px",checked:ids.has(l.id),onchange:e=>{if(e.target.checked)ids.add(l.id);else ids.delete(l.id);renderBulk();}}),"Select"));}box.append(c);}
+    if(open)for(const l of g.slice(0,k==="parked"||k==="soon"?80:400)){const c=compact()&&!q&&!ui.sel&&["live","due","soon","parked"].includes(k)?mini(l):card(l);if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;c.prepend(el("label",{class:"row",style:"margin:0 0 6px;gap:8px;font-size:14px;color:var(--mut)"},el("input",{type:"checkbox",style:"width:22px;height:22px",checked:ids.has(l.id),onchange:e=>{if(e.target.checked)ids.add(l.id);else ids.delete(l.id);renderBulk();}}),"Select"));}box.append(c);}
     const cap=k==="parked"||k==="soon"?80:400;if(open&&g.length>cap)box.append(el("p",{class:"note"},"Showing "+cap+" of "+g.length+". Search to find anyone else."));}
   renderBulk();
   const w1=wEl();if(w0&&w1){const dy=w1.getBoundingClientRect().top-y0;if(Math.abs(dy)>2)window.scrollBy(0,dy);}
@@ -967,7 +990,10 @@ $("q").addEventListener("input",e=>{ui.qAuto=false;ui.q=e.target.value;render();
 // Mac shortcuts: "/" search, "m" manager, Esc clears the search. Never while typing.
 document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="Escape"&&t===$("q")&&ui.q){ui.q="";$("q").value="";render();return;}if(typing)return;
-  if(e.key==="/"){e.preventDefault();$("q").focus();window.scrollTo({top:$("q").offsetTop-80,behavior:"smooth"});}else if(e.key==="m"){e.preventDefault();openAI();}});
+  if(e.key==="/"){e.preventDefault();$("q").focus();window.scrollTo({top:$("q").offsetTop-80,behavior:"smooth"});}else if(e.key==="m"){e.preventDefault();openAI();}
+  else if(/^[crt]$/.test(e.key)&&ui.work){const c=document.querySelector('#lists [data-id="'+CSS.escape(ui.work)+'"]'),b=c&&[...c.querySelectorAll("button")].find(b=>({c:/^Copy → DM/,r:/^They replied/,t:/^⏭/})[e.key].test(b.textContent));if(b){e.preventDefault();b.click();}}});
+// ⌘+Enter in the message box = Sent.
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||!(e.metaKey||e.ctrlKey)||!e.target.matches||!e.target.matches("textarea.msgbox"))return;e.preventDefault();const b=[...e.target.closest(".card").querySelectorAll("button")].find(b=>/^Sent/.test(b.textContent));e.target.blur();if(b)b.click();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ai").open&&$("ai").contains(document.activeElement)){e.preventDefault();$("ai").close();}});
 $("handles").addEventListener("keydown",e=>{if(e.key==="Enter")addFromText();});
 $("handles").addEventListener("change",addFromText);
@@ -1159,7 +1185,28 @@ async function aiApplySugg(sg,quiet){if(sg.status&&sg.status!=="open")return;sg.
 async function aiUndoSugg(sg){for(const id in (sg.undo||{}))await restoreLead(id,sg.undo[id]);await db.collection("aiSugg").doc(sg.id).update({status:"undone"});toast("Undone");}
 function aiChat(){return Object.entries(S.c.aiChat||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>a.at-b.at);}
 const aiWaiting=()=>aiChat().some(d=>d.role==="user"&&d.status==="new"&&Date.now()-d.at<20*60000);
-async function aiAsk(text){text=String(text||"").trim();if(!text)return;if(!cfg)return toast("Connect the app first (Settings)");const now=Date.now(),id="u"+now.toString(36);AI.lastAsk=now;
+// Questions the app can answer itself, at once and exactly (also when the Mac is off). Anything with a task or a why in it goes to the AI.
+function instant(q){const t=fold(q).replace(/[’']/g,"").replace(/\s+/g," ").trim();if(t.length>110||/\b(park|move|retire|write|draft|add|delete|remove|change|make|order|sort|start|fix|book|log|why|should|better|yesterday|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|not|except)\b/.test(t))return "";
+  const s=dayStats(dayKey(Date.now())),tag=l=>(fname(l)?fname(l)+" ":"")+"@"+(l.handle||l.id),of=k=>[...s.who[k]].map(h=>leads.find(l=>(l.handle||l.id)===h)).filter(Boolean).map(tag).join(", ")||"nobody yet";
+  const act=leads.filter(l=>l.status!=="parked"&&!["client","closed","declined"].includes(l.stage)),eod=endOfDay(Date.now()),now=leads.filter(l=>["live","due"].includes(bucket(l))),later=act.filter(l=>!["live","due"].includes(bucket(l))&&l.status==="waiting"&&l.nextDueAt&&l.nextDueAt<=eod);
+  const row=(l,i)=>{const st=nextStep(l),v=st&&!MANUAL.has(st)?chooseVersion(l,st):null,said=lastReplies(l,1)[0];return (i+1)+". "+tag(l)+" · "+(STEP_INFO[st]||[stageLabel(l)])[0]+(said?" · said: "+said.replace(/\s+/g," ").replace(/["“”]/g,"").slice(0,90):"")+(v?"\n\nSend @"+(l.handle||l.id)+":\n\n“"+fill(v.text,l).replace(/["“”]/g,"'")+"”":"");};
+  if(/^(how did today go|todays numbers|(my )?numbers( for)? today)/.test(t))return "Today so far: "+s.reached+" reached, "+s.replies+" replied, "+s.pitched+" pitched, "+s.booked+" booked.\nReplied: "+of("replies")+".\nStill to do: "+now.length+" now, "+later.length+" later today.";
+  if(/^(who|how many)( people| leads)? (have )?(replied|answered|wrote back)( to me)?( so far)?( today)?\??$/.test(t)||/^how many replies( today| so far)*\??$/.test(t))return s.replies+" replied today: "+of("replies")+".";
+  if(/^(who|how many)( people| leads)? (did|have) i (reach|reached|message|messaged)( so far)?( today)?\??$/.test(t))return s.reached+" reached today: "+of("reached")+".";
+  if(/^how many( total)? (follow ?ups|people|leads)?( are| do i have)?( still)?( due| left| to do)?( today| now| tonight)?\??$/.test(t))return (now.length+later.length)+" left today: "+now.length+" open now and "+later.length+" more later today. "+s.reached+" already done.";
+  if(/^(when( is|s) my next call|next call|what calls (do i have|are booked))\??$/.test(t)){const c=leads.filter(l=>l.stage==="booked"&&l.callAt>Date.now()-H).sort((a,b)=>a.callAt-b.callAt);return c.length?c.map(l=>tag(l)+": "+fmtWhen(l.callAt)).join("\n"):"No calls booked.";}
+  if(/^who (has )?declined( a call| the call)?\??$/.test(t))return "Declined a call: "+(leads.filter(l=>l.stage==="declined").map(tag).join(", ")||"nobody")+".";
+  if(/^who(s| is| are)? (has been |have i )?pitched\??$/.test(t))return "Pitched, no yes yet: "+(act.filter(l=>l.stage==="pitched").map(tag).join(", ")||"nobody")+".";
+  if(/^who(s| is| are) (the )?(\d+ )?(people )?closest to (booking )?a call( and what do i send them|, and what do i send them)?\??$/.test(t)){const g=act.filter(l=>l.stage!=="booked").sort((a,b)=>near(a)-near(b)||(b.lastReplyAt||0)-(a.lastReplyAt||0)).slice(0,5);return "Closest to a call:\n\n"+g.map(row).join("\n\n");}
+  if(/^what needs me( right)? now\??( who first,? and what do i send\??)?$/.test(t)){const g=now.slice().sort((a,b)=>(b.status==="your_move")-(a.status==="your_move")||near(a)-near(b)||(a.nextDueAt||0)-(b.nextDueAt||0)).slice(0,5);return g.length?now.length+" people now. Start with:\n\n"+g.map(row).join("\n\n"):"Nobody right now.";}
+  return "";}
+// Corrections and rules Oskar gives it: sent along with every question from then on.
+const learned=()=>Object.entries(S.c.mgrLearn||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>b.at-a.at);
+const learn=(text,q)=>db.collection("mgrLearn").doc("l"+Date.now().toString(36)).set({text:String(text).trim().slice(0,400),q:String(q||"").slice(0,300),at:Date.now()});
+function wrongRow(d,ch){const i=ch.indexOf(d),q=d.ask||(ch.slice(0,i).reverse().find(x=>x.role==="user")||{}).text||"";return el("div",{class:"chips",style:"margin:2px 0 14px"},d.kind==="instant"?el("button",{class:"sm quiet",onclick:()=>aiAsk(q,true).then(()=>renderAI(true))},"Ask the AI instead"):el("button",{class:"sm quiet",title:"Tell it what was wrong: it remembers",onclick:async()=>{const x=prompt("What should it have said or done?");if(!x||!x.trim())return;await learn(x,q);toast("Remembered. Asking it again…");await aiAsk("That answer was wrong: "+x.trim()+"\nPlease do it again: "+q,true);renderAI(true);}},"👎 Wrong?"));}
+async function aiAsk(text,ai){text=String(text||"").trim();if(!text)return;if(!cfg)return toast("Connect the app first (Settings)");const now=Date.now(),id="u"+now.toString(36);AI.lastAsk=now;
+  const rule=!ai&&text.length<400&&/^(remember|from now on)\b[:, ]*/i.exec(text),own=rule?"Remembered: “"+text.slice(rule[0].length).trim()+"”\nYou can remove it under To check.":ai?"":instant(text);
+  if(own){if(rule)await learn(text.slice(rule[0].length),"");await db.collection("aiChat").doc(id).set({role:"user",text,at:now,status:"answered"});await db.collection("aiChat").doc("a"+now.toString(36)).set({role:"assistant",text:own,at:now+1,status:"done",kind:"instant",ask:text});renderAI(true);sync();return;}
   await db.collection("aiChat").doc(id).set({role:"user",text,at:now,status:"new"});AI.out=null;renderAI();
   try{const r=await api({op:"aiSend",id,text,at:now});AI.beat=r.beat||AI.beat;}catch(e){toast("Saved; it goes to your Mac on the next sync ("+(e.message||e)+")");}
   aiPoll();sync();}
@@ -1187,12 +1234,13 @@ function md(t){const d=el("div",{class:"aitxt"});t=String(t||"").replace(/\r/g,"
 function jumpTo(l){const find=()=>document.querySelector('#lists [data-id="'+CSS.escape(l.id)+'"]');if(!find()){ui.work=l.id;clearQ();render();}if(isSheet())setSheet("half");
   setTimeout(()=>{const c=find();if(!c)return;c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash");},60);}
 function suggBox(sid){const x=(S.c.aiSugg||{})[sid];if(!x||x._del)return null;const sg=Object.assign({id:sid},x);const st=sg.status;
-  return el("div",{class:"aipend"},el("div",{class:"note",style:"margin:0 0 4px;font-weight:600;color:var(--ink)"},sg.title),...(sg.actions||[]).slice(0,6).map(a=>el("div",{class:"note",style:"margin:0"},"• "+aiDescribe(a.tool,a.input||{}).slice(0,220))),(sg.actions||[]).length>6?el("div",{class:"note",style:"margin:0"},"and "+(sg.actions.length-6)+" more"):null,
+  return el("div",{class:"aipend"},st==="open"&&sg.confirm?el("div",{style:"font-weight:600;margin:0 0 6px"},"Check this first: "+(sg.actions||[]).length+" changes. Nothing happens until you tap Apply."):"",el("div",{class:"note",style:"margin:0 0 4px;font-weight:600;color:var(--ink)"},sg.title),...(sg.actions||[]).slice(0,6).map(a=>el("div",{class:"note",style:"margin:0"},"• "+aiDescribe(a.tool,a.input||{}).slice(0,220))),(sg.actions||[]).length>6?el("div",{class:"note",style:"margin:0"},"and "+(sg.actions.length-6)+" more"):null,
     sg.result&&(sg.actions||[]).length<=6?el("div",{class:"note",style:"margin:4px 0 0"},(st==="undone"?"Undone. ":"")+sg.result):null,
     el("div",{class:"chips",style:"margin:6px 0 0"},st==="open"?el("button",{class:"sm pri",onclick:()=>aiApplySugg(sg)},"Apply"):el("span",{class:"chip"+(st==="done"?" acc":"")},{done:"Applied ✓",approved:"Approved: building",building:"Building on your Mac…",failed:"Didn't work",undone:"Undone",dismissed:"Dismissed",applying:"Applying…"}[st]||st),
       st==="done"&&sg.undo&&Object.keys(sg.undo).length?el("button",{class:"sm",onclick:()=>aiUndoSugg(sg)},"Undo"):null,st==="open"?el("button",{class:"sm",onclick:()=>db.collection("aiSugg").doc(sid).update({status:"dismissed"})},"Dismiss"):null));}
 // The closed Manager: a thin edge on the Mac, a bar at the bottom on the phone. A dot when there's an unread answer.
-function renderFab(){const b=$("aiBtn");if(!b)return;const seen=+localStorage.getItem("desk.aiSeen")||0;const unread=aiChat().some(d=>d.role==="assistant"&&d.at>seen);const wait=aiWaiting();
+function renderFab(){const b=$("aiBtn");if(!b)return;const seen=+localStorage.getItem("desk.aiSeen")||0;const unread=aiChat().some(d=>d.role==="assistant"&&d.at>seen);const wait=aiWaiting(),ss=+localStorage.getItem("desk.supSeen")||0,sn=supChat().filter(d=>d.role==="assistant"&&d.at>ss).pop();
+  if(sn&&(sn.needs||!wait)){b.replaceChildren(el("span",{class:"dot"}),el("span",{},sn.needs?"Superagent needs your yes":"Superagent answered"));b.dataset.sup="1";return;}delete b.dataset.sup;
   const t=wait?(AI.beat&&Date.now()-AI.beat>90000?"Manager: waiting for your Mac":"Manager is working…"):unread?"Manager answered":AI.todo?"Manager · "+AI.todo+" to check":"Manager";b.replaceChildren(unread&&!wait?el("span",{class:"dot"}):"",el("span",{},t));}
 // ===== Superagent (16 Dec): messages to Claude main, the chat on Oskar's Mac (collection superChat). new → mac (the worker has it) → claude (the chat has it) → answered. It uses his Claude plan. =====
 function supChat(){return Object.entries(S.c.superChat||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>a.at-b.at);}
@@ -1202,9 +1250,12 @@ async function supAsk(text){text=String(text||"").trim();if(!text)return;if(!cfg
   await db.collection("superChat").doc(d.id).set({role:"user",text,at:now,status:"new"});renderAI(true);await sync();await supSend(d);supPoll();}
 let supT=null;function supPoll(){clearTimeout(supT);if(!supWaiting())return;const last=supChat().filter(d=>d.role==="user").pop(),age=Date.now()-last.at;supT=setTimeout(async()=>{if(!document.hidden){await sync();for(const d of supChat())if(d.role==="user"&&d.status==="new"&&Date.now()-d.at>45e3&&Date.now()-d.at<2*H)await supSend(d);renderAI();}supPoll();},age<3*60e3?8000:30000);}
 const supSay=d=>({new:"Sending…",mac:"On your Mac. Claude main picks it up when that chat is open and free.",claude:"Claude main has it and is working on it…"})[d.status]||"";
-function renderSup(force){const ch=supChat(),sig=JSON.stringify(ch.map(d=>[d.id,d.status,(d.text||"").length]));if(sig===AI.supSig&&!force)return;AI.supSig=sig;const box=$("aiMsgs"),top=box.scrollTop,atEnd=force||box.scrollHeight-top-box.clientHeight<80;AI.sig=null;
+function renderSup(force){const ch=supChat(),sig=JSON.stringify(ch.map(d=>[d.id,d.status,(d.text||"").length]));if(sig===AI.supSig&&!force)return;AI.supSig=sig;if(!document.hidden)localStorage.setItem("desk.supSeen",String(Date.now()));const box=$("aiMsgs"),top=box.scrollTop,atEnd=force||box.scrollHeight-top-box.clientHeight<80;AI.sig=null;
   box.replaceChildren(el("div",{class:"note",style:"margin:0 0 14px"},"This goes to Claude, in your main chat on the Mac. It uses your Claude plan, so keep it for what the manager can't do. Anything that sends, posts, deletes or pays still needs your yes in that chat."));
-  for(const d of ch)box.append(d.role==="user"?el("div",{class:"aime"},d.text):el("div",{class:"aibot"},md(d.text)),d.role==="user"&&d.status!=="answered"?el("div",{class:"aithink"},supSay(d)):"");box.scrollTop=atEnd?box.scrollHeight:top;}
+  for(const d of ch)box.append(d.role==="user"?el("div",{class:"aime"},d.text):el("div",{class:"aibot"},md(d.text),d.needs&&!ch.some(x=>x.at>d.at&&x.role!=="user")?yesBox(d):""),d.role==="user"&&d.status!=="answered"?el("div",{class:"aithink"},supSay(d)):"");box.scrollTop=atEnd?box.scrollHeight:top;}
+// A yes is needed in the Claude chat: on the Mac straight to Claude main, on the phone the Claude app's Code tab (Claude main is pinned there).
+const isMac=()=>/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);
+function yesBox(d){return el("div",{class:"aipend",style:"border-color:var(--acc)"},el("b",{},"This needs your yes in Claude"),el("div",{class:"note",style:"margin:4px 0 8px"},isMac()?"Opens the Claude main chat.":"Opens the Claude app: tap Code, then “Claude main”."),el("a",{class:"btn",href:isMac()&&/^claude:\/\//.test(d.link||"")?d.link:"https://claude.ai/code",target:isMac()?null:"_blank",rel:"noopener"},"Open Claude"));}
 function toSuper(q){showAI();setTab("super");const i=$("aiIn");i.value=q||"";setTimeout(()=>i.focus({preventScroll:true}),50);}
 function renderAI(force){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return;if(AI.tab==="super")return renderSup(force);AI.supSig=null;const ch=aiChat();if(!document.hidden&&AI.tab!=="mgr")localStorage.setItem("desk.aiSeen",String(Date.now()));
   const off=Date.now()-AI.beat>90000,o=AI.out;
@@ -1214,7 +1265,7 @@ function renderAI(force){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return
   if(!ch.length)box.append(el("div",{class:"aitxt"},el("p",{},"Ask about your leads, or tell me what to change:"),el("ul",{},["“park @x”","“add @y, she liked my reel”","“move everyone due tonight to tomorrow 9:00”"].map(x=>el("li",{},x))),el("p",{},"Every change can be undone.")));
   for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new"){const w=o&&(o.replyTo||[]).includes(d.id)?o:null;
         if(w&&w.text)box.append(el("div",{class:"aibot"},md(w.text),el("div",{class:"aithink"},"writing…")));else box.append(el("div",{class:"aithink"},w&&w.stage?"Your Mac is "+w.stage+"…":off?"Your Mac looks asleep or offline. It answers when it's back.":"Working on it…"));}}
-    else box.append(el("div",{class:"aibot"},md(String(d.text||"").replace("in the Manager box","under “To check”")),...(d.sugg||[]).map(suggBox).filter(Boolean),d.help?el("div",{class:"chips",style:"margin:8px 0 0"},el("button",{class:"sm",onclick:()=>toSuper(d.ask||"")},"Give it to the Superagent")):""));}
+    else box.append(el("div",{class:"aibot"},md(String(d.text||"").replace("in the Manager box","under “To check”")),...(d.sugg||[]).map(suggBox).filter(Boolean),d.help?el("div",{class:"chips",style:"margin:8px 0 0"},el("button",{class:"sm",onclick:()=>toSuper(d.ask||"")},"Give it to the Superagent")):"",d===ch[ch.length-1]&&!["review","wrap"].includes(d.kind)?wrongRow(d,ch):""));}
   box.scrollTop=atEnd?box.scrollHeight:top;}
 const isSheet=()=>matchMedia("(max-width:679.9px)").matches;
 // Phone sheet: half (the card stays usable above it) or full. The keyboard pushes it up.
@@ -1230,7 +1281,7 @@ function renderAIHead(){const on=Date.now()-AI.beat<90000,k=[on,AI.menu,aiAuto()
   $("aiMenu").hidden=!AI.menu;$("aiMenu").replaceChildren(el("button",{class:"sm",title:"When on, changes the manager makes apply at once, each with Undo",onclick:async()=>{await db.collection("templates").doc("aiAuto").set({text:aiAuto()?"off":"on"});setTimeout(renderAIHead,30);}},aiAuto()?"Apply changes by itself: on":"Apply changes by itself: off"),
     el("button",{class:"sm",onclick:async()=>{if(!confirm("Clear this chat?"))return;for(const d of aiChat())await db.collection("aiChat").doc(d.id).update({_del:true});AI.menu=false;renderAIHead();renderAI(true);}},"Clear chat"));}
 // Changes the manager made in a chat reply apply here once (on the first device that sees them), when auto-apply is on.
-function aiAutoApply(){if(!aiAuto()||!loaded||!(Date.now()-(AI.lastAsk||0)<30*60000))return;for(const [id,d] of Object.entries(S.c.aiSugg||{})){if(d._del||d.status!=="open"||!d.fromChat||Date.now()-(d.at||0)>30*60000||AI_AUTO_DONE.has(id))continue;
+function aiAutoApply(){if(!aiAuto()||!loaded||!(Date.now()-(AI.lastAsk||0)<30*60000))return;for(const [id,d] of Object.entries(S.c.aiSugg||{})){if(d._del||d.status!=="open"||!d.fromChat||Date.now()-(d.at||0)>30*60000||AI_AUTO_DONE.has(id)||d.confirm)continue;
     if((d.actions||[]).some(a=>a.tool==="app_change"))continue;AI_AUTO_DONE.add(id);aiApplySugg(Object.assign({id},d),true);}}
 const AI_AUTO_DONE=new Set();
 
@@ -1238,7 +1289,7 @@ const AI_AUTO_DONE=new Set();
 render();renderAdd();
 {const starts=[["What needs me now?","What needs me right now? Who first, and what do I send?"],["Closest to a call","Who's closest to booking a call, and what do I send them?"],["Failing lines","Which lines are failing? Write a better version for the worst one, in my voice."],["Tidy the Desk","Find cards that don't make sense (no name, stuck, wrong stage) and fix them."],["Today's numbers","How did today go? Numbers and who replied."]];
  $("aiStart").replaceChildren(...starts.map(([t,q])=>el("button",{class:"sm",onclick:()=>{aiAsk(q);renderAI(true);}},t)));
- $("aiBtn").onclick=()=>openAI();$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";if(AI.tab==="super")return void supAsk(v);aiAsk(v).then(()=>renderAI(true));renderAI(true);};db.collection("aiChat").onSnapshot(()=>renderAI());db.collection("superChat").onSnapshot(()=>renderAI());setTimeout(supPoll,4000);$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
+ $("aiBtn").onclick=()=>{if($("aiBtn").dataset.sup){showAI();setTab("super");}else openAI();};$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";if(AI.tab==="super")return void supAsk(v);aiAsk(v).then(()=>renderAI(true));renderAI(true);};db.collection("aiChat").onSnapshot(()=>renderAI());db.collection("superChat").onSnapshot(()=>renderAI());setTimeout(supPoll,4000);$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
  $("ai").addEventListener("close",()=>{document.body.classList.remove("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","0");renderFab();if(!aiWaiting())clearTimeout(AI.poll);});
  if(!CSS.supports("field-sizing","content"))$("aiIn").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=t.value?Math.min(180,t.scrollHeight+2)+"px":"";});
  $("tabChat").onclick=()=>setTab("chat");$("tabMgr").onclick=()=>setTab("mgr");$("tabSup").onclick=()=>setTab("super");$("aiIn").addEventListener("focus",()=>{if(cfg&&Date.now()-(AI.warmAt||0)>120e3){AI.warmAt=Date.now();api({op:"aiWarm"}).catch(()=>{});}});
@@ -1254,7 +1305,7 @@ for(const [id,fn] of [["adsBox",renderAds],["postsBox",renderPosts],["closeBox",
 db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
 db.collection("templates").onSnapshot(s=>{tpls={};for(const d of s.docs){const x=d.data();if(x&&typeof x.text==="string")tpls[d.id]=x.text;}render();});
 db.collection("mgr").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="seen");const ids=d&&d.data().ids||{};const cut=Date.now()-7*DAY;mgrSeen={};for(const k in ids)if(ids[k]>cut)mgrSeen[k]=ids[k];renderMgr();});
-db.collection("wants").onSnapshot(()=>{if(loaded){renderTop();renderWants();}});$("wantsBox").addEventListener("toggle",renderWants);
+db.collection("mgrLearn").onSnapshot(()=>renderMgr());db.collection("wants").onSnapshot(()=>{if(loaded){renderTop();renderWants();}});$("wantsBox").addEventListener("toggle",renderWants);
 db.collection("aiRead").onSnapshot(()=>{if(loaded)render();});
 db.collection("aiSugg").onSnapshot(()=>{renderMgr();renderAI();aiAutoApply();});
 db.collection("videos").onSnapshot(s=>{videos=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(v=>!v._del);render();});
