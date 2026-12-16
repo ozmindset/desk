@@ -71,7 +71,7 @@ h2.acc .n{background:var(--acc);color:#fff}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .acts .grow{flex:1 0 auto;white-space:nowrap}
 .more{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
-.more button{min-height:40px;font-size:15px}
+.more button{min-height:40px;font-size:15px}.more button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 .panel{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--soft)}
 .note{font-size:15px;color:var(--mut);margin:6px 0}
 .warn{font-size:15px;color:var(--acc);margin:6px 0;font-weight:500}
@@ -267,7 +267,7 @@ function versions(step,lang){const all=lines.filter(v=>v.step===step&&!v.retired
 function chooseVersion(l,step){const lang=isPl(l)?"pl":"en",key=l.id+"|"+step+"|"+(l.log||[]).length;const vs=versionsFor(l,step,lang);if(!vs.length)return null;
   if(ui.pick[key]&&vs.some(v=>v.id===ui.pick[key]))return vs.find(v=>v.id===ui.pick[key]);
   const pin=vs.find(v=>v.pinned);if(pin){ui.pick[key]=pin.id;return pin;}
-  const top=a=>{let best=null,bs=-1;for(const [v,x] of a){const s=score(x);if(s>bs){bs=s;best=v;}}return best;};let best=top(vs.filter(v=>!v.parent).map(v=>[v,v]));const fam=vs.filter(v=>v.parent===best.id);if(fam.length)best=top([[best,ownOf(best)],...fam.map(v=>[v,v])]);ui.pick[key]=best.id;return best;}
+  const top=a=>{let best=null,bs=-1;for(const [v,x] of a){const s=score(x);if(s>bs){bs=s;best=v;}}return best;};if(isSeen(l)){const sv=vs.filter(v=>SEEN.test(v.text));if(sv.length){const b=top(sv.map(v=>[v,v]));ui.pick[key]=b.id;return b;}}let best=top(vs.filter(v=>!v.parent).map(v=>[v,v]));const fam=vs.filter(v=>v.parent===best.id);if(fam.length)best=top([[best,ownOf(best)],...fam.map(v=>[v,v])]);ui.pick[key]=best.id;return best;}
 // Alternatives (16 Dec): a variation that belongs to a line (v.parent). Its sends and replies also count for that line, so it's one reply with two wordings. It shows only when its blanks can be filled.
 const altsOf=v=>lines.filter(x=>x.parent===v.id&&!x.retired);
 function ownOf(v){if(v.parent)return v;const a=altsOf(v),sum=k=>Math.max(0,(v[k]||0)-a.reduce((n,x)=>n+(x[k]||0),0));return a.length?Object.assign({},v,{sent:sum("sent"),replied:sum("replied"),booked:sum("booked")}):v;}
@@ -285,11 +285,14 @@ function factsOf(l){if(l.found)return{ad:l.found==="ad",follow:["ad","follow"].i
 function kindOf(l){const f=factsOf(l);return f.follow?(f.ad?"ad":"follow"):f.liked?"liked":f.ad?"ad":f.comment?"comment":"other";}
 // A line may only say what this person really did: liked, followed, commented, came from the ad.
 const CLAIM={liked:/thanks for the like|(for|by) liking|(u|you) liked|(to|did u|did you) like (my|the) |dzi[eę]ki za (polubienie|lajka)|polubi[łl]/i,follow:/(appreciate|thanks for) the follow|(u|you) followed|drop a follow|(to|did u|did you) follow\b|for following|dzi[eę]ki za (follow|obserwacj)|zaobserwowa/i,comment:/(u|you)r? comment(ed)?\b|thanks for (the|ur|your) comment/i,ad:/(from|through) (the|my) ad\b|came from my ad|my ad caught/i};
-function claimsTrue(t,l){const f=factsOf(l);return Object.keys(CLAIM).every(k=>f[k]||!CLAIM[k].test(t));}
+// "Seen" is only true when Oskar marked it on the card after his last message (the app can't see Instagram).
+const SEEN=/\b(seen|opened) (my|the|ur last) (last )?(messages?|msgs?|dms?)\b|\b(u|you)( have|['’]?ve) (read|seen|opened)\b|left me on (read|seen)|widzia[łl]\w* moj|odczyta[łl]\w*/i,isSeen=l=>(l.seenAt||0)>(l.lastSentAt||0);
+const GOTPDF=/\b(check(ed)? (it |the )?out|look(ed)? at|think of|thoughts on|working for|get on with|go with)\b[^.?!\n]{0,30}\b(pdf|sheet)\b|\bpdf (i sent|working|helped|work)\b/i;
+function claimsTrue(t,l){if(SEEN.test(t)&&!isSeen(l))return false;if(GOTPDF.test(t)&&!["sent","asked"].includes(freeState(l).st))return false;const f=factsOf(l);return Object.keys(CLAIM).every(k=>f[k]||!CLAIM[k].test(t));}
 function fitsLead(v,l){const k=kindOf(l),t=String(v.text||"");if(/\{said\}/.test(t)&&!saidOf(l))return false;if(v.step==="checkin_free"&&/pdf|sheet/i.test(t)&&freeState(l).cur==="video")return false;for(const k in PTH_RX)if(t.includes("{"+k+"}")&&!quoteOf(l,k))return false;if(/\{topic\}/.test(t)&&["recycle","tq4"].includes(v.step)&&!String(l.problem||"").trim())return false;return claimsTrue(truthFix(t,l),l);}
 function truthFix(x,l){const k=kindOf(l);if(k==="ad")return x;x=x.replace(/my ad caught ur attention/ig,(k==="liked"||k==="comment"?"my reel":"my content")+" caught ur attention");
   if(k==="liked"||k==="comment"){const did=k==="liked"?"u liked my reel":"u commented on my reel";x=x.replace(/\s*appreciate the follow\s*C:\s*/i," ").replace(/u followed me from the ad about/ig,did+" about").replace(/since u followed me/ig,"since "+did).replace(/u followed me/ig,did);}
-  else x=x.replace(/u followed me from the ad about/ig,"u followed me, and my page is about");
+  else if(k!=="other")x=x.replace(/u followed me from the ad about/ig,"u followed me, and my page is about");
   if(k==="other")x=x.replace(/u followed me from the ad about/ig,"my page is about").replace(/\s*appreciate the follow\s*C:\s*/i," ").replace(/\s*since u followed me/ig,"");
   return x.replace(/ {2,}/g," ");}
 function howOf(l){const k=kindOf(l);return k==="ad"?"u came from my ad":k==="liked"?"u liked my reel":k==="comment"?"u commented on my reel":k==="follow"?"u just followed me":"u found me through one of my reels";}
@@ -468,7 +471,7 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
   // Learning: credit the version, or keep Oskar's own edit as a new version.
   const custom=vid==="__custom";let used=custom?null:vid;const v=lines.find(x=>x.id===vid);
   if(!custom&&!MANUAL.has(step)&&STEP_INFO[step]){const tpl=toTemplate(text,l),lang=isPl(l)||isPlText(text)?"pl":"en";
-    if(!v||(!v.locked&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:await addLine(step,lang,tpl,"you");}}
+    if(!v||(!v.locked&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:null;}}  // an edit stays with this person; it's for everyone only when he taps Remember, Keep both or Save as an alternative (16 Dec)
   if(used){bumpLine(used,x=>({sent:(x.sent||0)+1}));p.lastVar=used;p.varHist=(l.varHist||[]).concat([used]).slice(-20);p.credited=false;}
   p.log=logged(l,Object.assign({t:now,what},PTH_RX[step]||/^deliver_/.test(step)?{step}:{}),...extra);
   if(live)aiScore(l);
@@ -759,7 +762,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;d.vid=v.id;d.custom=false;d.text=fill(v.text,l);d.touched=false;render();}},verLabels(vs)[i]+" · "+pct(v))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{d.custom=true;d.touched=true;d.text="";render();setTimeout(()=>{const t=document.querySelector('#lists [data-id="'+CSS.escape(l.id)+'"] textarea.msgbox');if(t)t.focus({preventScroll:true});},60);}},"✎ Write my own"),el("button",{style:"margin-left:auto;border-color:transparent;color:var(--mut)","aria-expanded":ui.tools===l.id?"true":"false",onclick:()=>{ui.tools=ui.tools===l.id?null:l.id;render();}},ui.tools===l.id?"Hide line tools":"Line tools")])));
       const ta=el("textarea",{class:"msgbox",value:d.text,placeholder:d.custom||MANUAL.has(step)?"Write your own message here, then Sent.":"",oninput:e=>{d.text=e.target.value;d.touched=true;showEd();}});c.append(ta);
       const cv=!d.custom&&lines.find(x=>x.id===d.vid);
-      const edRow=cv&&!MANUAL.has(step)?el("div",{class:"chips edrow"},el("span",{class:"note",style:"margin:0"},"You changed this line:"),
+      const edRow=cv&&!MANUAL.has(step)?el("div",{class:"chips edrow"},el("span",{class:"note",style:"margin:0"},"Only for this person, unless you save it:"),
         el("button",{title:"Replace this version's text with what's in the box, for everyone from now on",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;await db.collection("lines").doc(cv.id).update({text:t,editedAt:Date.now()});d.touched=false;toast("Remembered: future leads get this version");render();}},"Remember for everyone"),
         el("button",{title:"Keep the old one and add the box's text as a new version to test",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;const id=await addLine(step,lang,t,"you");if(id){d.vid=id;ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=id;}toast("Added as a new version");render();}},"Keep both"),
         el("button",{title:"A second wording of the same line: their scores count together",onclick:()=>saveAlt(cv)},"Save as an alternative")):null;
@@ -778,6 +781,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
   const more=el("div",{class:"more"},
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
     el("button",{onclick:()=>actLiked(l)},"❤️ Liked it"),
+    l.status==="waiting"&&l.lastSentAt&&l.stage!=="booked"?el("button",{class:isSeen(l)?"on":"","aria-pressed":isSeen(l)?"true":"false",title:"Instagram shows Seen under your last message: lines that mention it become available",onclick:()=>{ui.draft[l.id]=null;for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];save(l,{seenAt:isSeen(l)?null:Date.now()},isSeen(l)?"Not seen":"Marked as seen");}},isSeen(l)?"👁 Seen ✓":"👁 Seen"):null,
     l.stage!=="booked"&&["live","due"].includes(bucket(l))?el("button",{title:"Not today: back tomorrow at 9:00",onclick:async()=>{const t=new Date();t.setDate(t.getDate()+1);t.setHours(9,0,0,0);const go=nextUp(l);workDone(l);if(await save(l,{nextDueAt:t.getTime(),...(live?{}:{status:"waiting"}),...(live?{snooze:t.getTime()}:{}),log:logged(l,"due moved to tomorrow 9:00")},"Moved to tomorrow 9:00",true))go();}},"⏭ Tomorrow"):null,
     l.stage!=="booked"?el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Booked"):el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Call time"),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="later"?null:"later";render();}},"Later…"),
@@ -886,7 +890,7 @@ function renderTop(){const s=dayStats(dayKey(Date.now()));const due=leads.filter
 function renderWork(){const box=$("workIn");if(!$("work").open){box.replaceChildren();return;}box.replaceChildren();
   const steps=[...new Set(lines.map(v=>v.step))].sort((a,b)=>Object.keys(STEP_INFO).indexOf(a)-Object.keys(STEP_INFO).indexOf(b));
   const sc=(S.c.mgr||{}).aiScore;if(sc&&sc.n)box.append(el("p",{class:"note"},"🤖 AI sorting: you agreed with "+(sc.n-sc.fixed)+" of "+sc.n+" sure picks."));
-  box.append(el("p",{class:"note"},"Each step shows its versions. The Desk picks the one most likely to get a reply (bookings count extra), keeps testing new ones, and retires a version after 15 sends at under half the best one's rate. When you change a line before sending, your version joins the test."));
+  box.append(el("p",{class:"note"},"Each step shows its versions. The Desk picks the one most likely to get a reply (bookings count extra), keeps testing new ones, and retires a version after 15 sends at under half the best one's rate. A change you make before sending stays with that person, unless you tap Remember for everyone, Keep both or Save as an alternative."));
   for(const s of steps){const vs=lines.filter(v=>v.step===s).sort((a,b)=>(a.retired-b.retired)||rateOf(b)-rateOf(a)||(b.sent||0)-(a.sent||0));
     const t=el("table",{},el("thead",{},el("tr",{},el("th",{},(STEP_INFO[s]||[s])[0]),el("th",{class:"num"},"sent"),el("th",{class:"num"},"replied"),el("th",{class:"num"},"booked"),el("th",{}))));const tb=el("tbody");
     for(const v of vs){const r=rateOf(v);tb.append(el("tr",{style:v.retired?"opacity:.45":""},el("td",{},el("div",{style:"white-space:pre-wrap;font-size:15px"},(v.pinned?"📌 ":"")+(v.lang==="pl"?"🇵🇱 ":"")+(v.src==="you"?"✍️ ":"")+(v.parent?"↳ Alternative (also counts for its line): ":"")+v.text.slice(0,240)+(v.retired&&v.retiredWhy?" ("+v.retiredWhy+")":"")),el("span",{class:"rate"},el("i",{style:"width:"+Math.round(r*100)+"%"}))),
@@ -1330,7 +1334,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();els
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
-window.__desk={factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={chooseVersion,isSeen,factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
