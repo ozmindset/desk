@@ -434,7 +434,7 @@ function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map
 function cutoff(){const now=Date.now();return tpls.mergeDay===dayKey(now)?endOfDay(now):now;}
 // One-window day: each person once. Messaged since it was switched on = done for today (unless moved to due by hand after that).
 function doneInWindow(l){if(tpls.mergeDay!==dayKey(Date.now())||!l.lastSentAt)return false;const on=((S.c.templates||{}).mergeDay||{})._u||0;const last=W((l.log||[])[(l.log||[]).length-1]);return l.lastSentAt>=on&&!/^due moved/.test(last);}
-function bucket(l){if(l.status==="parked"||["closed","client"].includes(l.stage))return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0)?"soon":"live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
+function bucket(l){if(l.stage==="client")return "client";if(l.status==="parked"||l.stage==="closed")return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0)?"soon":"live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
 function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");}
 
 // ===== Saving =====
@@ -463,7 +463,7 @@ function autoRetire(){const groups={};for(const v of lines){if(v.retired||v.lock
 // Change the text of a history entry. The old entry is only marked deleted when its key really changes, or the sync would drop the new one too.
 function logEdit(l,i,what){const g=l.log||[],nl=g.slice();nl[i]=Object.assign({},g[i],{what});const p={log:nl};if(logKey(g[i])!==logKey(nl[i]))p.logDel=[...new Set((l.logDel||[]).concat([logKey(g[i])]))].slice(-300);return p;}
 // The whole chat as saved here, oldest on top, opened at the newest: scroll up to read back. Background notes are marked; the few events that matter are shown in between.
-function chatOf(l){const out=[];for(const e of (l.log||[])){const w=W(e),c=/^context (me|them):\s*/i.exec(w);if(c)out.push({t:e.t,who:c[1].toLowerCase()==="me"?"me":"them",text:w.slice(c[0].length),bg:true});else if(isRep(w))out.push({t:e.t,who:"them",text:bodyOf(w)});else if(isSend(w))out.push({t:e.t,who:"me",text:bodyOf(w)});else if(/^call (pitched|booked|declined)/i.test(w))out.push({t:e.t,who:"note",text:w[0].toUpperCase()+w.slice(1)});}return out;}
+function chatOf(l){const out=[];for(const e of (l.log||[])){const w=W(e),c=/^context (me|them):\s*/i.exec(w);if(c)out.push({t:e.t,who:c[1].toLowerCase()==="me"?"me":"them",text:w.slice(c[0].length),bg:true});else if(isRep(w))out.push({t:e.t,who:"them",text:bodyOf(w)});else if(isSend(w))out.push({t:e.t,who:"me",text:bodyOf(w)});else if(/^(call (pitched|booked|declined)|became a client)/i.test(w))out.push({t:e.t,who:"note",text:w[0].toUpperCase()+w.slice(1)});}return out;}
 function histBtn(l){const n=chatOf(l).filter(m=>m.who!=="note").length;if(!n)return null;const on=ui.hist===l.id;return el("button",{class:"sm","aria-expanded":on?"true":"false",onclick:()=>{ui.hist=on?null:l.id;ui.histTop=null;render();}},on?"Hide history":"🕘 History ("+n+")");}
 function histBox(l){let day="";const b=el("div",{class:"hist",tabindex:"0",role:"region","aria-label":"Chat history",onscroll:()=>{ui.histTop=b.scrollHeight-b.scrollTop-b.clientHeight<4?null:b.scrollTop;}});
   for(const m of chatOf(l)){const d=m.t?new Date(m.t).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}):"";if(d&&d!==day){day=d;b.append(el("div",{class:"hd"},d));}
@@ -538,6 +538,8 @@ async function actLiked(l){await actReply(l,[{who:"them",text:"(liked the messag
 async function actBooked(l,when,says){workDone(l);const now=Date.now(),c=when?new Date(when).getTime():null;const hist=[...new Set(l.varHist||[])];hist.forEach(id=>bumpLine(id,x=>({booked:(x.booked||0)+1})));
   await save(l,{stage:"booked",status:"waiting",callAt:c||null,callSays:says||"",nextDueAt:now,cat:null,...(l.nur?{nur:Object.fromEntries(Object.entries(l.nur).filter(([k])=>c===l.callAt||!["check","morning","link"].includes(k)))}:{}),log:logged(l,"call booked"+(c?": "+new Date(c).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""))},"Booked. Pre-call messages are lined up.",true);ui.panel[l.id]=null;}
 async function actLater(l,date){const d=new Date(date+"T09:00");if(isNaN(d))return toast("Pick a date");workDone(l);const due=snap(d.getTime());await save(l,{stage:"later",status:"waiting",recycled:null,nextDueAt:due,log:logged(l,"later: back on "+date)},"Back on "+fmtWhen(due),true);ui.panel[l.id]=null;}
+// He said yes and paid (17 Dec): out of the follow-ups, into the Clients section.
+async function actClient(l){workDone(l);ui.panel[l.id]=null;await save(l,{stage:"client",status:"waiting",nextDueAt:null,clientAt:Date.now(),log:logged(l,"became a client")},(fname(l)||"@"+l.handle)+" is a client now 🎉",true);}
 async function actPark(l,why){workDone(l);await save(l,{status:"parked",nextDueAt:null,log:logged(l,"parked"+(why?": "+why:""))},"Parked",true);}
 async function actRevive(l){await save(l,{status:everReplied(l)?"your_move":"waiting",stage:l.stage==="closed"||l.stage==="declined"?(everReplied(l)?"rapport":"opener"):l.stage,nextDueAt:Date.now(),log:logged(l,"revived")},"Back on the Desk",true);}
 
@@ -815,18 +817,19 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     el("button",{onclick:()=>actLiked(l)},"❤️ Liked it"),
     l.status==="waiting"&&l.lastSentAt&&l.stage!=="booked"?el("button",{class:isSeen(l)?"on":"","aria-pressed":isSeen(l)?"true":"false",title:"Instagram shows Seen under your last message: lines that mention it become available",onclick:()=>{ui.draft[l.id]=null;for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];save(l,{seenAt:isSeen(l)?null:Date.now()},isSeen(l)?"Not seen":"Marked as seen");}},isSeen(l)?"👁 Seen ✓":"👁 Seen"):null,
     l.stage!=="booked"&&["live","due"].includes(bucket(l))?el("button",{title:"Not today: back tomorrow at 9:00",onclick:async()=>{const t=new Date();t.setDate(t.getDate()+1);t.setHours(9,0,0,0);const go=nextUp(l);workDone(l);if(await save(l,{nextDueAt:t.getTime(),...(live?{}:{status:"waiting"}),...(live?{snooze:t.getTime()}:{}),log:logged(l,"due moved to tomorrow 9:00")},"Moved to tomorrow 9:00",true))go();}},"⏭ Tomorrow"):null,
-    l.stage!=="booked"?el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Booked"):el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Call time"),
+    l.stage==="booked"?el("button",{class:!l.callAt||l.callAt<Date.now()?"pri":"",title:"They said yes and paid: moves them to Clients, no more follow-ups",onclick:()=>actClient(l)},"🎉 Client"):null,
+    l.stage==="client"?null:l.stage!=="booked"?el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Booked"):el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Call time"),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="later"?null:"later";render();}},"Later…"),
     el("button",{onclick:()=>openAI("About @"+(l.handle||l.id)+": ")},"💬 Ask manager"),
     everReplied(l)?el("button",{title:"They said what they'd like to see more of",onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="want"?null:"want";render();}},"💡 Content request"):null,
     ui.before&&ui.before[l.id]?el("button",{title:"Undo your last change to this card",onclick:async()=>{const b=ui.before[l.id];delete ui.before[l.id];await restoreLead(l.id,b);toast("Undone");}},"↶ Undo"):null,
-    l.status==="parked"||["closed","declined"].includes(l.stage)?el("button",{onclick:()=>actRevive(l)},"Bring back"):el("button",{onclick:()=>actPark(l,"")},"Park"),
+    l.status==="parked"||["closed","declined"].includes(l.stage)?el("button",{onclick:()=>actRevive(l)},"Bring back"):l.stage==="client"?null:el("button",{onclick:()=>actPark(l,"")},"Park"),
     el("button",{"aria-expanded":ui.more===l.id?"true":"false",onclick:()=>{ui.more=ui.more===l.id?null:l.id;render();}},ui.more===l.id?"Less":"More"+((l.myNotes||[]).length?" · "+l.myNotes.length+" note"+(l.myNotes.length>1?"s":""):"")),
     ...(ui.more!==l.id?[]:[el("span",{style:"flex-basis:100%;height:0"}),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="edit"?null:"edit";render();}},"Edit"),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="notes"?null:"notes";render();}},"Notes"+((l.myNotes||[]).length?" ("+l.myNotes.length+")":"")),
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="ctx"?null:"ctx";ui.shots[l.id]=null;render();}},"Add context"),
-    !["pitched","booked"].includes(l.stage)&&everReplied(l)?el("button",{onclick:()=>save(l,{cat:"pitch",catAt:l.lastReplyAt||0,status:"your_move"})},"Pitch now"):null]));
+    !["pitched","booked","client"].includes(l.stage)&&everReplied(l)?el("button",{onclick:()=>save(l,{cat:"pitch",catAt:l.lastReplyAt||0,status:"your_move"})},"Pitch now"):null]));
   c.append(more);
   const pn=ui.panel[l.id];if(pn==="reply"||pn==="ctx"){const rp=replyPanel(l,pn==="ctx");if(rp.classList.contains("pick"))c.querySelector(".top").after(rp);else c.append(rp);}if(pn==="want")c.append(wantPanel(l));if(pn==="book")c.append(bookPanel(l));if(pn==="later")c.append(laterPanel(l));if(pn==="notes")c.append(notesPanel(l));if(pn==="edit")c.append(editPanel(l));
   return c;}
@@ -954,7 +957,7 @@ const FILT=[["all","All",()=>true],["pitched","Pitched",l=>near(l)<=1],["warm","
 const compact=()=>localStorage.getItem("desk.compact")==="1";
 function mini(l){const t=(lastReplies(l,1)[0]||"").replace(/\s+/g," "),m=(lastMine(l)||"").replace(/\s+/g," ");return el("button",{class:"card mini"+(l.status==="your_move"?" live":""),"data-id":l.id},el("span",{},el("b",{},fname(l)||"@"+(l.handle||l.id)),fname(l)&&l.handle?el("span",{style:"color:var(--mut)"}," @"+l.handle):"",el("span",{class:"l2"},t?"“"+t+"”":m?"You: "+m:"Not messaged yet")),el("span",{class:"st"},(STEP_INFO[nextStep(l)]||[stageLabel(l)])[0]));}
 const agoTxt=t=>{const h=Math.round((Date.now()-t)/H);return h<1?"just now":h<48?h+" h ago":Math.round(h/24)+" days ago";};
-const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["soon","Coming up",false],["later","Later (a date they gave, or a month on)",false],["declined","Call declined (check-up waves only)",false],["parked","Parked and closed",false]];
+const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["client","Clients",false],["soon","Coming up",false],["later","Later (a date they gave, or a month on)",false],["declined","Call declined (check-up waves only)",false],["parked","Parked and closed",false]];
 const shown={live:true,due:true};
 // ===== Manager: checks the Desk on every open/sync and notes what doesn't make sense or could be better. Plain code, no AI, zero tokens. =====
 let mgrSeen={};
@@ -967,7 +970,7 @@ function mgrNotes(){const now=Date.now(),out=[],act=leads.filter(l=>!l._del&&l.s
     else if(st==="deliver_sheet"||st==="deliver_video")fix("free|"+l.id+"|"+since,who(l)+" double-tapped for the "+(st==="deliver_video"?"video":"sheet")+", still not handed over.",[l]);
     else if(l.status==="your_move"&&ago>=24)fix("wait|"+l.id+"|"+since,who(l)+" replied "+(ago>=48?Math.round(ago/24)+" days":ago+" h")+" ago and is still waiting on you.",[l]);
     if(l.stage==="booked"&&!l.callAt)fix("notime|"+l.id,who(l)+" is booked but has no call time: reminders can't be planned.",[l]);
-    if(l.stage==="booked"&&l.callAt&&l.callAt<now-3*H)fix("after|"+l.id+"|"+l.callAt,"The call with "+who(l)+" was "+new Date(l.callAt).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+": mark how it went (client, later or closed).",[l]);
+    if(l.stage==="booked"&&l.callAt&&l.callAt<now-3*H)fix("after|"+l.id+"|"+l.callAt,"The call with "+who(l)+" was "+new Date(l.callAt).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+": mark how it went (🎉 Client on the card, Later or Park).",[l]);
 }
   const noProb=act.filter(l=>everReplied(l)&&!String(l.problem||"").trim()&&(l.log||[]).filter(e=>isRep(W(e))).length>=2&&["rapport","qualify","pain","pitched"].includes(l.stage));
   if(noProb.length)fix("prob|"+noProb.length,noProb.map(who).slice(0,8).join(", ")+(noProb.length>8?" and "+(noProb.length-8)+" more":"")+(noProb.length===1?" has":" have")+" talked with you, but their problem isn't written on the card. Write it in their words: it fills Shaun's lines and picks the right video.",noProb);
