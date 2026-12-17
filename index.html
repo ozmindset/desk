@@ -224,11 +224,11 @@ html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
 <details id="setBox"><summary>Settings and sync</summary><div id="setIn"></div></details>
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
-<button id="aiBtn" class="aibar" aria-label="Open the manager">Manager</button>
-<dialog id="ai" aria-label="Manager"><button id="aiGrip" aria-label="Make the chat bigger or smaller"><i></i></button><div id="aiHead"></div><div id="aiMenu" hidden></div>
-<div id="aiTabs"><button id="tabChat" class="on">Chat</button><button id="tabMgr">To check</button><button id="tabSup" aria-label="Superagent">Super<span class="w">agent</span></button></div>
+<button id="aiBtn" class="aibar" aria-label="Open the commands">Commands</button>
+<dialog id="ai" aria-label="Commands"><button id="aiGrip" aria-label="Make the chat bigger or smaller"><i></i></button><div id="aiHead"></div><div id="aiMenu" hidden></div>
+<div id="aiTabs"><button id="tabChat" class="on">Commands</button><button id="tabMgr">To check</button><button id="tabSup" aria-label="Superagent">Super<span class="w">agent</span></button></div>
 <div id="aiChatV"><div id="aiMsgs" class="aimsgs"></div>
-<div class="aifoot"><div class="chips" id="aiStart"></div><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><textarea id="aiIn" rows="1" placeholder="Ask or tell it what to change"></textarea><button class="pri" id="aiSend">Send</button></div></div></div>
+<div class="aifoot"><div class="chips" id="aiStart"></div><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><textarea id="aiIn" rows="1" placeholder="park tom, mimi: blocked"></textarea><button class="pri" id="aiSend">Send</button></div></div></div>
 <div id="mgrV" hidden><div id="mgrIn"></div></div></dialog>
 <script>
 {
@@ -861,7 +861,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
       (step!==base&&base?[base]:[]).concat(alts.filter(x=>x!==step)).map(x=>el("button",{onclick:()=>setAlt(x===base?null:x)},(x===base?"↩ ":"")+(ALT_LABEL[x.replace(/^(nr|tq)/,"")]||ALT_LABEL[x]||(STEP_INFO[x]||[x])[0])))));
     c.append(el("div",{class:"step"},el("span",{},el("b",{},info[0])," · ",info[1]),el("span",{class:"row",style:"gap:6px;margin:0"},chosen?el("span",{class:"note rt",style:"margin:0"},rateTxt(chosen)):null)));
     if(isPl(l)&&chosen&&chosen.lang==="en")c.append(el("div",{class:"warn"},"Polish lead: put it in Polish. Your Polish version will be kept."));
-    if(live&&/^(help|tried|goal|now|w_)/.test(step))c.append(el("div",{class:"note row",style:"gap:8px"},el("span",{style:"flex:1"},"First react to what they said in one line (hear them, relate), then this question."),el("button",{class:"sm",onclick:()=>{openAI();aiAsk("Write a reply for @"+(l.handle||l.id)+". First one short line that reacts to what they just said, then end with this question: "+ta0());}},"✨ Draft it")));
+    if(live&&/^(help|tried|goal|now|w_)/.test(step))c.append(el("div",{class:"note row",style:"gap:8px"},el("span",{style:"flex:1"},"First react to what they said in one line (hear them, relate), then this question.")));
     if(/^ghost[234]/.test(step))c.append(el("div",{class:"note"},"Text not landing? Try a voice note under 60 seconds: use their name, say what they told you, ask one question."));
     if(step==="needtime")c.append(bookPanel(l));
     else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;Object.assign(d,{vid:v.id,custom:false,text:fill(v.text,l),touched:false});ui.draft[key]=d;render();}},verLabels(vs)[i]+" · "+pct(v))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{Object.assign(d,{custom:true,touched:true,text:""});ui.draft[key]=d;afterDraw(l,()=>{const c=cardEl(l.id),t=c&&c.querySelector("textarea.msgbox");if(t)t.focus({preventScroll:true});});}},"✎ Write my own"),el("button",{style:"margin-left:auto;border-color:transparent;color:var(--mut)","aria-expanded":ui.tools===l.id?"true":"false",onclick:()=>{ui.tools=ui.tools===l.id?null:l.id;render();}},ui.tools===l.id?"Hide line tools":"Line tools")])));
@@ -892,7 +892,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     l.stage==="booked"?el("button",{class:!l.callAt||l.callAt<Date.now()?"pri":"",title:"They said yes and paid: moves them to Clients, no more follow-ups",onclick:()=>actClient(l)},"🎉 Client"):null,
     l.stage==="client"?null:l.stage!=="booked"?el("button",{class:"mx",onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Booked"):el("button",{class:"mx",onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="book"?null:"book";render();}},"Call time"),
     el("button",{class:"mx",onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="later"?null:"later";render();}},"Later…"),
-    el("button",{class:"mx",onclick:()=>openAI("About @"+(l.handle||l.id)+": ")},"💬 Ask manager"),
+    el("button",{class:"mx",onclick:()=>toSuper("About @"+(l.handle||l.id)+": ")},"💬 Superagent"),
     everReplied(l)?el("button",{class:"mx",title:"They said what they'd like to see more of",onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="want"?null:"want";render();}},"💡 Content request"):null,
     ui.before&&ui.before[l.id]?el("button",{class:"mx",title:"Undo your last change to this card",onclick:async()=>{const b=ui.before[l.id];delete ui.before[l.id];await restoreLead(l.id,b);toast("Undone");}},"↶ Undo"):null,
     l.status==="parked"||["closed","declined"].includes(l.stage)?el("button",{class:"mx",onclick:()=>actRevive(l)},"Bring back"):l.stage==="client"?null:el("button",{class:"mx",onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="park"?null:"park";render();}},"Park…"),
@@ -1043,7 +1043,7 @@ const shown={live:true,due:true};
 let mgrSeen={};
 function mgrNotes(){const now=Date.now(),out=[],act=leads.filter(l=>!l._del&&l.status!=="parked"&&!["closed","client","declined"].includes(l.stage));
   const tag=l=>"@"+(l.handle||l.id),who=l=>fname(l)||tag(l);
-  const fix=(id,text,ls)=>out.push({id,kind:"fix",text,ls:ls||[]}),idea=(id,text,ls)=>out.push({id,kind:"idea",text,ls:ls||[]});
+  const fix=(id,text,ls)=>out.push({id,kind:"fix",text,ls:ls||[]}),idea=(id,text,ls,line)=>out.push({id,kind:"idea",text,ls:ls||[],line});
   // things that don't make sense
   for(const l of act){const st=nextStep(l),since=l.lastReplyAt||0,ago=since?Math.round((now-since)/H):0;
     if(st==="link")fix("link|"+l.id+"|"+since,who(l)+" said yes to the call, but has no booking link yet.",[l]);
@@ -1059,7 +1059,7 @@ function mgrNotes(){const now=Date.now(),out=[],act=leads.filter(l=>!l._del&&l.s
   {const hs=leads.filter(l=>!l._del&&l.handle);for(let i=0;i<hs.length;i++)for(let j=i+1;j<hs.length;j++){const a=hnorm(hs[i].handle),b=hnorm(hs[j].handle);if(a===b||(a.length>=7&&lev(a,b)<=2))fix("dup|"+hs[i].id+"|"+hs[j].id,"Maybe the same person twice (a misread handle?): "+tag(hs[i])+" and "+tag(hs[j])+". Open one → Edit → Merge.",[hs[i],hs[j]]);}}
   // ideas: what could be better
   const STEPN=x=>(STEP_INFO[x]||[x])[0];const groups={};for(const v of lines.filter(v=>!v.retired&&!v.parent))(groups[v.step+"|"+v.lang]=groups[v.step+"|"+v.lang]||[]).push(v);
-  for(const v of lines.filter(v=>!v.retired&&!v.locked&&(v.sent||0)>=12&&!(v.replied||0)))idea("dead|"+v.id+"|"+v.sent,STEPN(v.step)+": “"+String(v.text).replace(/\s*\{name\}/g,"").replace(/\s+([,.!?])/g,"$1").replace(/\s+/g," ").slice(0,70)+"…” got 0 replies from "+v.sent+" sends. Try a new wording in that slot (edit the box before Sent: the app tests it).");
+  for(const v of lines.filter(v=>!v.retired&&!v.locked&&(v.sent||0)>=12&&!(v.replied||0)))idea("dead|"+v.id+"|"+v.sent,STEPN(v.step)+": “"+String(v.text).replace(/\s*\{name\}/g,"").replace(/\s+([,.!?])/g,"$1").replace(/\s+/g," ").slice(0,70)+"…” got 0 replies from "+v.sent+" sends. Try a new wording in that slot (edit the box before Sent: the app tests it).",null,(groups[v.step+"|"+v.lang]||[]).length>1?v.id:null);
   for(const k in groups){const g=groups[k],st=k.split("|")[0];if(g.length===1&&(g[0].sent||0)>=10&&/^(open|nr\d|tq\d|pitch|help)$/.test(st))idea("lone|"+k+"|"+Math.floor((g[0].sent||0)/10),STEPN(st)+" has one line only ("+(g[0].replied||0)+"/"+g[0].sent+" replied). Write a second version to test against it.");}
   const today=new Date().setHours(0,0,0,0),touched=leads.filter(l=>(l.log||[]).some(e=>e.t>=today&&isSend(W(e)))).length;
   if(new Date().getHours()>=15&&touched<50)idea("touch|"+dayKey(now)+"|"+Math.floor(touched/10),"Today: "+touched+" people reached. Shaun's daily input is 50-100 touch points.");
@@ -1068,16 +1068,15 @@ function mgrNotes(){const now=Date.now(),out=[],act=leads.filter(l=>!l._del&&l.s
     const steps=[["opener → reply",rep.length/op.length],["reply → pitch",rep.length?pit.length/rep.length:1],["pitch → booked",pit.length?bk.length/pit.length:1]].sort((a,b)=>a[1]-b[1]);
     idea("funnel|"+dayKey(now),"Last 14 days: "+op.length+" openers → "+rep.length+" replied ("+pc(rep,op)+") → "+pit.length+" pitched ("+pc(pit,rep)+") → "+bk.length+" booked ("+pc(bk,pit)+"). Weakest step: "+steps[0][0]+".");}
   return out.filter(n=>!mgrSeen[n.id]);}
-function renderMgr(){const box=$("mgrIn"),sum=$("tabMgr");if(!box||!loaded)return;const ns=mgrNotes(),f=ns.filter(n=>n.kind==="fix").length,i=ns.length-f;const sg=typeof aiSuggs==="function"?aiSuggs():[];
-  AI.todo=ns.length+sg.length;sum.textContent="To check"+(AI.todo?" ("+AI.todo+")":"");renderFab();box.replaceChildren();
-  for(const x of sg)box.append(el("div",{class:"mgr ai"},el("span",{class:"tag"},"AI"),el("div",{style:"flex:1"},el("b",{},x.title),el("div",{class:"note",style:"margin:2px 0"},x.why),(x.actions||[]).length?el("div",{class:"note",style:"margin:0"},(x.actions||[]).map(a=>el("div",{},"• "+aiDescribe(a.tool,a.input||{}).split("\n")[0].slice(0,110)))):null,
-      el("div",{class:"chips",style:"margin-top:4px"},(x.actions||[]).length?el("button",{class:"sm pri",onclick:()=>aiApplySugg(x)},"Apply"):null,el("button",{class:"sm",onclick:()=>openAI("About your suggestion “"+x.title+"”: ")},"Discuss"),el("button",{class:"sm",onclick:()=>db.collection("aiSugg").doc(x.id).update({status:"dismissed"})},"Dismiss")))));
-  const ll=learned(),lbox=()=>{if(ll.length)box.append(el("details",{style:"margin-top:14px"},el("summary",{},"What the manager has learned ("+ll.length+")"),...ll.map(x=>el("div",{class:"mgr"},el("div",{style:"flex:1"},x.text),el("button",{class:"sm",onclick:()=>db.collection("mgrLearn").doc(x.id).update({_del:true})},"Remove")))));};
-  if(!ns.length){if(!sg.length)box.append(el("p",{class:"note"},"Nothing odd on the Desk right now."));lbox();return;}
+function renderMgr(){const box=$("mgrIn"),sum=$("tabMgr");if(!box||!loaded)return;const ns=mgrNotes(),f=ns.filter(n=>n.kind==="fix").length,i=ns.length-f;
+  AI.todo=ns.length;sum.textContent="To check"+(AI.todo?" ("+AI.todo+")":"");renderFab();box.replaceChildren();
+  if(!ns.length)return void box.append(el("p",{class:"note"},"Nothing odd on the Desk right now."));
   for(const n of ns.slice(0,12))box.append(el("div",{class:"mgr "+n.kind},el("span",{class:"tag"},n.kind==="fix"?"Fix":"Idea"),el("div",{style:"flex:1"},n.text,
-      n.ls.length?el("div",{class:"chips",style:"margin-top:4px"},n.ls.slice(0,6).map(l=>el("button",{class:"sm",onclick:()=>jumpTo(l)},"@"+(l.handle||l.id)))):null),
+      n.ls.length?el("div",{class:"chips",style:"margin-top:4px"},n.ls.slice(0,6).map(l=>el("button",{class:"sm",onclick:()=>jumpTo(l)},"@"+(l.handle||l.id)))):null,
+      n.line?el("div",{class:"chips",style:"margin-top:4px"},el("button",{class:"sm",onclick:async()=>{await db.collection("lines").doc(n.line).update({retired:true,pinned:false,retiredWhy:"0 replies (stopped in To check)"});toast("Stopped. You can restore it under What's working.");renderMgr();}},"Stop using this line")):null),
     el("button",{class:"sm",title:"Hide this note",onclick:()=>{mgrSeen[n.id]=Date.now();db.collection("mgr").doc("seen").set({ids:mgrSeen});renderMgr();}},"Got it")));
-  if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));lbox();}
+  if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));
+  box.append(el("div",{class:"chips",style:"margin-top:14px"},el("button",{class:"sm",onclick:async()=>{await aiAsk("send to check to the superagent");setTab("super");}},"Send all to the Superagent")));}
 let pressed=false;document.addEventListener("pointerdown",()=>{pressed=true;},true);for(const ev of ["pointerup","pointercancel"])document.addEventListener(ev,()=>{setTimeout(()=>{pressed=false;if(render.held){render.held=false;render();}},120);},true);
 function render(){if(pressed)return void(render.held=true);if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
   const hold=ui.work||ui.at,wEl=()=>hold&&cardEl(hold);let w0=wEl(),y0=w0&&w0.getBoundingClientRect().top;if(w0&&!ui.work&&(y0<-w0.offsetHeight||y0>innerHeight))w0=null;
@@ -1238,8 +1237,7 @@ function renderCal(){const box=$("cal");if(!box)return;box.replaceChildren();if(
 function openSettings(){$("setBox").open=true;renderSettings();$("setBox").scrollIntoView({behavior:"smooth"});}
 function badgeSettings(){if(!navigator.setAppBadge)return null;const ok=typeof Notification!=="undefined"&&Notification.permission==="granted";return el("div",{class:"row",style:"margin:4px 0 14px"},el("span",{class:"note",style:"flex:1;margin:0"},"The app icon shows how many people wait on you (Home Screen / Dock)."+(ok?" On.":"")),
   ok?null:el("button",{class:"sm",onclick:async()=>{try{const r=await Notification.requestPermission();toast(r==="granted"?"Icon count on":"Not allowed: turn on notifications for the Desk in Settings");renderTop.badge=-1;render();renderSettings();}catch(e){toast("This device can't show it");}}},"Turn on"));}
-function aiSettings(){return el("div",{},badgeSettings(),el("h2",{style:"margin:6px 0 4px;font-size:15px"},"AI manager"),el("p",{class:"note"},"The 💬 Manager is a free open AI model (Qwen 3.5 9B, fast build) running on your Mac through Ollama: no cost, no Claude tokens, private. Your Mac picks up a message within seconds (it loads the model as soon as you open the chat) and streams the answer; your Mac needs to be on. Tell it what to change and it does it (Auto-apply, each change with Undo). Once a day it reviews the Desk and leaves suggestions under To check. It can make small app changes you approve (checked before they go live); bigger builds go to Claude."),
-  el("div",{class:"row",style:"margin:6px 0 14px"},el("button",{onclick:()=>aiAsk("Run the daily review now: look at the whole Desk and leave your suggestions in my Manager box.")},"Run a review now")));}
+function aiSettings(){return el("div",{},badgeSettings(),el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Commands"),el("p",{class:"note",style:"margin-bottom:14px"},"The Commands panel does a fixed list of simple things, at once and without AI. A small model on your Mac still reads new replies and screenshots and suggests how to sort them; it can't change anything else. Bigger things go to the Superagent."));}
 // Your videos: link, what it's about (goes into "I've got a short video about …"), and the words that make it fit a lead.
 function videosPanel(){const wrap=el("div",{});wrap.append(el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Your videos"),el("p",{class:"note"},"A card shows “A video fits” only when a lead's own words contain one of a video's fit words. “About” finishes the line “I've got a short video about …”."));
   const row=v=>{const t=el("input",{value:v.title||"",placeholder:"Short name"}),a=el("input",{value:v.about||"",placeholder:"about … (finishes the offer line)"}),k=el("input",{value:v.keys||"",placeholder:"fit words, comma separated"}),u=el("input",{value:v.url||"",placeholder:"https://www.instagram.com/reel/…"}),on=el("input",{type:"checkbox",checked:v.on!==false});
@@ -1276,50 +1274,62 @@ function renderOff(){const box=$("offIn");const today=dayKey(Date.now());
     el("div",{class:"row",style:"margin:12px 0"},el("button",{class:"pri grow",id:"offGo",onclick:go},"Change to unavailable"),el("button",{onclick:()=>$("off").close()},"Close")),offSt.msg?el("div",{class:"warn"},offSt.msg):null,el("h2",{style:"margin:14px 0 4px;font-size:14px"},"Coming up"),list);}
 function renderOffBusy(){const b=$("offGo");if(b){b.disabled=true;b.textContent="Adding…";}}
 
-// ===== AI manager (Oskar, 14 Dec 2026: free, no tokens). The chat lives in the Desk data (collection aiChat); a local open model (Qwen 3.5 9B via Ollama)
-// on Oskar's Mac answers it (tools/desk_manager.py, checks once a minute). No API key, no Claude usage. Suggestions wait in the Manager box; Desk changes apply here with one tap,
-// app changes ("app_change") are sent back to the Mac to build and publish.
-const AI={todo:0,tab:"chat",sheet:"half",menu:false,poll:null,out:null,beat:0,peekBusy:false};
-const AI_ACTIONS={update_lead:["handle","why"],add_lead:["handle"],park_lead:["handle"],revive_lead:["handle"],log_reply:["handle","text"],mark_sent:["handle"],book_call:["handle","when_iso"],move_due:["handle","when_iso"],draft_reply:["handle","text"],save_line:["step","lang","text","why"],retire_line:["id","why"],pin_line:["id","pinned"],save_video:["url","about","keys","why"],one_window:["on"],add_want:["text"],app_change:["request"]};
-function aiCheck(name,i){if(!AI_ACTIONS[name])return"unknown action "+name;if(!i||typeof i!=="object")return"input must be an object";for(const k of AI_ACTIONS[name])if(i[k]==null||i[k]==="")return"missing "+k;return"";}
-// Applies one manager action. Lead changes go through save() so each one has Undo; returns a short result.
-async function aiApply(name,i){const L=()=>{const l=findLead(i.handle);if(!l)throw new Error("no lead @"+cleanHandle(i.handle));return l;};
-  if(name==="update_lead"){const l=L();const p={};for(const k of ["name","problem","source","stage","status"])if(i[k]!=null&&i[k]!=="")p[k]=i[k];if(i.lang)p.lang=i.lang==="auto"?null:i.lang;
-    if(i.due_iso)p.nextDueAt=i.due_iso==="now"?Date.now():new Date(i.due_iso).getTime();if(p.nextDueAt!=null&&isNaN(p.nextDueAt))delete p.nextDueAt;if(p.status==="parked")p.nextDueAt=null;if(i.note)p.myNotes=(l.myNotes||[]).concat([{t:Date.now(),text:i.note}]);p.log=logged(l,"manager: "+(i.why||"updated"));await save(l,p,null,true);return"updated @"+l.handle;}
-  if(name==="add_lead"){const h=cleanHandle(i.handle);if(!/^[a-z0-9._]{2,30}$/.test(h))throw new Error("bad handle "+h);if(findLead(h))return"@"+h+" is already on the Desk";const now=Date.now(),src=i.source||"Added by the manager";
-    await db.collection("leads").doc(idOf(h)).set({handle:h,name:i.name||"",source:src,stage:"opener",status:"waiting",fu:0,createdAt:now,nextDueAt:now,lastSentAt:null,lastReplyAt:null,nextLine:"",notes:"",log:[{t:now,what:"added: "+src}]});return"added @"+h;}
-  if(name==="park_lead"){const l=L();await save(l,{status:"parked",nextDueAt:null,log:logged(l,"parked: "+(i.why||"by the manager"))},null,true);return"parked @"+l.handle;}
-  if(name==="revive_lead"){const l=L();await actRevive(l);return"brought back @"+l.handle;}
-  if(name==="log_reply"){const l=L();await actReply(l,[{who:"them",text:String(i.text)}],"manager");return"logged their reply on @"+l.handle;}
-  if(name==="mark_sent"){const l=L();const un=isUnsent(l),now=Date.now(),n=un?0:(l.fu||0)+1;await save(l,{log:logged(l,{t:now,what:(un?"first message sent":"follow-up "+n+" sent")+": "+(i.text||"(sent outside the app)")}),fu:n,status:"waiting",lastSentAt:now,nextDueAt:dueAfter(now,n+1)},null,true);return"logged as messaged: @"+l.handle;}
-  if(name==="draft_reply"){const l=L();const altKey=l.id+"|"+(l.log||[]).length,step=(ui.alt&&ui.alt[altKey])||nextStep(l)||"question";ui.draft[l.id]={step,len:(l.log||[]).length,vid:null,text:String(i.text),touched:true,custom:true};ui.open[l.id]=true;
-    if(!step||!nextStep(l)){ui.alt=ui.alt||{};ui.alt[altKey]="question";ui.draft[l.id].step="question";}if(!ui.work||!leads.some(x=>x.id===ui.work)){ui.work=l.id;clearQ();}render();jumpTo(l);return"draft is in @"+l.handle+"'s card (Custom), check it and send";}
-  if(name==="move_due"){const l=L();const t=i.when_iso==="now"?Date.now():new Date(i.when_iso).getTime();if(isNaN(t))throw new Error("bad time "+i.when_iso);await save(l,{nextDueAt:t,status:l.status==="parked"||l.status==="todo"?"waiting":l.status,log:logged(l,"due moved to "+new Date(t).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))},null,true);return"@"+l.handle+" due "+fmtWhen(t);}
-  if(name==="book_call"){const l=L();const t=new Date(i.when_iso);if(isNaN(t))throw new Error("bad time "+i.when_iso);await actBooked(l,new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,16),i.says||"");return"booked @"+l.handle;}
-  if(name==="save_line"){if(i.replace_id){if(!lines.find(v=>v.id===i.replace_id))throw new Error("no line "+i.replace_id);await db.collection("lines").doc(i.replace_id).update({text:i.text,editedAt:Date.now()});return"line replaced";}const id=await addLine(i.step,i.lang||"en",i.text,"manager");return id?"new line added":"line not added";}
-  if(name==="retire_line"){if(!lines.find(v=>v.id===i.id))throw new Error("no line "+i.id);await db.collection("lines").doc(i.id).update({retired:true,pinned:false,retiredWhy:"manager: "+(i.why||"")});return"line retired";}
-  if(name==="pin_line"){const v=lines.find(x=>x.id===i.id);if(!v)throw new Error("no line "+i.id);if(i.pinned)for(const x of lines)if(x.pinned&&x.step===v.step&&x.lang===v.lang&&x.id!==v.id)await db.collection("lines").doc(x.id).update({pinned:false});await db.collection("lines").doc(i.id).update({pinned:!!i.pinned});return i.pinned?"line pinned":"line unpinned";}
-  if(name==="save_video"){const id="v_"+((String(i.url).split("/reel/")[1]||Date.now().toString(36)).replace(/[^A-Za-z0-9_]/g,"_"));await db.collection("videos").doc(id).set({title:i.title||"",url:i.url,about:String(i.about).replace(/[.]+$/,""),keys:i.keys,on:true});return"video saved";}
-  if(name==="one_window"){const on=String(i.on)!=="false";await db.collection("templates").doc("mergeDay").set({text:on?dayKey(Date.now()):""});return on?"today runs as one window: everyone due by tonight is open now, closest to a call first":"back to the normal windows";}
-  if(name==="add_want"){await addWant(i.text,i.handle?L():null,"manager");return"saved a content request";}
-  return"";}
-function aiDescribe(name,i){if(name==="one_window")return String(i.on)!=="false"?"Open everyone due today now (one window)":"Back to the normal windows";if(name==="add_want")return"Content request: “"+i.text+"”";const h="@"+cleanHandle(i.handle||"");if(name==="update_lead")return"Update "+h+": "+Object.entries(i).filter(([k])=>!["handle","why"].includes(k)).map(([k,v])=>k+" → "+v).join(", ");
-  if(name==="add_lead")return"Add "+h+(i.name?" ("+i.name+")":"");if(name==="park_lead")return"Park "+h+(i.why?": "+i.why:"");if(name==="revive_lead")return"Bring back "+h;if(name==="log_reply")return"Log "+h+"'s reply: “"+i.text+"”";if(name==="mark_sent")return"Log as messaged: "+h;if(name==="book_call")return"Book "+h+" for "+i.when_iso;if(name==="draft_reply")return"Draft for "+h+": “"+i.text+"”";if(name==="move_due")return"Move "+h+" to "+i.when_iso;
-  if(name==="save_line")return(i.replace_id?"Replace a "+((STEP_INFO[i.step]||[i.step])[0])+" version":"New version for "+((STEP_INFO[i.step]||[i.step])[0]))+": “"+i.text+"”";if(name==="retire_line"){const v=lines.find(x=>x.id===i.id);return"Retire: “"+(v?v.text.slice(0,140):i.id)+"”";}
-  if(name==="pin_line"){const v=lines.find(x=>x.id===i.id);return(i.pinned?"Pin":"Unpin")+": “"+(v?v.text.slice(0,140):i.id)+"”";}if(name==="save_video")return"Video: "+(i.title||i.url)+" · about “"+i.about+"”";
-  if(name==="app_change")return"Change the app: "+i.request;return name;}
-function aiSuggs(){return Object.entries(S.c.aiSugg||{}).filter(([,d])=>!d._del&&d.status==="open"&&!d.fromChat).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>b.at-a.at);}
-const aiAuto=()=>tpls.aiAuto!=="off";
-async function aiApplySugg(sg,quiet){if(sg.status&&sg.status!=="open")return;sg.status="applying";let app=false,done=[],bad=[];const befores={};
-  for(const a of (sg.actions||[])){const why=aiCheck(a.tool,a.input);if(why){bad.push(why);continue;}if(a.tool==="app_change"){app=true;continue;}const l=a.input&&a.input.handle&&findLead(a.input.handle);if(l&&!befores[l.id])befores[l.id]=leadSnap(l);
-    try{done.push(await aiApply(a.tool,a.input));}catch(e){bad.push(e.message||String(e));}}
-  await db.collection("aiSugg").doc(sg.id).update(app?{status:"approved",approvedAt:Date.now(),result:done.join("; ")}:{status:bad.length&&!done.length?"failed":"done",doneAt:Date.now(),result:done.concat(bad.map(b=>"✗ "+b)).join("; "),undo:befores});
-  const undo=Object.keys(befores).length?async()=>{for(const id in befores)await restoreLead(id,befores[id]);await db.collection("aiSugg").doc(sg.id).update({status:"undone"});toast("Undone");}:null;
-  toast(app?"Approved: your Mac builds it (a few minutes), then “new version ready”":(done.length?"Manager: "+(done.length>3?done.length+" changes made":done.join("; ")):"")+(bad.length?" ✗ "+bad[0]:""),undo);sync(true);}
-async function aiUndoSugg(sg){for(const id in (sg.undo||{}))await restoreLead(id,sg.undo[id]);await db.collection("aiSugg").doc(sg.id).update({status:"undone"});toast("Undone");}
-function aiChat(){return Object.entries(S.c.aiChat||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>a.at-b.at);}
-const aiWaiting=()=>aiChat().some(d=>d.role==="user"&&d.status==="new"&&Date.now()-d.at<20*60000);
-// Questions the app can answer itself, at once and exactly (also when the Mac is off). Anything with a task or a why in it goes to the AI.
+// ===== Commands (17 Dec 2026, replaces the AI chat: it logged 8 fake replies). No model: the app reads a fixed list of commands itself, at once. Anything else changes nothing.
+const AI={todo:0,tab:"chat",sheet:"half",undo:{}};
+async function putDraft(l,text){const altKey=l.id+"|"+(l.log||[]).length,step=nextStep(l)||"question";ui.draft[l.id]={step,len:(l.log||[]).length,vid:null,text:String(text),touched:true,custom:true};if(!nextStep(l)){ui.alt=ui.alt||{};ui.alt[altKey]="question";}if(ui.work!==l.id){ui.work=l.id;clearQ();}render();jumpTo(l);}
+// The log of commands: only what came from here (the old AI chat stays hidden), plus the evening wrap-up.
+function aiChat(){return Object.entries(S.c.aiChat||{}).filter(([,d])=>!d._del&&(d.kind==="cmd"||d.kind==="wrap")).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>a.at-b.at).slice(-40);}
+const tagOf=l=>(fname(l)?fname(l)+" ":"")+"@"+(l.handle||l.id);
+// Names → people. Exact handle first, then first name or full name, then the start of either. Two that fit = ask which one, never guess.
+function whoIs(t){const n=fold(String(t).replace(/^@/,"").trim());if(!n)return [];const ls=leads.filter(l=>!l._del),ex=ls.filter(l=>fold(l.handle)===n);if(ex.length)return ex;
+  const open=a=>{const o=a.filter(l=>l.status!=="parked"&&l.stage!=="closed");return o.length?o:a;};
+  const same=ls.filter(l=>fold(fname(l))===n||fold(l.name)===n);if(same.length)return open(same);const k=hnorm(n);if(k.length<3)return [];
+  return open(ls.filter(l=>hnorm(l.handle).startsWith(k)||fold(l.name).startsWith(n)));}
+function people(str){const out={ok:[],many:[],none:[]};const add=t=>{const r=whoIs(t);if(r.length===1){if(!out.ok.includes(r[0]))out.ok.push(r[0]);}else if(r.length)out.many.push([t,r]);else out.none.push(t);};
+  for(const p of String(str).split(/\s*(?:[,;&+\n]|\band\b)\s*|\s+(?=@)/i).map(x=>x.trim().replace(/[.!?]+$/,"")).filter(Boolean)){if(whoIs(p).length||!/\s/.test(p)){add(p);continue;}const w=p.split(/\s+/);if(w.some(x=>whoIs(x).length))w.forEach(add);else out.none.push(p);}
+  return out;}
+const CMDS=["**park** tom, @mimi: blocked","**tomorrow** tom, mimi","**bring back** tom","**open** tom","**liked** tom (they liked your message)","**client** tom","**add** @handle, @handle2 from ad (or: followed, liked, commented)","**move the rest to tomorrow**","**open everyone due today**","**superagent** and then anything bigger"];
+const CMD_HELP="I only do these:\n\n"+CMDS.map(x=>"- "+x).join("\n")+"\n\nOr tap a button below.";
+function parkReason(r){const t=fold(r).replace(/[’']/g,"");if(/\bblocked\b/.test(t))return "Blocked me";if(/(cant|cannot|doesnt|does not|not) (receive|get|accept)|no (messages|dms)|message requests?/.test(t))return "Can't receive messages";const h=parkWhys().find(x=>fold(x)===fold(r));return h||r.trim().slice(0,60);}
+async function runCmd(raw){const text=String(raw).trim(),t=text.replace(/^(hey|please|pls|can u|can you|could u|could you|now)[, ]+/i,"").replace(/\s+(please|pls|cheers|thanks|thx)[.! ]*$/i,"").trim(),say=(text,o)=>Object.assign({text},o);let m;
+  const befores={},keep=l=>{if(!befores[l.id])befores[l.id]=leadSnap(l);},names=ls=>ls.map(tagOf).join(", ");
+  const rest=(p,verb,tail)=>{const out=[],opts=[];for(const [w,r] of p.many){out.push("Which “"+w+"”?");r.slice(0,6).forEach(l=>opts.push({t:tagOf(l),c:verb+" @"+l.handle+(tail||"")}));}if(p.none.length)out.push("Not on the Desk: "+p.none.join(", ")+".");return {txt:out.join("\n"),opts};};
+  const did=(line,p,verb,tail)=>{const r=rest(p,verb,tail);return say([line,r.txt].filter(Boolean).join("\n\n"),{opts:r.opts,befores});};
+  if(/^(no|nope|stop|wait|cancel|wtf|don'?t|do not|never ?mind)\b/i.test(t))return say("OK. I didn't change anything. The last change I made has an Undo button above, if it's still there.");
+  if(/^(help|\?|commands?|what can (u|you) do)\??$/i.test(t))return say(CMD_HELP);
+  if(/\bto.?check\b/i.test(t)&&/\b(superagent|claude|send|pass)\b/i.test(t)){const ns=mgrNotes();if(!ns.length)return say("To check is empty, so there's nothing to send.");await supAsk("From the To check tab, please deal with these:\n"+ns.map((n,i)=>(i+1)+". "+n.text).join("\n").slice(0,3500));return say("Sent "+ns.length+" thing"+(ns.length>1?"s":"")+" from To check to the Superagent.",{sup:true});}
+  if((m=/^(?:super ?agent|claude|tell (?:the )?super ?agent(?: to)?)[:, ]+([\s\S]+)$/i.exec(t))){await supAsk(m[1]);return say("Sent to the Superagent.",{sup:true});}
+  const q=instant(t);if(q)return say(q);
+  if(/^(yes,? )?(move|push) (the rest|everyone|everybody|all|them all)( that'?s| who'?s)?( still)?( due)?( now| today| tonight)? (to|until) tomorrow( (at )?9(:00)?)?$/i.test(t)){const due=leads.filter(l=>!l._del&&bucket(l)==="due");if(!due.length)return say("Nobody is due right now.");
+    if(!/^yes/i.test(t))return say("Move all "+due.length+" people who are due to tomorrow 9:00? People who replied stay.",{opts:[{t:"Yes, move "+due.length,c:"yes move the rest to tomorrow"}]});
+    const x=new Date();x.setDate(x.getDate()+1);x.setHours(9,0,0,0);for(const l of due){keep(l);await db.collection("leads").doc(l.id).update({nextDueAt:x.getTime(),status:"waiting",log:logged(l,"due moved to tomorrow 9:00")});}return say("Moved "+due.length+" people to tomorrow 9:00.",{befores});}
+  if(/^(open|show) (everyone|everybody|all)( due)?( today| now| tonight)?$/i.test(t)){await db.collection("templates").doc("mergeDay").set({text:dayKey(Date.now())});return say("Everyone due today is open now. The top button on the Desk turns it off again.");}
+  if((m=/^park\b[:\s]*([\s\S]*)$/i.exec(t))){let who=m[1].trim(),why="";const a=/^([\s\S]*?)(?:\s*:\s*|\s+[-–—]\s+|,?\s+(?:because|cuz|bc|reason|as|since)\s+)([\s\S]+)$/i.exec(who)||/^([\s\S]*?),?\s+((?:(?:he|she|they|who|has|have)\s+)*(?:blocked(?: me| us)?|can'?t (?:receive|get)[\s\S]*|cannot (?:receive|get)[\s\S]*|doesn'?t (?:receive|accept|get)[\s\S]*|no reason))$/i.exec(who);if(a){who=a[1];why=a[2].trim();}
+    if(!who)return say("Park who? For example: **park** tom, @mimi: blocked",{fill:"park "});const none=/^(no reason|-|none)$/i.test(why),r=why&&!none?parkReason(why):"",p=people(who);
+    if(p.ok.length&&!why)return say("Why park "+names(p.ok)+"?"+(p.none.length||p.many.length?"\n\n"+rest(p,"park").txt:""),{opts:parkWhys().slice(0,6).concat(["No reason"]).map(x=>({t:x,c:"park "+p.ok.map(l=>"@"+l.handle).join(" ")+": "+x})).concat(rest(p,"park").opts)});
+    if(r&&p.ok.length&&!parkWhys().some(x=>fold(x)===fold(r))){let own=[];try{own=JSON.parse(tpls.parkWhy||"[]");}catch(_){}await db.collection("templates").doc("parkWhy").set({text:JSON.stringify(own.concat([r]))});}
+    for(const l of p.ok){keep(l);await save(l,{status:"parked",nextDueAt:null,parkWhy:r||null,log:logged(l,"parked"+(r?": "+r:""))});}
+    return did(p.ok.length?"Parked "+names(p.ok)+(r?": "+r:"")+".":"",p,"park",why?": "+why:"");}
+  if((m=/^(?:bring back|unpark|revive)\b[:\s]*([\s\S]+)$/i.exec(t))){const p=people(m[1]);for(const l of p.ok){keep(l);await actRevive(l);}return did(p.ok.length?"Back on the Desk: "+names(p.ok)+".":"",p,"bring back");}
+  if((m=/^(?:tomorrow|not today)\b[:\s]+([\s\S]+)$/i.exec(t)||/^(?:move\s+|push\s+)?([\s\S]+?)\s+(?:to|until)\s+tomorrow$/i.exec(t))){const p=people(m[1]),x=new Date();x.setDate(x.getDate()+1);x.setHours(9,0,0,0);
+    for(const l of p.ok){keep(l);const live=l.status==="your_move";await save(l,{nextDueAt:x.getTime(),...(live?{snooze:x.getTime()}:{status:"waiting"}),log:logged(l,"due moved to tomorrow 9:00")});}return did(p.ok.length?"Tomorrow 9:00: "+names(p.ok)+".":"",p,"tomorrow");}
+  if((m=/^add\b[:\s]+([\s\S]+)$/i.exec(t))){const src=/\bcomment/i.test(m[1])?"Commented":/\b(from|my|the) ad\b|\bads?\b\s*$/i.test(m[1])?"Ad":/\bliked?\b/i.test(m[1])?"Liked your reel":/\bfollow/i.test(m[1])?"Followed you":"",hs=[...new Set((m[1].match(/@[A-Za-z0-9._]{2,30}/g)||[]).map(h=>cleanHandle(h.replace(/\.+$/,""))))];
+    if(!hs.length)return say("Type the handles with @, and how they found you. For example: **add** @handle from ad",{fill:"add @"});const nu=hs.filter(h=>!findLead(h)),old=hs.filter(h=>findLead(h));
+    if(nu.length&&!src)return say("How did "+nu.map(h=>"@"+h).join(", ")+" find you?",{opts:[["From my ad","from ad"],["Followed me","followed"],["Liked my reel","liked"],["Commented","commented"]].map(([a,b])=>({t:a,c:"add "+nu.map(h=>"@"+h).join(" ")+" "+b}))});
+    const now=Date.now(),s=src+" ("+new Date().toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+")";for(const h of nu)await db.collection("leads").doc(idOf(h)).set({handle:h,name:"",source:s,stage:"opener",status:"waiting",fu:0,createdAt:now,nextDueAt:now,lastSentAt:null,lastReplyAt:null,nextLine:"",notes:"",log:[{t:now,what:"added: "+s}]});
+    return say([nu.length?"Added "+nu.map(h=>"@"+h).join(", ")+": "+src+".":"",old.length?"Already on the Desk: "+old.map(h=>"@"+h).join(", ")+".":""].filter(Boolean).join("\n"));}
+  if((m=/^(?:open|show|find|go to)\b[:\s]+([\s\S]+)$/i.exec(t))){const p=people(m[1]);if(p.ok.length){jumpTo(p.ok[0]);}return did(p.ok.length?"Here: "+names(p.ok):"",p,"open");}
+  if((m=/^liked\b[:\s]+([\s\S]+)$/i.exec(t))){const p=people(m[1]);for(const l of p.ok){keep(l);const now=Date.now();await save(l,{status:"your_move",cat:null,lastReplyAt:now,nextDueAt:now,recycled:null,...(["opener","later"].includes(l.stage||"opener")?{stage:"rapport"}:{}),log:logged(l,{t:now,what:"they replied: (liked the message)",via:"like"})});}return did(p.ok.length?"Logged a like from "+names(p.ok)+".":"",p,"liked");}
+  if((m=/^client\b[:\s]+([\s\S]+)$/i.exec(t))){const p=people(m[1]);for(const l of p.ok){keep(l);await save(l,{stage:"client",status:"waiting",nextDueAt:null,clientAt:Date.now(),log:logged(l,"became a client")});}return did(p.ok.length?names(p.ok)+" moved to Clients 🎉":"",p,"client");}
+  return say("I don't know that one, so I did nothing.",{unknown:text,opts:text.length<3000?[{t:"Send it to the Superagent",c:"superagent "+text},{t:"What can I type?",c:"help"}]:[]});}
+async function aiAsk(text){text=String(text||"").trim();if(!text||AI.busy)return;if(!cfg)return toast("Connect the app first (Settings)");AI.busy=true;const now=Date.now();let r;
+  try{await db.collection("aiChat").doc("u"+now.toString(36)).set({role:"user",text,at:now,status:"answered",kind:"cmd"});try{r=await runCmd(text);}catch(e){r={text:"That didn't work: "+(e.message||e)};}
+    const id="a"+now.toString(36);if(r.befores&&Object.keys(r.befores).length)AI.undo[id]=r.befores;
+    await db.collection("aiChat").doc(id).set({role:"assistant",text:r.text,at:now+1,status:"done",kind:"cmd",...(r.opts&&r.opts.length?{opts:r.opts}:{}),...(r.sup?{sup:true}:{})});
+    if(r.fill){$("aiIn").value=r.fill;$("aiIn").focus({preventScroll:true});}}finally{AI.busy=false;}
+  renderAI(true);sync();}
+async function cmdUndo(id){const b=AI.undo[id];if(!b)return;delete AI.undo[id];for(const i in b)await restoreLead(i,b[i]);await db.collection("aiChat").doc(id).update({undone:true});toast("Undone: "+Object.keys(b).length);renderAI(true);sync();}
+// Questions the app answers itself, at once and exactly.
 function instant(q){const t=fold(q).replace(/[’']/g,"").replace(/\s+/g," ").trim();if(t.length>110||/\b(park|move|retire|write|draft|add|delete|remove|change|make|order|sort|start|fix|book|log|why|should|better|yesterday|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|not|except)\b/.test(t))return "";
   const s=dayStats(dayKey(Date.now())),tag=l=>(fname(l)?fname(l)+" ":"")+"@"+(l.handle||l.id),of=k=>[...s.who[k]].map(h=>leads.find(l=>(l.handle||l.id)===h)).filter(Boolean).map(tag).join(", ")||"nobody yet";
   const act=leads.filter(l=>l.status!=="parked"&&!["client","closed","declined"].includes(l.stage)),eod=endOfDay(Date.now()),now=leads.filter(l=>["live","due"].includes(bucket(l))),later=act.filter(l=>!["live","due"].includes(bucket(l))&&l.status==="waiting"&&l.nextDueAt&&l.nextDueAt<=eod);
@@ -1334,20 +1344,6 @@ function instant(q){const t=fold(q).replace(/[’']/g,"").replace(/\s+/g," ").tr
   if(/^who(s| is| are) (the )?(\d+ )?(people )?closest to (booking )?a call( and what do i send them|, and what do i send them)?\??$/.test(t)){const g=act.filter(l=>l.stage!=="booked").sort((a,b)=>near(a)-near(b)||(b.lastReplyAt||0)-(a.lastReplyAt||0)).slice(0,5);return "Closest to a call:\n\n"+g.map(row).join("\n\n");}
   if(/^what needs me( right)? now\??( who first,? and what do i send\??)?$/.test(t)){const g=now.slice().sort((a,b)=>(b.status==="your_move")-(a.status==="your_move")||near(a)-near(b)||(a.nextDueAt||0)-(b.nextDueAt||0)).slice(0,5);return g.length?now.length+" people now. Start with:\n\n"+g.map(row).join("\n\n"):"Nobody right now.";}
   return "";}
-// Corrections and rules Oskar gives it: sent along with every question from then on.
-const learned=()=>Object.entries(S.c.mgrLearn||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>b.at-a.at);
-const learn=(text,q)=>db.collection("mgrLearn").doc("l"+Date.now().toString(36)).set({text:String(text).trim().slice(0,400),q:String(q||"").slice(0,300),at:Date.now()});
-function wrongRow(d,ch){const i=ch.indexOf(d),q=d.ask||(ch.slice(0,i).reverse().find(x=>x.role==="user")||{}).text||"";return el("div",{class:"chips",style:"margin:2px 0 14px"},d.kind==="instant"?el("button",{class:"sm quiet",onclick:()=>aiAsk(q,true).then(()=>renderAI(true))},"Ask the AI instead"):el("button",{class:"sm quiet",title:"Tell it what was wrong: it remembers",onclick:async()=>{const x=prompt("What should it have said or done?");if(!x||!x.trim())return;await learn(x,q);toast("Remembered. Asking it again…");await aiAsk("That answer was wrong: "+x.trim()+"\nPlease do it again: "+q,true);renderAI(true);}},"👎 Wrong?"));}
-async function aiAsk(text,ai){text=String(text||"").trim();if(!text)return;if(!cfg)return toast("Connect the app first (Settings)");const now=Date.now(),id="u"+now.toString(36);AI.lastAsk=now;
-  const rule=!ai&&text.length<400&&/^(remember|from now on)\b[:, ]*/i.exec(text),own=rule?"Remembered: “"+text.slice(rule[0].length).trim()+"”\nYou can remove it under To check.":ai?"":instant(text);
-  if(own){if(rule)await learn(text.slice(rule[0].length),"");await db.collection("aiChat").doc(id).set({role:"user",text,at:now,status:"answered"});await db.collection("aiChat").doc("a"+now.toString(36)).set({role:"assistant",text:own,at:now+1,status:"done",kind:"instant",ask:text});renderAI(true);sync();return;}
-  await db.collection("aiChat").doc(id).set({role:"user",text,at:now,status:"new"});AI.out=null;renderAI();
-  try{const r=await api({op:"aiSend",id,text,at:now});AI.beat=r.beat||AI.beat;}catch(e){toast("Saved; it goes to your Mac on the next sync ("+(e.message||e)+")");}
-  aiPoll();sync();}
-// While a message waits: peek at the fast lane every 1.5 s (no data load) for the streamed answer; full sync once it's done.
-function aiPoll(){clearTimeout(AI.poll);const tick=async()=>{if(!$("ai").open&&!aiWaiting())return;if(!AI.peekBusy&&(!document.hidden||aiWaiting())){AI.peekBusy=true;try{const r=await api({op:"aiPeek"});AI.beat=r.beat||0;const o=r.out;
-      if(o&&o.id&&!(S.c.aiChat||{})[o.id]&&(o.replyTo||[]).some(id=>{const d=(S.c.aiChat||{})[id];return d&&d.status==="new";})){AI.out=o;if(o.done){await sync();AI.out=null;}}renderAIHead();renderAI();}catch(_){}AI.peekBusy=false;}
-    AI.poll=setTimeout(tick,aiWaiting()?1500:60000);};tick();}
 // Answers: bold, lists, tappable @handles, and every ready-to-send line in its own box with Copy. Built from text nodes, never HTML.
 function mdInline(t){const out=[];String(t).split(/(\*\*[^*\n]+\*\*|@[A-Za-z0-9._]{2,30})/).forEach(x=>{if(!x)return;if(/^\*\*/.test(x))return void out.push(el("b",{},...mdInline(x.slice(2,-2))));
     if(x[0]==="@"){const h=x.slice(1).replace(/\.+$/,""),l=findLead(h);if(l){out.push(el("button",{class:"h",title:"Show the card",onclick:()=>jumpTo(l)},"@"+h));if(x.length>h.length+1)out.push(x.slice(h.length+1));return;}}
@@ -1361,21 +1357,15 @@ function md(t){const d=el("div",{class:"aitxt"});t=String(t||"").replace(/\r/g,"
     if(!alone&&!/\b(send|reply|say|message|write|draft|try|ask|dm|copy)\b[^\n]*$/i.test(line))continue;
     block(before);const txt=m[1].trim(),near=(line.match(/@[A-Za-z0-9._]{2,30}/g)||[]).map(h=>findLead(h.replace(/\.+$/,""))).filter(Boolean),l=near.length===1?near[0]:all.length===1?all[0]:null;
     d.append(el("div",{class:"aidm"},el("div",{},txt),el("div",{class:"chips"},el("button",{class:"sm",onclick:e=>{const b=e.currentTarget;copyNow(txt);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},"Copy"),
-      l?el("button",{class:"sm",onclick:async()=>{try{await aiApply("draft_reply",{handle:l.handle,text:txt});render();jumpTo(l);}catch(e){toast(e.message||String(e));}}},"Put on "+(fname(l)||"@"+l.handle)+"'s card"):null)));
+      l?el("button",{class:"sm",onclick:async()=>{try{await putDraft(l,txt);}catch(e){toast(e.message||String(e));}}},"Put on "+(fname(l)||"@"+l.handle)+"'s card"):null)));
     at=rx.lastIndex;}
   block(t.slice(at));return d;}
 // Bring a lead's card into view next to (or above) the chat.
 function jumpTo(l){if(!cardEl(l.id)){ui.work=l.id;clearQ();}if(isSheet())setSheet("half");
   afterDraw(l,()=>{const c=cardEl(l.id);if(!c)return;ui.at=l.id;c.scrollIntoView({behavior:"instant",block:"start"});c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash");});}
-function suggBox(sid){const x=(S.c.aiSugg||{})[sid];if(!x||x._del)return null;const sg=Object.assign({id:sid},x);const st=sg.status;
-  return el("div",{class:"aipend"},st==="open"&&sg.confirm?el("div",{style:"font-weight:600;margin:0 0 6px"},"Check this first: "+(sg.actions||[]).length+" changes. Nothing happens until you tap Apply."):"",el("div",{class:"note",style:"margin:0 0 4px;font-weight:600;color:var(--ink)"},sg.title),...(sg.actions||[]).slice(0,6).map(a=>el("div",{class:"note",style:"margin:0"},"• "+aiDescribe(a.tool,a.input||{}).slice(0,220))),(sg.actions||[]).length>6?el("div",{class:"note",style:"margin:0"},"and "+(sg.actions.length-6)+" more"):null,
-    sg.result&&(sg.actions||[]).length<=6?el("div",{class:"note",style:"margin:4px 0 0"},(st==="undone"?"Undone. ":"")+sg.result):null,
-    el("div",{class:"chips",style:"margin:6px 0 0"},st==="open"?el("button",{class:"sm pri",onclick:()=>aiApplySugg(sg)},"Apply"):el("span",{class:"chip"+(st==="done"?" acc":"")},{done:"Applied ✓",approved:"Approved: building",building:"Building on your Mac…",failed:"Didn't work",undone:"Undone",dismissed:"Dismissed",applying:"Applying…"}[st]||st),
-      st==="done"&&sg.undo&&Object.keys(sg.undo).length?el("button",{class:"sm",onclick:()=>aiUndoSugg(sg)},"Undo"):null,st==="open"?el("button",{class:"sm",onclick:()=>db.collection("aiSugg").doc(sid).update({status:"dismissed"})},"Dismiss"):null));}
 // The closed Manager: a thin edge on the Mac, a bar at the bottom on the phone. A dot when there's an unread answer.
-function renderFab(){const b=$("aiBtn");if(!b)return;const seen=+localStorage.getItem("desk.aiSeen")||0;const unread=aiChat().some(d=>d.role==="assistant"&&d.at>seen);const wait=aiWaiting(),ss=+localStorage.getItem("desk.supSeen")||0,sn=supChat().filter(d=>d.role==="assistant"&&d.at>ss).pop();
-  if(sn&&(sn.needs||!wait)){b.replaceChildren(el("span",{class:"dot"}),el("span",{},sn.needs?"Superagent needs your yes":"Superagent answered"));b.dataset.sup="1";return;}delete b.dataset.sup;
-  const t=wait?(AI.beat&&Date.now()-AI.beat>90000?"Manager: waiting for your Mac":"Manager is working…"):unread?"Manager answered":AI.todo?"Manager · "+AI.todo+" to check":"Manager";b.replaceChildren(unread&&!wait?el("span",{class:"dot"}):"",el("span",{},t));}
+function renderFab(){const b=$("aiBtn");if(!b)return;const ss=+localStorage.getItem("desk.supSeen")||0,sn=supChat().filter(d=>d.role==="assistant"&&d.at>ss).pop();
+  if(sn){b.replaceChildren(el("span",{class:"dot"}),el("span",{},sn.needs?"Superagent needs your yes":"Superagent answered"));b.dataset.sup="1";return;}delete b.dataset.sup;b.replaceChildren(el("span",{},AI.todo?"Commands · "+AI.todo+" to check":"Commands"));}
 // ===== Superagent (16 Dec): messages to Claude main, the chat on Oskar's Mac (collection superChat). new → mac (the worker has it) → claude (the chat has it) → answered. It uses his Claude plan. =====
 function supChat(){return Object.entries(S.c.superChat||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>a.at-b.at);}
 const supWaiting=()=>supChat().some(d=>d.role==="user"&&d.status!=="answered"&&Date.now()-d.at<2*H);
@@ -1385,48 +1375,40 @@ async function supAsk(text){text=String(text||"").trim();if(!text)return;if(!cfg
 let supT=null;function supPoll(){clearTimeout(supT);if(!supWaiting())return;const last=supChat().filter(d=>d.role==="user").pop(),age=Date.now()-last.at;supT=setTimeout(async()=>{if(!document.hidden){await sync();for(const d of supChat())if(d.role==="user"&&d.status==="new"&&Date.now()-d.at>45e3&&Date.now()-d.at<2*H)await supSend(d);renderAI();}supPoll();},age<3*60e3?8000:30000);}
 const supSay=d=>({new:"Sending…",mac:"On your Mac. Claude main picks it up when that chat is open and free.",claude:"Claude main has it and is working on it…"})[d.status]||"";
 function renderSup(force){const ch=supChat(),sig=JSON.stringify(ch.map(d=>[d.id,d.status,(d.text||"").length]));if(sig===AI.supSig&&!force)return;AI.supSig=sig;if(!document.hidden)localStorage.setItem("desk.supSeen",String(Date.now()));const box=$("aiMsgs"),top=box.scrollTop,atEnd=force||box.scrollHeight-top-box.clientHeight<80;AI.sig=null;
-  box.replaceChildren(el("div",{class:"note",style:"margin:0 0 14px"},"This goes to Claude, in your main chat on the Mac. It uses your Claude plan, so keep it for what the manager can't do. Anything that sends, posts, deletes or pays still needs your yes in that chat."));
+  box.replaceChildren(el("div",{class:"note",style:"margin:0 0 14px"},"This goes to Claude, in your main chat on the Mac. It uses your Claude plan, so keep it for what the commands can't do. Anything that sends, posts, deletes or pays still needs your yes in that chat."));
   for(const d of ch)box.append(d.role==="user"?el("div",{class:"aime"},d.text):el("div",{class:"aibot"},md(d.text),d.needs&&!ch.some(x=>x.at>d.at&&x.role!=="user")?yesBox(d):""),d.role==="user"&&d.status!=="answered"?el("div",{class:"aithink"},supSay(d)):"");box.scrollTop=atEnd?box.scrollHeight:top;}
 // A yes is needed in the Claude chat: on the Mac straight to Claude main, on the phone the Claude app's Code tab (Claude main is pinned there).
 const isMac=()=>/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);
 function yesBox(d){return el("div",{class:"aipend",style:"border-color:var(--acc)"},el("b",{},"This needs your yes in Claude"),el("div",{class:"note",style:"margin:4px 0 8px"},isMac()?"Opens the Claude main chat.":"Opens the Claude app: tap Code, then “Claude main”."),el("a",{class:"btn",href:isMac()&&/^claude:\/\//.test(d.link||"")?d.link:"https://claude.ai/code",target:isMac()?null:"_blank",rel:"noopener"},"Open Claude"));}
 function toSuper(q){showAI();setTab("super");const i=$("aiIn");i.value=q||"";setTimeout(()=>i.focus({preventScroll:true}),50);}
-function renderAI(force){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return;if(AI.tab==="super")return renderSup(force);AI.supSig=null;const ch=aiChat();if(!document.hidden&&AI.tab!=="mgr")localStorage.setItem("desk.aiSeen",String(Date.now()));
-  const off=Date.now()-AI.beat>90000,o=AI.out;
-  // Redraw only when something changed, so reading, selecting and scrolling aren't disturbed.
-  const sig=JSON.stringify([ch.map(d=>[d.id,d.status,(d.text||"").length,(d.sugg||[]).map(x=>{const g=(S.c.aiSugg||{})[x]||{};return[g.status,g.result];})]),o&&[o.id,o.text,o.stage],aiWaiting()&&off,loaded&&leads.length]);if(sig===AI.sig&&!force)return;AI.sig=sig;
+function renderAI(force){renderFab();const dlg=$("ai");if(!dlg||!dlg.open)return;if(AI.tab==="super")return renderSup(force);AI.supSig=null;const ch=aiChat();
+  const sig=JSON.stringify([ch.map(d=>[d.id,(d.text||"").length,d.undone,!!AI.undo[d.id]]),loaded&&leads.length]);if(sig===AI.sig&&!force)return;AI.sig=sig;
   const box=$("aiMsgs"),top=box.scrollTop,atEnd=force||box.scrollHeight-top-box.clientHeight<80;box.replaceChildren();
-  if(!ch.length)box.append(el("div",{class:"aitxt"},el("p",{},"Ask about your leads, or tell me what to change:"),el("ul",{},["“park @x”","“add @y, she liked my reel”","“move everyone due tonight to tomorrow 9:00”"].map(x=>el("li",{},x))),el("p",{},"Every change can be undone.")));
-  for(const d of ch){if(d.role==="user"){box.append(el("div",{class:"aime"},d.text));if(d.status==="new"){const w=o&&(o.replyTo||[]).includes(d.id)?o:null;
-        if(w&&w.text)box.append(el("div",{class:"aibot"},md(w.text),el("div",{class:"aithink"},"writing…")));else box.append(el("div",{class:"aithink"},w&&w.stage?"Your Mac is "+w.stage+"…":off?"Your Mac looks asleep or offline. It answers when it's back.":"Working on it…"));}}
-    else box.append(el("div",{class:"aibot"},md(String(d.text||"").replace("in the Manager box","under “To check”")),...(d.sugg||[]).map(suggBox).filter(Boolean),d.help?el("div",{class:"chips",style:"margin:8px 0 0"},el("button",{class:"sm",onclick:()=>toSuper(d.ask||"")},"Give it to the Superagent")):"",d===ch[ch.length-1]&&!["review","wrap"].includes(d.kind)?wrongRow(d,ch):""));}
+  if(!ch.length)box.append(el("div",{class:"aibot"},md(CMD_HELP)));
+  ch.forEach((d,i)=>{if(d.role==="user")return void box.append(el("div",{class:"aime"},d.text));const last=i===ch.length-1,b=[];
+    if(last)for(const o of d.opts||[])b.push(el("button",{class:"sm",onclick:()=>aiAsk(o.c)},o.t));if(AI.undo[d.id])b.push(el("button",{class:"sm",onclick:()=>cmdUndo(d.id)},"↶ Undo"));if(d.sup)b.push(el("button",{class:"sm",onclick:()=>setTab("super")},"Open Superagent"));
+    box.append(el("div",{class:"aibot"},md(String(d.text||"")),d.undone?el("div",{class:"note"},"Undone."):"",b.length?el("div",{class:"chips",style:"margin:4px 0 0"},b):""));});
   box.scrollTop=atEnd?box.scrollHeight:top;}
 const isSheet=()=>matchMedia("(max-width:679.9px)").matches;
 // Phone sheet: half (the card stays usable above it) or full. The keyboard pushes it up.
 function setSheet(m){if(m)AI.sheet=m;const vv=window.visualViewport,vh=vv?vv.height:innerHeight,kb=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0,up=kb>120;document.body.classList.toggle("kb",up);
   const h=up?vh-56:AI.sheet==="full"?innerHeight-56:Math.round(innerHeight*.54);const st=document.documentElement.style;st.setProperty("--sheet",Math.round(h)+"px");st.setProperty("--kb",(up?Math.round(kb):0)+"px");}
-function setTab(t){AI.tab=t;$("aiChatV").hidden=t==="mgr";$("mgrV").hidden=t!=="mgr";$("tabChat").className=t==="mgr"?"":"on";$("tabMgr").className=t==="mgr"?"on":"";$("tabSup").className=t==="super"?"on":"";if(t==="super")$("tabChat").className="";$("aiStart").hidden=t==="super";$("aiStart").style.display=t==="super"?"none":"";$("aiIn").placeholder=t==="super"?"Message Claude main":"Ask or tell it what to change";if(t==="super")supPoll();if(t!=="mgr")renderAI(true);}
-function showAI(){const d=$("ai");if(d.open)return;setSheet("half");d.show();if(d.contains(document.activeElement))document.activeElement.blur();document.body.classList.add("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","1");renderAIHead();renderMgr();setTab(AI.tab||"chat");aiPoll();}
+function setTab(t){AI.tab=t;$("aiChatV").hidden=t==="mgr";$("mgrV").hidden=t!=="mgr";$("tabChat").className=t==="mgr"?"":"on";$("tabMgr").className=t==="mgr"?"on":"";$("tabSup").className=t==="super"?"on":"";if(t==="super")$("tabChat").className="";$("aiStart").hidden=t==="super";$("aiStart").style.display=t==="super"?"none":"";$("aiIn").placeholder=t==="super"?"Message Claude main":"park tom, mimi: blocked";if(t==="super")supPoll();if(t!=="mgr")renderAI(true);}
+function showAI(){const d=$("ai");if(d.open)return;setSheet("half");d.show();if(d.contains(document.activeElement))document.activeElement.blur();document.body.classList.add("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","1");renderAIHead();renderMgr();setTab(AI.tab||"chat");}
 function openAI(prefill){const was=$("ai").open;showAI();setTab("chat");const inp=$("aiIn");if(prefill)inp.value=prefill;
-  if(prefill||!isSheet())setTimeout(()=>{inp.focus({preventScroll:true});inp.setSelectionRange(inp.value.length,inp.value.length);},50);if(cfg)api({op:"aiWarm"}).catch(()=>{});if(!was)sync().then(()=>renderAI());}
-function renderAIHead(){const on=Date.now()-AI.beat<90000,k=[on,AI.menu,aiAuto()].join();if(k===AI.headSig)return;AI.headSig=k;
-  $("aiHead").replaceChildren(el("b",{},"Manager"),el("span",{class:"st"},el("span",{style:"color:"+(on?"var(--ok)":"var(--mut)")},on?"● ":"○ "),el("span",{class:"w"},on?"Online":"Mac offline")),
-    el("button",{"aria-label":"Chat options","aria-expanded":AI.menu?"true":"false",onclick:()=>{AI.menu=!AI.menu;renderAIHead();}},"⋯"),el("button",{"aria-label":"Close the manager",title:"Close (Esc)",onclick:()=>$("ai").close()},"✕"));
-  $("aiMenu").hidden=!AI.menu;$("aiMenu").replaceChildren(el("button",{class:"sm",title:"When on, changes the manager makes apply at once, each with Undo",onclick:async()=>{await db.collection("templates").doc("aiAuto").set({text:aiAuto()?"off":"on"});setTimeout(renderAIHead,30);}},aiAuto()?"Apply changes by itself: on":"Apply changes by itself: off"),
-    el("button",{class:"sm",onclick:async()=>{if(!confirm("Clear this chat?"))return;for(const d of aiChat())await db.collection("aiChat").doc(d.id).update({_del:true});AI.menu=false;renderAIHead();renderAI(true);}},"Clear chat"));}
-// Changes the manager made in a chat reply apply here once (on the first device that sees them), when auto-apply is on.
-function aiAutoApply(){if(!aiAuto()||!loaded||!(Date.now()-(AI.lastAsk||0)<30*60000))return;for(const [id,d] of Object.entries(S.c.aiSugg||{})){if(d._del||d.status!=="open"||!d.fromChat||Date.now()-(d.at||0)>30*60000||AI_AUTO_DONE.has(id)||d.confirm)continue;
-    if((d.actions||[]).some(a=>a.tool==="app_change"))continue;AI_AUTO_DONE.add(id);aiApplySugg(Object.assign({id},d),true);}}
-const AI_AUTO_DONE=new Set();
+  if(prefill||!isSheet())setTimeout(()=>{inp.focus({preventScroll:true});inp.setSelectionRange(inp.value.length,inp.value.length);},50);if(!was)sync().then(()=>renderAI());}
+function renderAIHead(){$("aiHead").replaceChildren(el("b",{},"Commands"),el("span",{class:"st"}),
+    el("button",{class:"w",title:"Clear this list",style:"font-size:15px",onclick:async()=>{for(const d of aiChat())await db.collection("aiChat").doc(d.id).update({_del:true});AI.undo={};renderAI(true);}},"Clear"),el("button",{"aria-label":"Close the commands",title:"Close (Esc)",onclick:()=>$("ai").close()},"✕"));}
 
 // ===== Start =====
 render();renderAdd();
-{const starts=[["What needs me now?","What needs me right now? Who first, and what do I send?"],["Closest to a call","Who's closest to booking a call, and what do I send them?"],["Failing lines","Which lines are failing? Write a better version for the worst one, in my voice."],["Tidy the Desk","Find cards that don't make sense (no name, stuck, wrong stage) and fix them."],["Today's numbers","How did today go? Numbers and who replied."]];
- $("aiStart").replaceChildren(...starts.map(([t,q])=>el("button",{class:"sm",onclick:()=>{aiAsk(q);renderAI(true);}},t)));
- $("aiBtn").onclick=()=>{if($("aiBtn").dataset.sup){showAI();setTab("super");}else openAI();};$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";if(AI.tab==="super")return void supAsk(v);aiAsk(v).then(()=>renderAI(true));renderAI(true);};db.collection("aiChat").onSnapshot(()=>renderAI());db.collection("superChat").onSnapshot(()=>renderAI());setTimeout(supPoll,4000);$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
- $("ai").addEventListener("close",()=>{document.body.classList.remove("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","0");renderFab();if(!aiWaiting())clearTimeout(AI.poll);});
+{// c = runs at once · f = puts the start in the box, you add the names
+ const starts=[{t:"Needs me now",c:"what needs me now"},{t:"Closest to a call",c:"who's closest to a call"},{t:"Today's numbers",c:"today's numbers"},{t:"Next calls",c:"next call"},{t:"Park…",f:"park "},{t:"Tomorrow…",f:"tomorrow "},{t:"Open…",f:"open "},{t:"Add…",f:"add @"},{t:"Liked…",f:"liked "},{t:"Bring back…",f:"bring back "},{t:"Move the rest to tomorrow",c:"move the rest to tomorrow"},{t:"Open everyone due today",c:"open everyone due today"}];
+ $("aiStart").replaceChildren(...starts.map(s=>el("button",{class:"sm",onclick:()=>{if(s.c)return void aiAsk(s.c);const i=$("aiIn");i.value=s.f;i.focus({preventScroll:true});i.setSelectionRange(s.f.length,s.f.length);}},s.t)));
+ $("aiBtn").onclick=()=>{if($("aiBtn").dataset.sup){showAI();setTab("super");}else openAI();};$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";if(AI.tab==="super")return void supAsk(v);aiAsk(v);};db.collection("aiChat").onSnapshot(()=>renderAI());db.collection("superChat").onSnapshot(()=>renderAI());setTimeout(supPoll,4000);$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
+ $("ai").addEventListener("close",()=>{document.body.classList.remove("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","0");renderFab();});
  if(!CSS.supports("field-sizing","content"))$("aiIn").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=t.value?Math.min(180,t.scrollHeight+2)+"px":"";});
- $("tabChat").onclick=()=>setTab("chat");$("tabMgr").onclick=()=>setTab("mgr");$("tabSup").onclick=()=>setTab("super");$("aiIn").addEventListener("focus",()=>{if(cfg&&Date.now()-(AI.warmAt||0)>120e3){AI.warmAt=Date.now();api({op:"aiWarm"}).catch(()=>{});}});
+ $("tabChat").onclick=()=>setTab("chat");$("tabMgr").onclick=()=>setTab("mgr");$("tabSup").onclick=()=>setTab("super");
  const g=$("aiGrip");let y0=null,h0=0,mv=false;g.addEventListener("pointerdown",e=>{y0=e.clientY;h0=$("ai").offsetHeight;mv=false;g.setPointerCapture(e.pointerId);});
  g.addEventListener("pointermove",e=>{if(y0==null)return;const dy=y0-e.clientY;if(Math.abs(dy)>6)mv=true;if(mv)document.documentElement.style.setProperty("--sheet",Math.min(innerHeight-56,Math.max(90,h0+dy))+"px");});
  const end=()=>{if(y0==null)return;y0=null;const h=$("ai").offsetHeight/innerHeight;if(mv){if(h<.32)$("ai").close();else setSheet(h>.72?"full":"half");}};g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
@@ -1441,7 +1423,6 @@ db.collection("templates").onSnapshot(s=>{tpls={};for(const d of s.docs){const x
 db.collection("mgr").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="seen");const ids=d&&d.data().ids||{};const cut=Date.now()-7*DAY;mgrSeen={};for(const k in ids)if(ids[k]>cut)mgrSeen[k]=ids[k];renderMgr();});
 db.collection("mgrLearn").onSnapshot(()=>renderMgr());db.collection("wants").onSnapshot(()=>{if(loaded){renderTop();renderWants();}});$("wantsBox").addEventListener("toggle",renderWants);
 db.collection("aiRead").onSnapshot(()=>{if(loaded)render();});
-db.collection("aiSugg").onSnapshot(()=>{renderMgr();renderAI();aiAutoApply();});
 db.collection("videos").onSnapshot(s=>{videos=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(v=>!v._del);render();});
 db.collection("lines").onSnapshot(s=>{lines=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(!linesLoaded&&lines.length){linesLoaded=true;autoRetire();}render();});
 for(const c of ["ads","posts","days"])db.collection(c).onSnapshot(()=>{renderAds();renderPosts();renderClose();});
@@ -1460,7 +1441,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker;let had=!!sw.c
   sw.addEventListener("controllerchange",()=>{if(!had){had=true;return;}if(fresh)return;fresh=true;$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>location.reload()},"Reload")));go(performance.now()<8e3);});
   setInterval(()=>go(false),15e3);
   sw.register("sw.js").then(reg=>{const chk=()=>reg.update().catch(()=>{});setInterval(chk,600e3);document.addEventListener("visibilitychange",()=>{if(document.hidden)return;go(true);chk();});}).catch(()=>{});}
-window.__desk={igLink,dmLabel,chooseVersion,isSeen,factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={igLink,dmLabel,chooseVersion,isSeen,factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,renderBulk,ui,AI,aiAsk,runCmd,people,whoIs,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
