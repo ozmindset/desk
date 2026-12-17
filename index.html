@@ -151,6 +151,8 @@ body.chat-open .aibar{display:none}
 select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit;font-size:15px;max-width:100%}
 .hist{max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.hd{text-align:center;color:var(--mut);font-size:14px;margin:12px 0 8px}.hd:first-child{margin-top:0}.hm{width:fit-content;max-width:86%;margin:0 0 10px}.hm>div{white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:16px;line-height:1.4}.hm.me{margin-left:auto}.hm.me>div{background:var(--soft);border-bottom-right-radius:4px}.hm.them>div{border-bottom-left-radius:4px}.hm>span{display:block;color:var(--mut);font-size:13px;margin:2px 4px 0}.hm.me>span{text-align:right}a.abtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer;-webkit-user-select:none;user-select:none}a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600}button.quiet{border-color:transparent;background:none;color:var(--mut)}.mgr.ai .tag{background:rgba(140,110,255,.18);color:#a990ff}
 #bulk button{flex:none}#bulk::-webkit-scrollbar{display:none}
+.card{overflow-wrap:anywhere}
+.hm .swp{border:0;background:none;color:var(--mut);font-size:12px;padding:4px 2px;min-height:28px;text-decoration:underline;text-underline-offset:3px;opacity:.8}
 </style>
 </head>
 <body>
@@ -474,11 +476,20 @@ function autoRetire(){const groups={};for(const v of lines){if(v.retired||v.lock
 // Change the text of a history entry. The old entry is only marked deleted when its key really changes, or the sync would drop the new one too.
 function logEdit(l,i,what){const g=l.log||[],nl=g.slice();nl[i]=Object.assign({},g[i],{what});const p={log:nl};if(logKey(g[i])!==logKey(nl[i]))p.logDel=[...new Set((l.logDel||[]).concat([logKey(g[i])]))].slice(-300);return p;}
 // The whole chat as saved here, oldest on top, opened at the newest: scroll up to read back. Background notes are marked; the few events that matter are shown in between.
-function chatOf(l){const out=[];for(const e of (l.log||[])){const w=W(e),c=/^context (me|them):\s*/i.exec(w);if(c)out.push({t:e.t,who:c[1].toLowerCase()==="me"?"me":"them",text:w.slice(c[0].length),bg:true});else if(isRep(w))out.push({t:e.t,who:"them",text:bodyOf(w)});else if(isSend(w))out.push({t:e.t,who:"me",text:bodyOf(w)});else if(/^(call (pitched|booked|declined)|became a client)/i.test(w))out.push({t:e.t,who:"note",text:w[0].toUpperCase()+w.slice(1)});}return out;}
+function chatOf(l){const out=[];let i=-1;for(const e of (l.log||[])){i++;const w=W(e),c=/^context (me|them):\s*/i.exec(w);if(c)out.push({t:e.t,who:c[1].toLowerCase()==="me"?"me":"them",text:w.slice(c[0].length),bg:true,i});else if(isRep(w))out.push({t:e.t,who:"them",text:bodyOf(w),i});else if(isSend(w))out.push({t:e.t,who:"me",text:bodyOf(w),i});else if(/^(call (pitched|booked|declined)|became a client)/i.test(w))out.push({t:e.t,who:"note",text:w[0].toUpperCase()+w.slice(1)});}return out;}
+// Logged on the wrong side: swap who wrote it, then work out again whose move it is (17 Dec).
+async function swapSide(l,i){const g=l.log||[],w=W(g[i]||{}),c=/^context (me|them):/i.exec(w);if(!c&&!isRep(w)&&!isSend(w))return;
+  const p=logEdit(l,i,c?w.replace(/^context (me|them):/i,"context "+(c[1].toLowerCase()==="me"?"them":"me")+":"):(isRep(w)?"replied: ":"they replied: ")+bodyOf(w));if(p.log[i].step)p.log[i]=Object.assign({},p.log[i],{step:null});
+  let msg="Swapped";if(!c){const now=Date.now(),ch=p.log.filter(e=>isRep(W(e))||isSend(W(e))),rep=ch.filter(e=>isRep(W(e))).pop(),snd=ch.filter(e=>isSend(W(e))).pop(),mine=ch.length&&isSend(W(ch[ch.length-1]));
+    p.lastReplyAt=rep?rep.t:null;p.lastSentAt=snd?snd.t:null;p.lastSentText=snd?bodyOf(W(snd)):"";p.cat=null;p.lined=null;
+    if(l.status!=="parked"&&!["client","closed","declined"].includes(l.stage)){
+      if(mine){const x=Object.assign({},l,p,{status:"waiting",fu:0});p.status="waiting";p.fu=0;p.nextDueAt=l.stage==="booked"?bookedDue(x,now):nextTouch(x,p.lastSentAt);msg="Swapped. Next: "+fmtWhen(p.nextDueAt);}
+      else{p.status="your_move";p.nextDueAt=now;msg="Swapped. Your move.";}}}
+  ui.draft[l.id]=null;ui.hist=l.id;await save(l,p,msg,true);}
 function histBtn(l){const n=chatOf(l).filter(m=>m.who!=="note").length;if(!n)return null;const on=ui.hist===l.id;return el("button",{class:"sm","aria-expanded":on?"true":"false",onclick:()=>{ui.hist=on?null:l.id;ui.histTop=null;render();}},on?"Hide history":"🕘 History ("+n+")");}
 function histBox(l){let day="";const b=el("div",{class:"hist",tabindex:"0",role:"region","aria-label":"Chat history",onscroll:()=>{ui.histTop=b.scrollHeight-b.scrollTop-b.clientHeight<4?null:b.scrollTop;}});
   for(const m of chatOf(l)){const d=m.t?new Date(m.t).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}):"";if(d&&d!==day){day=d;b.append(el("div",{class:"hd"},d));}
-    b.append(m.who==="note"?el("div",{class:"hd"},m.text):el("div",{class:"hm "+m.who},el("div",{},m.text),el("span",{},[m.who==="me"?"You":fname(l)||"Them",m.t?new Date(m.t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"",m.bg?"from before":""].filter(Boolean).join(" · "))));}
+    b.append(m.who==="note"?el("div",{class:"hd"},m.text):el("div",{class:"hm "+m.who},el("div",{},m.text),el("span",{},[m.who==="me"?"You":fname(l)||"Them",m.t?new Date(m.t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"",m.bg?"from before":""].filter(Boolean).join(" · ")),el("button",{class:"swp",title:"Logged on the wrong side? Swap who wrote it",onclick:()=>swapSide(l,m.i)},m.who==="me"?"⇄ They wrote this":"⇄ I wrote this")));}
   requestAnimationFrame(()=>{b.scrollTop=ui.histTop==null?b.scrollHeight:ui.histTop;});return b;}
 // The last message you sent, editable on the card: for this chat only, or also as the line for everyone from now on.
 function sentBox(l,m){const box=el("div",{});const g=l.log||[];let i=g.length-1;while(i>=0&&!isSend(W(g[i])))i--;
@@ -543,7 +554,7 @@ async function actReply(l,msgs,via){msgs=msgs.filter(m=>m.text.trim());if(!msgs.
   const lastThem=[...msgs].reverse().find(m=>m.who!=="me");const lastIsMe=msgs[msgs.length-1].who==="me";
   const p={log:logged(l,...entries)};
   if(lastThem){p.lastReplyAt=now;p.recycled=null;if(!l.credited&&l.lastVar){bumpLine(l.lastVar,x=>({replied:(x.replied||0)+1}));p.credited=true;}}
-  if(lastIsMe){p.status="waiting";p.fu=0;p.lastSentAt=now;p.lastSentText=msgs[msgs.length-1].text.trim();const x=Object.assign({},l,p);p.nextDueAt=l.stage==="booked"?bookedDue(x,now):nextTouch(x,now);}
+  if(lastIsMe){p.lined=null;p.status="waiting";p.fu=0;p.lastSentAt=now;p.lastSentText=msgs[msgs.length-1].text.trim();const x=Object.assign({},l,p);p.nextDueAt=l.stage==="booked"?bookedDue(x,now):nextTouch(x,now);}
   else{p.status="your_move";p.cat=null;p.nextDueAt=now;if(["opener"].includes(l.stage||"opener")||!l.stage)p.stage="rapport";if(l.stage==="later")p.stage="rapport";}
   ui.panel[l.id]=null;ui.shots[l.id]=null;const go=nextUp(l);if(lastIsMe)workDone(l);else if(via!=="manager"){ui.work=l.id;clearQ();}if(await save(l,p,lastIsMe?"Logged. Next: "+fmtWhen(p.nextDueAt):"Logged. Your move.",true))go();if(!lastIsMe&&via!=="like")aiWait(l.id,now);}
 // Keeps score: how often Oskar agreed with the AI's pick (and the misses, to improve it later).
@@ -771,7 +782,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
   const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id});
   c.append(el("div",{class:"top"},el("div",{},el("div",{class:"who"},n||l.name||"No name yet",l.handle?el("a",{href:"https://instagram.com/"+encodeURIComponent(l.handle),target:"_blank",rel:"noopener"},"@"+l.handle):null),
       el("div",{class:"meta"},[l.source,l.stage==="booked"&&l.callAt?"Call "+fmtWhen(l.callAt):null,l.status==="waiting"&&l.nextDueAt?"Due "+fmtWhen(l.nextDueAt):null,live&&l.lastReplyAt?"Replied "+agoTxt(l.lastReplyAt):null].filter(Boolean).join(" · "))),
-    live?null:el("span",{class:"chip",style:"flex:none"},stageLabel(l))));
+    live&&!["pitched","booked"].includes(l.stage)?null:el("span",{class:"chip",style:"flex:none"},stageLabel(l))));
   if(!n)c.append(el("div",{class:"row",style:"margin-top:10px"},el("input",{placeholder:"First name, if you find it (optional)",style:"flex:1",onkeydown:e=>{if(e.key==="Enter")e.target.nextSibling.click();}}),el("button",{class:"ink",onclick:e=>{const v=e.target.previousSibling.value.trim();if(v)save(l,{name:v},"Name saved");}},"Save")));
   if(/backlog/i.test(l.source||"")&&isUnsent(l))c.append(el("div",{class:"warn"},"Backlog follower: open the chat first. Talked before? Park them."));
   const rs=lastReplies(l,3);if(live&&rs.length){const m=lastMine(l);if(m)c.append(el("div",{class:"mine",title:m},"You: "+(m.length>160?m.slice(0,160)+"…":m)));rs.forEach(r=>c.append(el("div",{class:"said"},r)));}
@@ -1384,7 +1395,14 @@ renderSync();sync();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();else if(pending())sync();});
 window.addEventListener("online",()=>sync());
 setInterval(()=>renderSync(),30e3);
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(reg=>{reg.addEventListener("updatefound",()=>{const w=reg.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>{navigator.serviceWorker.addEventListener("controllerchange",()=>location.reload());(reg.waiting||w).postMessage("skip");}},"Reload")));});});setInterval(()=>reg.update(),3600e3);}).catch(()=>{});
+// Updates by itself (17 Dec): the new version takes over in the background, the page reloads when he's not busy with it.
+if("serviceWorker" in navigator){const sw=navigator.serviceWorker;let had=!!sw.controller,fresh=false,touched=Date.now();
+  for(const e of ["pointerdown","keydown","scroll"])addEventListener(e,()=>{touched=Date.now();},{passive:true,capture:true});
+  const busy=()=>pressed||Object.values(ui.draft||{}).some(d=>d&&d.touched)||Object.values(ui.panel||{}).some(Boolean)||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
+  const go=now=>{if(fresh&&!busy()&&(now||Date.now()-touched>45e3))location.reload();};
+  sw.addEventListener("controllerchange",()=>{if(!had){had=true;return;}if(fresh)return;fresh=true;$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>location.reload()},"Reload")));go(performance.now()<8e3);});
+  setInterval(()=>go(false),15e3);
+  sw.register("sw.js").then(reg=>{const chk=()=>reg.update().catch(()=>{});setInterval(chk,600e3);document.addEventListener("visibilitychange",()=>{if(document.hidden)return;go(true);chk();});}).catch(()=>{});}
 window.__desk={igLink,dmLabel,chooseVersion,isSeen,factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,aiApplySugg,aiAutoApply,renderBulk,ui,AI,aiApply,aiCheck,aiAsk,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>

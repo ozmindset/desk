@@ -1,9 +1,15 @@
-// Offline + updates. Claude bumps VERSION on every change; the app then shows "A new version is ready".
-const VERSION = "2026-12-17.2";
+// Offline + updates. Claude bumps VERSION on every change; the new version takes over at once and the app reloads itself when it isn't in use.
+const VERSION = "2026-12-17.4";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 const OCR = ["ocr/tesseract.min.js", "ocr/worker.min.js", "ocr/core/tesseract-core-simd-lstm.wasm.js", "ocr/core/tesseract-core-lstm.wasm.js", "ocr/lang/eng.txt", "ocr/lang/pol.txt"];
-self.addEventListener("install", e => { e.waitUntil(caches.open("shell-" + VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))))); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("shell-") && k !== "shell-" + VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open("shell-" + VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))))); });
+self.addEventListener("activate", e => { e.waitUntil((async () => {
+  const ks = (await caches.keys()).filter(k => k.startsWith("shell-") && k !== "shell-" + VERSION);
+  await Promise.all(ks.map(k => caches.delete(k)));
+  await self.clients.claim();
+  // Pages from before 17 Dec .3 can't reload themselves: do it for them, once.
+  if (ks.some(k => k.slice(6) < "2026-12-17.3")) for (const c of await self.clients.matchAll({ type: "window" })) c.navigate(c.url).catch(() => {});
+})()); });
 self.addEventListener("message", e => { if (e.data === "skip") self.skipWaiting(); });
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
