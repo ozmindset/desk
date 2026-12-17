@@ -361,8 +361,11 @@ const isPhone=()=>/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(/Macint
   dmPending=l=>(l.igTry||0)>Date.now()-10*60e3,dmFails=()=>{const b=leads.filter(l=>l.dmBad).length,k=leads.filter(l=>l.dmOk).length;return b>=4&&k<=b/3;},
   toProfile=l=>!isPhone()&&(dmPending(l)||(!l.chat&&!l.dmOk&&(!!l.dmBad||dmFails()))),
   dmLabel=l=>toProfile(l)?"Copy → Profile":"Copy → DM",igLink=l=>toProfile(l)?"https://www.instagram.com/"+encodeURIComponent(l.handle)+"/":!isPhone()&&l.chat?"https://www.instagram.com/direct/t/"+l.chat+"/":"https://ig.me/m/"+encodeURIComponent(l.handle);
-// One Instagram tab on the computer (17 Dec): chat and profile links all open in the same tab ("ozig") instead of a new one each time. The phone opens the app as before.
-function igOpen(e,url){if(isPhone())return;e.preventDefault();const w=window.open(url,"ozig");if(w)try{w.focus();}catch(_){}}
+// One Instagram tab on the computer (17 Dec): a small Mac helper (tools/igtab, "Desk Instagram Tab") loads every chat or profile into the Instagram tab
+// already open in Opera GX and brings it to the front: no new tabs, no new windows. Safari (the Dock app) reaches it through an ozig:// link, other browsers
+// try it directly on the Mac first. The phone opens the Instagram app as before.
+function igOpen(e,url){if(isPhone())return;e.preventDefault();const q=encodeURIComponent(url),viaLink=()=>{const a=document.createElement("a");a.href="ozig://open?u="+q;document.body.append(a);a.click();a.remove();};
+  if(!/Chrome|Chromium|OPR|Edg|Firefox/.test(navigator.userAgent))return viaLink();fetch("http://localhost:47811/open?u="+q).then(r=>{if(!r.ok)viaLink();}).catch(viaLink);}
 function dmTapped(l){if(isPhone())return;const p=dmPending(l)?{igTry:null,dmBad:true,dmOk:false,chat:null}:toProfile(l)?null:{igTry:Date.now()};if(p)setTimeout(()=>db.collection("leads").doc(l.id).update(p),500);}
 // A chat's own web address, pasted once (anywhere on the Desk, for the person on top): from then on the laptop opens the chat itself.
 const chatId=t=>(/instagram\.com\/direct\/t\/(\d{6,})/.exec(String(t||""))||[])[1];
