@@ -246,12 +246,12 @@ const STEP_INFO={
  ghost1n:["Pitched, quiet · Shaun 1 of 4","No link sent yet."],ghost2n:["Pitched, quiet · Shaun 2 of 4","No link sent yet."],
  booked_video:["Booked · pre-call video","It's essential for the call."],booked_check:["Booked · day before","Meet link check + video."],booked_proof:["Booked · client proof","A client's perspective."],booked_morning:["Booked · morning of","Looking forward to today."],booked_link:["Booked · just before","Meet link check."],
  booked_thoughts:["Booked · their thoughts","Ask what they think of the video. Then talk about that, no discovery."],booked_reel:["Booked · a reel that fits","One that matches what they told you."],booked_personal:["Booked · personal","Something from their life they mentioned. Write it yourself."],
- booked_chat:["Booked · nurture","Answer them. No discovery questions, no selling."],question:["Your own message","Asked something? Answer it in a line, then back to the path."],checkin:["Check-in","Old contact: light, no pitch. Write it yourself."],later_back:["Back from 'later'","The date they gave has come."],
+ booked_chat:["Booked · nurture","Answer them. No discovery questions, no selling."],lined:["Lined up for now","Send it, then the next one shows up right here."],question:["Your own message","Asked something? Answer it in a line, then back to the path."],checkin:["Check-in","Old contact: light, no pitch. Write it yourself."],later_back:["Back from 'later'","The date they gave has come."],
  needtime:["Booked · call time missing","Add the call time so the reminders land right."]
 };
 const SEED=[]; // the first versions live in the data (pushed by tools/desk.py seed), not in this public code
 
-const MANUAL=new Set(["question","checkin","booked_chat","booked_personal","later_back","needtime"]);
+const MANUAL=new Set(["lined","question","checkin","booked_chat","booked_personal","later_back","needtime"]);
 
 // ===== State =====
 let db=null,leads=[],lines=[],videos=[],tpls={},loaded=false,linesLoaded=false,writable=true;
@@ -359,13 +359,19 @@ function pathAskedText(l){const s=(l.log||[]).filter(e=>isSend(W(e))||/^context 
 const GAVE=/check in in a few days|odezwę się za parę dni|\.pdf\b/i,HERE=/\bhere (it is|u are|u go|you are|you go)\b|proszę, (oto|tutaj)/i,ASKED=/\b(pdf|sheet|video|arkusz|filmik)\w*\b|what (do|did) (u|you) think|(ur|your) (thoughts|feedback)|how (did|do) (u|you) get on|how useful/i;
 function freeState(l){let cur="",st="none",at=0;for(const e of (l.log||[])){const w=W(e),t=e.t||0;if(isSend(w)){
       if(/^deliver_/.test(e.step||"")||GAVE.test(w)||(HERE.test(w)&&["offered","wants"].includes(st))){if(!cur||/\.pdf\b/i.test(w))cur=/\.pdf\b/i.test(w)?"sheet":/video|filmik/i.test(w)?"video":"sheet";st="sent";at=t;}
-      else if(/double tap|dwa razy/i.test(w)){cur=/video|filmik/i.test(w)?"video":"sheet";st="offered";}
+      else if(/double[ -]?tap|dwa razy/i.test(w)){cur=/video|filmik/i.test(w)?"video":"sheet";st="offered";}
       else if(st==="sent"&&t-at>3*H&&ASKED.test(w))st="asked";}
     else if(isRep(w)&&st==="offered")st=/^(no|nah|nope|nie)\b/i.test(bodyOf(w))?"declined":"wants";}return{cur,st,at};}
+// They said yes (or double-tapped) to the sheet or video and don't have it yet: stays the next message until it's sent, also after a pitch (17 Dec).
+function owed(l){let o="",off="",asked=false;for(const e of (l.log||[])){const w=W(e),b=bodyOf(w);if(isSend(w)){
+      if(/^deliver_/.test(e.step||"")||(off||o)&&(/\.pdf\b|instagram\.com\/(reel|p)\/|youtu\.?be/i.test(w)||HERE.test(w)||GAVE.test(w))){o="";off="";}
+      else if(/double[ -]?tap|dwa razy/i.test(w)){off=/video|filmik/i.test(w)?"video":"sheet";asked=true;}}
+    else if(isRep(w)&&off){if(/^\W*\(?like|liked the message|❤|^\W*👍/i.test(b)||(asked&&b.length<60&&!/\bcontent\b/i.test(b)&&YES.test(b)&&!NO.test(b.replace(/\bno (problem|worries|stress)\b/ig,"")))){o=off;off="";}else{asked=false;if(/^(no|nah|nope|nie)\b/i.test(b))off="";}}}
+  return o;}
 const YES=/\b(yes|yeah|yep|yup|sure|ok(ay)?|sounds good|let'?s do it|down|i'?m in|definitely|absolutely|why not|tak|jasne|pewnie|chętnie|dawaj)\b/i,NO=/\b(no|nah|nope|not really|not now|not interested|no thanks|i'?m good|maybe later|nie)\b/i,CONTENT=/\b(just (here )?for (the )?content|just (the|ur|your) content|(just )?(following|follow|here) (u |you )?(just |only )?for (the |ur |your )?content|only (for )?(the )?content|just (looking|watching|browsing)|just content|for the content|tylko (dla|treści))\b/i,HELP=/\b(help|yes|yeah|definitely|i do|i am|i'?d like|would like|struggle|tak|pomoc)\b/i;
 function guessCat(l){const r=lastReplies(l,3).join(" \n ");if(!r)return "answered";const mine=lastMine(l);
   if(pitchedIdx(l)>=0&&!linkSent(l)){if(YES.test(r)&&!NO.test(r.replace(/\bno (problem|worries|stress)\b/ig,"")))return "yes";if(NO.test(r))return "no";if(/\?/.test(r))return "question";return "question";}
-  if(/double tap|dwa razy/i.test(mine)){if(/liked the message|❤|^\(like/i.test(r)||YES.test(r))return "free";}
+  if(/double[ -]?tap|dwa razy/i.test(mine)){if(/liked the message|❤|^\(like/i.test(r)||YES.test(r))return "free";}
   if(/just the number is fine|wystarczy numer/i.test(mine)&&/^\s*(nr|number|no\.?)?\s*[123]\b/i.test(r))return "help";
   if(/looking to get (some )?help/i.test(mine)&&/\b(both|a bit of both|oba|jedno i drugie)\b/i.test(r))return "help";
   if(CONTENT.test(r))return "content";
@@ -396,7 +402,7 @@ function bookedNext(l){const now=Date.now(),c=l.callAt,live=l.status==="your_mov
 const vidKey=v=>String(v.url||"").split("/reel/")[1]?.replace(/\/.*$/,"")||v.url;
 function theirWords(l){return fold([l.problem||""].concat((l.log||[]).filter(e=>isRep(W(e))||/^context them:/.test(W(e))).slice(-10).map(e=>bodyOf(W(e)))).join(" "));}
 function vidScores(l){const t=theirWords(l);return videos.filter(v=>v.on!==false&&v.url&&v.about).map(v=>{const keys=String(v.keys||"").split(",").map(k=>fold(k.trim())).filter(k=>k.length>2);return{v,hits:keys.filter(k=>t.includes(k)),sent:sentRx(l,new RegExp(vidKey(v).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")))};}).sort((a,b)=>b.hits.length-a.hits.length);}
-function offeredVideo(l){const g=(l.log||[]).filter(e=>isSend(W(e))&&/double tap|dwa razy/i.test(W(e))&&/video|filmik/i.test(W(e)));if(!g.length)return null;const w=fold(W(g[g.length-1]));return videos.find(v=>v.about&&w.includes(fold(v.about)))||null;}
+function offeredVideo(l){const g=(l.log||[]).filter(e=>isSend(W(e))&&/double[ -]?tap|dwa razy/i.test(W(e))&&/video|filmik/i.test(W(e)));if(!g.length)return null;const w=fold(W(g[g.length-1]));return videos.find(v=>v.about&&w.includes(fold(v.about)))||null;}
 function vidFor(l){const pick=ui.vidPick&&ui.vidPick[l.id];if(pick){const v=videos.find(v=>v.id===pick);if(v)return v;}const o=offeredVideo(l);if(o)return o;const s=vidScores(l).find(x=>!x.sent);return s?s.v:videos.find(v=>/Dfz60u/.test(v.url))||null;}
 function videoFits(l){if(freeState(l).cur==="video")return null;const s=vidScores(l).find(x=>!x.sent&&x.hits.length);return s||null;}
 // Follow-up ladder by kind (Oskar, 14 Dec): 1 free sheet → 2 the 1-2-3 ask → 3 your test line (nudge versions to start) → 4 "given up?". A kind already sent is never repeated.
@@ -409,8 +415,13 @@ function altSteps(l,step){const out=[];const m=/^(nr|tq)(\d)$/.exec(step||"");if
   if(step==="thread")["tq1","tq2"].forEach(s=>{if(!kindsSent(l).includes(s==="tq1"?"sheet":"pick"))out.push(s);});
   if(step==="tq1"&&everReplied(l))out.push("thread");if(step==="w_keep")out.push("lean_content");if(step==="lean_content")out.push("w_keep");
   if(["help","tried","goal","now","w_now","w_goal","w_gap"].includes(step)&&pitchedIdx(l)<0)out.push(pitchStep(l));if(step==="w_pitch")out.push("pitch");if(step==="pitch")out.push("w_pitch");return out;}
+// Several messages to send one after the other (17 Dec): l.lined=[{step,vid,text}]. A real reply after they were lined up cancels them.
+function likedLast(l){const r=(l.log||[]).map(W).filter(isRep).pop()||"";return /^\W*\(?like|❤|👍/i.test(bodyOf(r));}
+function linedUp(l){return (l.lined||[]).length&&(l.lastReplyAt||0)<=(l.linedAt||0)?l.lined:null;}
 function nextStep(l){
   if(l.status==="parked"||["client","closed","declined"].includes(l.stage))return null;
+  if(linedUp(l))return "lined";
+  const ow=owed(l);if(ow&&!(l.status==="your_move"&&["yes","question"].includes(catOf(l))&&!likedLast(l)))return "deliver_"+ow;
   if(l.stage==="booked")return bookedNext(l);
   if(isCheckin(l))return "checkin";
   if(l.status==="todo"||isUnsent(l))return "open";
@@ -478,6 +489,9 @@ function sentBox(l,m){const box=el("div",{});const g=l.log||[];let i=g.length-1;
     ui.sentEd=null;await save(l,Object.assign(logEdit(l,i,pre+t),{lastSentText:t}),msg);render();};
   box.append(el("div",{class:"panel"},ta,el("div",{class:"chips",style:"margin-bottom:0"},STEP_INFO[l.step]&&!MANUAL.has(l.step)?el("button",{class:"pri",onclick:()=>go(true)},"Remember for everyone"):null,el("button",{onclick:()=>go(false)},"Only this chat"),el("button",{onclick:()=>{ui.sentEd=null;render();}},"Cancel"))));return box;}
 async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){toast("The box is empty");return;}
+  const lq=step==="lined"&&linedUp(l);if(lq){step=lq[0].step||"question";vid=lq[0].vid;}
+  // Something else sent while they wait for the sheet or video: that's not the delivery.
+  if(/^deliver_/.test(step)&&(step==="deliver_video"||vid==="__custom")&&!(/\.pdf\b|instagram\.com\/(reel|p)\/|youtu\.?be/i.test(text)||HERE.test(text)||GAVE.test(text))){step="question";vid="__custom";}
   const now=Date.now(),live=l.status==="your_move",unsent=isUnsent(l);const n=fuNo(l);
   const what=unsent?"first message sent: "+text:(live||l.stage==="booked")?"replied: "+text:"follow-up "+n+" sent: "+text;
   const recyc=(k=l.recycled||0)=>{if(k>=3||!everReplied(l))return false;p.status="waiting";p.stage="later";p.fu=0;p.recycled=k;p.nextDueAt=snap(new Date(now+30*DAY).setHours(9,0,0,0));extra.push({t:now+1,what:"back in a month ("+(k+1)+" of 3)"});return true;};
@@ -497,11 +511,13 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
   if(!custom&&!MANUAL.has(step)&&STEP_INFO[step]){const tpl=toTemplate(text,l),lang=isPl(l)||isPlText(text)?"pl":"en";
     if(!v||(!v.locked&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:null;}}  // an edit stays with this person; it's for everyone only when he taps Remember, Keep both or Save as an alternative (16 Dec)
   if(used){bumpLine(used,x=>({sent:(x.sent||0)+1}));p.lastVar=used;p.varHist=(l.varHist||[]).concat([used]).slice(-20);p.credited=false;}
+  if(lq){const rest=lq.slice(1);p.lined=rest.length?rest:null;if(rest.length){p.status="your_move";p.nextDueAt=now;}}
   if(dmPending(l)){p.igTry=null;p.dmOk=true;}
   p.log=logged(l,Object.assign({t:now,what},PTH_RX[step]||/^deliver_/.test(step)?{step}:{}),...extra);
+  const ow=p.status!=="parked"&&!p.lined&&owed({log:p.log});if(ow){p.status="your_move";p.nextDueAt=now;}
   if(live)aiScore(l);
   ui.draft[l.id]=null;const go=nextUp(l);workDone(l);
-  if(await save(l,p,p.status==="parked"?"Sent and closed.":"Sent. Next: "+fmtWhen(p.nextDueAt),true))go();}
+  if(await save(l,p,p.status==="parked"?"Sent and closed.":ow?"Sent. They're still waiting for the "+ow+" 👇":p.lined?"Sent. One more for "+(fname(l)||"@"+l.handle)+" 👇":"Sent. Next: "+fmtWhen(p.nextDueAt),true))go();}
 // After Sent / Log it: bring up whoever needs him next (or the same person, if it's still their turn). Not while searching.
 // The person he's working on (16 Dec): the first tap in their card pins it on top and empties the search; sending, parking, later or booked puts it back.
 function clearQ(){ui.qAuto=false;if(ui.q||$("q").value){ui.q="";$("q").value="";}}
@@ -778,12 +794,12 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     el("input",{type:"checkbox",checked:d[k],"aria-label":t+" done",onchange:e=>{ui.draft[l.id]=null;save(l,{nur:Object.assign({},l.nur,{[k]:e.target.checked?Date.now():0})});}}),
     el("button",{title:"Put this message in the box",onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=st;render();}},t)))));}
   if(step){const lang=isPl(l)?"pl":"en";const vs=MANUAL.has(step)?[]:versionsFor(l,step,lang);const chosen=MANUAL.has(step)?null:chooseVersion(l,step);
-    const key=l.id;let d=ui.draft[key];if(!d||d.step!==step||d.len!==(l.log||[]).length||(!d.touched&&chosen&&d.vid!==chosen.id)||(!d.touched&&chosen&&d.text!==fill(chosen.text,l))){d={step,len:(l.log||[]).length,vid:chosen&&chosen.id,text:chosen?fill(chosen.text,l):""};ui.draft[key]=d;}
+    const key=l.id;let d=ui.draft[key];if(!d||d.step!==step||d.len!==(l.log||[]).length||(!d.touched&&chosen&&d.vid!==chosen.id)||(!d.touched&&chosen&&d.text!==fill(chosen.text,l))){d={step,len:(l.log||[]).length,vid:chosen&&chosen.id,text:chosen?fill(chosen.text,l):step==="lined"?linedUp(l)[0].text:""};ui.draft[key]=d;}
     const ta0=()=>ui.draft[key]?ui.draft[key].text:"";const base=nextStep(l),setAlt=v=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};if(v)ui.alt[altKey]=v;else delete ui.alt[altKey];render();};
     const fit=step!=="video"&&/^(nr|tq)\d$|^(help|tried|goal|now|checkin_free|question|thread|w_now|w_goal|w_gap)$/.test(base||"")?videoFits(l):null;
     if(fit)c.append(el("div",{class:"vidcard"},el("div",{style:"flex:1"},el("b",{},"A video fits: "),fit.v.title||"",el("div",{class:"note",style:"margin:2px 0 0"},"They said: "+fit.hits.slice(0,3).join(", ")+" · offer: “"+fit.v.about+"”")),
       el("button",{class:"ink",onclick:()=>{ui.vidPick=ui.vidPick||{};ui.vidPick[l.id]=fit.v.id;setAlt("video");}},"Use it")));
-    if(step==="video"||step==="booked_reel")c.append(el("div",{class:"row",style:"margin:6px 0"},el("select",{style:"flex:1","aria-label":"video",onchange:e=>{ui.vidPick=ui.vidPick||{};ui.vidPick[l.id]=e.target.value;render();}},
+    if(["video","booked_reel","deliver_video"].includes(step))c.append(el("div",{class:"row",style:"margin:6px 0"},el("select",{style:"flex:1","aria-label":"video",onchange:e=>{ui.vidPick=ui.vidPick||{};ui.vidPick[l.id]=e.target.value;render();}},
       vidScores(l).map(x=>el("option",{value:x.v.id,selected:vidFor(l)&&vidFor(l).id===x.v.id},(x.sent?"(sent) ":"")+(x.v.title||x.v.about)+(x.hits.length?" · fits":"")))),step==="video"?el("button",{onclick:()=>setAlt(null)},"Back"):null));
     const alts=altSteps(l,base);if(alts.length||(step!==base&&base))c.append(el("div",{class:"chips alts"},el("span",{class:"note",style:"margin:0 4px 0 0"},"Other options:"),
       (step!==base&&base?[base]:[]).concat(alts.filter(x=>x!==step)).map(x=>el("button",{onclick:()=>setAlt(x===base?null:x)},(x===base?"↩ ":"")+(ALT_LABEL[x.replace(/^(nr|tq)/,"")]||ALT_LABEL[x]||(STEP_INFO[x]||[x])[0])))));
