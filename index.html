@@ -55,7 +55,7 @@ h2.acc .n{background:var(--acc);color:#fff}
 .card.live{border-left:4px solid var(--acc)}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .who{font-weight:600;font-size:21px;line-height:1.2;overflow-wrap:anywhere}.top>div:first-child{min-width:0}
-.who a,.who .hdl{color:var(--mut);font-weight:400;font-size:16px;text-decoration:none;margin-left:6px}
+.who a,.who .hdl{color:var(--mut);font-weight:400;font-size:16px;text-decoration:none;margin-left:6px}.who .hdl.app{font-size:13px;text-decoration:underline;margin-left:8px}
 .meta{font-size:15px;color:var(--mut);margin-top:4px}
 .chip{display:inline-block;font-size:14px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut);white-space:nowrap}
 .chip.acc{border-color:var(--acc);color:var(--acc)}
@@ -431,7 +431,7 @@ function similar(a,b){const A=words(a),B=words(b);if(!A.size||!B.size)return A.s
 // Copy at once, inside the tap: Safari (the Desk on the Mac and iPhone) blocks whatever comes after a wait. Old way first (instant), the new way as backup.
 // The direct chat link (ig.me) only works in the phone app; on a computer Instagram answers "the link may be broken", so there it's their profile (one click on Message).
 const isPhone=()=>/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-// 18 Dec (Oskar, Instagram flagged the account): the Desk opens no Instagram links at all (no DM, profile or chat links, no helper tab); he searches each @handle himself. The card copies the handle.
+// 18 Dec (Oskar, Instagram flagged the account): the Desk opens no Instagram links (no DM or chat links, no helper tab, nothing from JS); he searches each @handle himself and the card copies the handle. One exception, his request: ON THE PHONE the @handle at the top of a card is a plain link to that one profile (https universal link, plus a small "↗ app" link with instagram://), one tap = one profile; never on the Mac.
 // Pasting anywhere: Safari only sends a paste outside a text field when "beforepaste" is claimed; the field on the card always works.
 document.addEventListener("beforepaste",e=>{const t=e.target;if(!(t&&t.matches&&t.matches("input,textarea,[contenteditable]")))e.preventDefault();});
 function copyNow(text){text=String(text||"");let ok=false;const t=document.createElement("textarea"),was=document.activeElement;t.value=text;t.readOnly=true;t.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";document.body.append(t);
@@ -908,7 +908,7 @@ function renderAdd(){const o=$("addOut");o.replaceChildren();if(addSt.busy)o.app
 function stageLabel(l){return {opener:"Opener",rapport:"Talking",qualify:"Qualify",pain:"Path",pitched:"Pitched",booked:"Booked",declined:"Declined",later:"Later",client:"Client",closed:"Closed"}[l.stage]||"Opener";}
 function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step=(ui.alt&&ui.alt[altKey])||(dr&&dr.touched&&dr.len===(l.log||[]).length&&dr.step)||nextStep(l),live=l.status==="your_move";const info=STEP_INFO[step]||["",""];const n=fname(l);
   const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id});
-  c.append(el("div",{class:"top"},el("div",{},el("div",{class:"who"},n||l.name||"No name yet",l.handle?el("span",{class:"hdl"},"@"+l.handle):null),
+  c.append(el("div",{class:"top"},el("div",{},el("div",{class:"who"},n||l.name||"No name yet",l.handle?(isPhone()?[el("a",{class:"hdl",href:"https://www.instagram.com/"+encodeURIComponent(l.handle)+"/",target:"_blank",rel:"noopener",title:"Opens this one profile in the Instagram app"},"@"+l.handle),el("a",{class:"hdl app",href:"instagram://user?username="+encodeURIComponent(l.handle),title:"If the link above stays in the browser: open the profile with the Instagram app's own link"},"↗ app")]:el("span",{class:"hdl"},"@"+l.handle)):null),
       el("div",{class:"meta"},[l.source,l.stage==="booked"&&l.callAt?"Call "+fmtWhen(l.callAt):null,l.status==="waiting"&&l.nextDueAt?"Due "+fmtWhen(l.nextDueAt):null,live&&l.lastReplyAt?"Replied "+agoTxt(l.lastReplyAt):null,l.status==="parked"&&l.parkWhy?"Parked: "+l.parkWhy:null].filter(Boolean).join(" · "))),
     el("div",{class:"tr"},live&&!["pitched","booked"].includes(l.stage)?null:el("span",{class:"chip",style:"flex:none"},stageLabel(l)),
       chatOf(l).some(m=>m.who!=="note")?el("button",{class:"hs","aria-label":"History",title:"History",onclick:()=>{ui.hist=ui.hist===l.id?null:l.id;ui.histTop=null;render();}},"🕘"):null,
