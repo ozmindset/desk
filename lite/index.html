@@ -45,7 +45,7 @@ button.undo{flex:3 1 0;text-align:left;overflow:hidden;text-overflow:ellipsis;wh
 .card.live{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .who .nm{font-size:19px;font-weight:650;overflow-wrap:anywhere}
-.hd{background:none;border:0;padding:0 4px;min-height:44px;color:var(--accl);font-size:17px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.hd{display:inline-flex;align-items:center;background:none;border:0;padding:0 4px;min-height:44px;color:var(--accl);font-size:17px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .pill{border-radius:999px;border:1px solid var(--acc);background:var(--accs);color:var(--accl);min-height:44px;padding:0 14px;font-size:16px;margin-left:auto}
 .meta{color:var(--mut);font-size:16px;margin:2px 0 8px;overflow-wrap:anywhere}
 .hint{display:inline-block;background:var(--accs);border:1px solid var(--line);color:var(--accl);border-radius:8px;padding:2px 9px;font-size:16px;margin:0 0 8px}
@@ -108,7 +108,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-18.1";
+const VERSION="lite-2026-12-18.2";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -325,7 +325,7 @@ const tgl=(l,name)=>()=>{ui.panel[l.id]=ui.panel[l.id]===name?null:name;render()
 const backBtn=l=>el("button",{class:"pri",style:"width:100%;margin-top:10px",onclick:()=>{ui.panel[l.id]=null;render();}},"Back");
 function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),cold=isCold(l),five=fiveSent(l),parked=ls==="parked",client=ls==="client",booked=ls==="booked";
   const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id}),pn=ui.panel[l.id]||null;
-  c.append(el("div",{class:"who"},el("span",{class:"nm"},nameOf(l)),l.handle?el("button",{class:"hd",title:"Copies the handle",onclick:e=>{const ok=copyNow("@"+l.handle);toast(ok?"Copied @"+l.handle:"Couldn't copy");}},"@"+l.handle):null,
+  c.append(el("div",{class:"who"},el("span",{class:"nm"},nameOf(l)),...(l.handle?[el("a",{class:"hd",href:"https://www.instagram.com/"+encodeURIComponent(l.handle)+"/",target:"_blank",rel:"noopener",title:"Open their Instagram profile"},"@"+l.handle),el("a",{class:"hd",href:"instagram://user?username="+encodeURIComponent(l.handle),title:"Open in the Instagram app"},"↗ app")]:[]),
     el("button",{class:"pill",onclick:tgl(l,"stage"),"aria-label":"Change stage"},SLABEL[ls]+" ▾")));
   const meta=[];
   if(parked)meta.push("Parked"+(l.parkWhy?": "+l.parkWhy:""));else if(client)meta.push("Client");
