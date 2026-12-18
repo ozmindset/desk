@@ -75,6 +75,7 @@ h2.acc .n{background:var(--acc);color:#fff}
 .more button{min-height:40px;font-size:15px}.more button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 .panel{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--soft)}
 .note{font-size:15px;color:var(--mut);margin:6px 0}
+.locked{opacity:.45}.lknote{margin:6px 0 0;color:var(--acc);font-weight:500}.lknote[hidden]{display:none}.lknote button{margin-left:8px}
 .detrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0}.detrow input{flex:1 1 100%;min-width:0}.fit .detrow{margin:6px 0 0}.fit .detrow input,.fit .detrow button{min-height:36px;padding-top:0;padding-bottom:0}
 .warn{font-size:15px;color:var(--acc);margin:6px 0;font-weight:500}
 .msg{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
@@ -314,10 +315,26 @@ function versions(step,lang){const all=lines.filter(v=>v.step===step&&!v.retired
 const NUDGE_WHY="2 messages sent",VMAX=3;
 // Today's sends per version (the log entry carries v = the line version; older entries from today are matched by wording). Memo'd until a log changes.
 function paceStats(){const t0=new Date().setHours(0,0,0,0),sig=t0+"|"+leads.length+"|"+lines.length+"|"+leads.reduce((n,l)=>n+(l.log||[]).length,0);if(paceStats.m&&paceStats.sig===sig)return paceStats.m;
-  const m={byV:{}},fb=paceStats.fb=paceStats.fb||new Map();
-  for(const l of leads)for(const e of l.log||[]){const t=e.t||0,w=W(e);if(t<t0||!isSend(w))continue;let v=e.v;if(v===undefined){const k=l.id+"|"+t;if(!fb.has(k)){const tpl=toTemplate(bodyOf(w),l),x=lines.find(x=>x.step&&similar(tpl,x.text)>=.8);fb.set(k,x?x.id:null);}v=fb.get(k);}if(v)m.byV[v]=(m.byV[v]||0)+1;}
-  paceStats.sig=sig;paceStats.m=m;return m;}
+  const m={byV:{},cold:[]},fb=paceStats.fb=paceStats.fb||new Map(),lo=Date.now()-26*H;
+  for(const l of leads){let rep=0;for(const e of l.log||[]){const t=e.t||0,w=W(e);if(isRep(w)||/^context them:/.test(w)){rep=Math.max(rep,t);continue;}if(!isSend(w))continue;
+    if(t>=lo&&!/\(sent outside the app\)/.test(w)&&(e.c!=null?!!e.c:/^first message sent/.test(w)||(/^follow-up \d/.test(w)&&!rep)))m.cold.push(t);
+    if(t<t0)continue;let v=e.v;if(v===undefined){const k=l.id+"|"+t;if(!fb.has(k)){const tpl=toTemplate(bodyOf(w),l),x=lines.find(x=>x.step&&similar(tpl,x.text)>=.8);fb.set(k,x?x.id:null);}v=fb.get(k);}if(v)m.byV[v]=(m.byV[v]||0)+1;}}
+  m.cold.sort((a,b)=>a-b);paceStats.sig=sig;paceStats.m=m;return m;}
 const usedToday=v=>paceStats().byV[v.id]||0;
+// Batches (Shaun, 18 Dec): cold sends = openers, the sheet offer to people who never replied, quiet-path follow-ups. After N of them (default 15) cold cards lock until the gap (default 2 h) after the batch's last send.
+// Replies to people who answered (your move, warm path, booked, clients) are never locked or counted. Settings: templates batchN, batchGap (minutes); 0 = off.
+const coldStep=(l,step)=>l.status!=="your_move"&&!["booked","client"].includes(l.stage)&&/^(open|nr\d|tq\d|thread)$/.test(step||"");
+const BATCH=()=>{const n=(k,d)=>{const v=parseInt(tpls[k],10);return v>=0?v:d;};return{n:n("batchN",15),gap:n("batchGap",120)*6e4};};
+const hhmm=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+function batchNow(){const B=BATCH(),now=Date.now();if(!B.n)return{c:0,n:0,until:0};let c=0,last=0;for(const t of paceStats().cold){if(c>=B.n&&t>=last+B.gap)c=0;c++;last=t;}if(c>=B.n&&now>=last+B.gap)c=0;return{c,n:B.n,until:c>=B.n?last+B.gap:0};}
+const lockOf=(l,step)=>{if(!coldStep(l,step))return null;const b=batchNow();return b.until&&Date.now()<b.until?{until:b.until,btn:"Next batch "+hhmm(b.until),msg:"Batch of "+b.n+" done. Next batch at "+hhmm(b.until)}:null;};
+function batchTxt(){const b=batchNow();return !b.n?"":b.until?"Next batch "+hhmm(b.until):"Batch "+b.c+"/"+b.n;}
+// Every few seconds: lock or unlock the cold cards and refresh the header line, without a re-render (it waits while a text box has focus).
+function tickLocks(){const bt=$("batchTxt");if(bt)bt.textContent=batchTxt();for(const c of document.querySelectorAll(".card[data-id]")){const bs=c.querySelectorAll("[data-lk]");if(!bs.length)continue;const l=leads.find(x=>x.id===c.dataset.id);if(!l)continue;const k=lockOf(l,bs[0].dataset.lk),n=c.querySelector(".lknote");
+    for(const b of bs){const was=b.classList.contains("locked"),cp=b.dataset.role==="copy";if(k){b.classList.add("locked");b.setAttribute("aria-disabled","true");if(cp){if(b.dataset.lbl==null)b.dataset.lbl=b.textContent;b.textContent=k.btn;}}
+      else if(was){b.classList.remove("locked");b.removeAttribute("aria-disabled");if(cp&&b.dataset.lbl!=null){b.textContent=b.dataset.lbl;delete b.dataset.lbl;}}}
+    if(n){n.hidden=!k;if(k)n.firstChild.textContent=k.msg+" ";}}}
+setInterval(tickLocks,3000);
 // {detail} openers (Oskar, 18 Dec): a line with a personal bit from their profile. Shown first for openers; Rush mode (templates "rush", synced) and "Nothing to comment on" (this lead) skip them.
 const DET=/\{detail\}/,rushOn=()=>tpls.rush==="1";
 const detailOk=(v,l)=>!DET.test(v.text||"")||(v.step==="open"&&!rushOn()&&!(ui.noDet&&ui.noDet[l.id]));
@@ -604,7 +621,7 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
     if(!v||(!v.locked&&!DET.test(v.text||"")&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:null;}}  // an edit stays with this person; it's for everyone only when he taps Remember, Keep both or Save as an alternative (16 Dec)
   if(used){bumpLine(used,x=>({sent:(x.sent||0)+1}));p.lastVar=used;p.varHist=(l.varHist||[]).concat([used]).slice(-20);p.credited=false;}
   if(lq){const rest=lq.slice(1);p.lined=rest.length?rest:null;if(rest.length){p.status="your_move";p.nextDueAt=now;}}
-  p.log=logged(l,Object.assign({t:now,what},PTH_RX[step]||/^deliver_/.test(step)?{step}:{},used?{v:used}:{}),...extra);
+  p.log=logged(l,Object.assign({t:now,what},PTH_RX[step]||/^deliver_/.test(step)?{step}:{},{c:coldStep(l,step)?1:0},used?{v:used}:{}),...extra);
   const ow=p.status!=="parked"&&!p.lined&&owed({log:p.log});if(ow){p.status="your_move";p.nextDueAt=now;}
   if(live)aiScore(l);
   ui.draft[l.id]=null;const go=nextUp(l);workDone(l);
@@ -927,9 +944,11 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
         el("button",{class:"danger",title:"Stop using this version (restore it under What's working)",onclick:async()=>{if(!confirm("Delete this version for future leads? You can restore it under What's working."))return;await db.collection("lines").doc(cv.id).update({retired:true,retiredWhy:"deleted by you",pinned:false});ui.draft[l.id]=null;toast("Version deleted");}},"🗑 Delete version")])));
       if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
       const noDet=e=>{if(DET.test(ta.value)){e.preventDefault();toast("Add something from their profile first, or tap Nothing to comment on");return true;}return false;};
-      c.append(el("div",{class:"acts"},el("button",{class:"ink grow cpy",onclick:e=>{const b=e.currentTarget;if(noDet(e))return;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},ui.copied===l.id?"Copied ✓":"Copy"),
+      const k0=lockOf(l,step),lk=(role,x)=>coldStep(l,step)?Object.assign({"data-lk":step,"data-role":role},k0?{class:x+" locked","aria-disabled":"true"}:{}):{},held=e=>{const k=lockOf(l,step);if(k){e.preventDefault();toast(k.msg);}return !!k;};
+      if(coldStep(l,step))c.append(el("div",{class:"note lknote",hidden:!k0},el("span",{},k0?k0.msg+" ":""),el("button",{class:"sm",title:"Moves everyone who is due to tomorrow 9:00; people who replied stay",onclick:moveRest},"Move the rest to tomorrow")));
+      c.append(el("div",{class:"acts"},el("button",Object.assign({class:"ink grow cpy",onclick:e=>{const b=e.currentTarget;if(held(e)||noDet(e))return;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},lk("copy","ink grow cpy"),k0?{"data-lbl":"Copy"}:{}),k0?k0.btn:ui.copied===l.id?"Copied ✓":"Copy"),
         l.handle?el("button",{class:"grow",title:"Copies just the handle: search it in Instagram yourself",onclick:e=>{const b=e.currentTarget;copyNow(l.handle);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy @handle";},1500);}},"Copy @handle"):null,
-        el("button",{class:"pri grow",onclick:e=>{if(noDet(e))return;actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid);}},"Sent ✓")));}}
+        el("button",Object.assign({class:"pri grow",onclick:e=>{if(held(e)||noDet(e))return;actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid);}},lk("sent","pri grow")),"Sent ✓")));}}
   else if(deadNudge(l))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Two messages sent, no reply."),el("button",{class:"pri",onclick:()=>actPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY)));
   else if(!["parked"].includes(l.status)&&!["closed","client","declined"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Nothing planned right now."),el("button",{onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=l.stage==="booked"?"booked_chat":"question";render();}},"✎ Write a message")));
   if(!step&&l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
@@ -983,6 +1002,7 @@ function voicePanel(l,step){const d=ui.draft[l.id],txt=String(d&&d.text||"").tri
   if(said.length>110)said=said.slice(0,110).replace(/\s+\S*$/,"")+"…";const q=((txt.match(/[^.!?\n]*\?/g)||[]).pop()||"").trim()||txt.split(/(?<=[.!?])\s+/).pop().slice(0,140);
   return el("div",{class:"panel"},el("b",{},"🎤 Say in the voice note"),el("ul",{style:"margin:6px 0 10px;padding-left:20px"},el("li",{},"Their name: "+n),said?el("li",{},"What they told you: “"+said+"”"):null,q?el("li",{},"Then ask: "+q):null),
     el("button",{class:"pri",onclick:()=>{ui.panel[l.id]=null;actSent(l,step,"voice note sent","__custom");}},"Voice note sent ✓"));}
+async function moveRest(){const due=leads.filter(l=>!l._del&&bucket(l)==="due");if(!due.length)return toast("Nobody is due right now");if(!confirm("Move all "+due.length+" people who are due to tomorrow 9:00? People who replied stay."))return;const r=await runCmd("yes move the rest to tomorrow");if(r.befores&&Object.keys(r.befores).length)keepLast("move the rest to tomorrow",r.befores);toast(r.text);sync();}
 async function parkNudged(){const ls=leads.filter(l=>!l._del&&deadNudge(l));if(!ls.length)return toast("Nobody to park");if(!confirm("Park "+ls.length+" people who never replied to two messages?"))return;const b={},now=Date.now();
   for(const l of ls){b[l.id]=leadSnap(l);await db.collection("leads").doc(l.id).update({status:"parked",nextDueAt:null,parkWhy:NUDGE_WHY,log:logged(l,{t:now,what:"parked: "+NUDGE_WHY})});}keepLast("park "+ls.length+" no reply",b);toast("Parked "+ls.length+": "+NUDGE_WHY);sync();}
 function parkWhys(){let own=[];try{own=JSON.parse(tpls.parkWhy||"[]");}catch(_){}const n={};for(const l of leads)if(l.parkWhy)n[l.parkWhy]=(n[l.parkWhy]||0)+1;return [...new Set(["Can't receive messages","Blocked me",NUDGE_WHY].concat(own))].sort((a,b)=>(n[b]||0)-(n[a]||0));}
@@ -1053,7 +1073,7 @@ function renderTop(){const s=dayStats(dayKey(Date.now()));const due=leads.filter
   const cell=(v,t,hot,key,title)=>{const go=key==="todo"?()=>$("lists").scrollIntoView({behavior:"smooth",block:"start"}):key?e=>whoShow(key,title,s.who[key],e.currentTarget,true):null;
     return el(go?"button":"div",{class:"cell"+(hot?" hot":""),onclick:go,title:key&&key!=="todo"?"See who":null,onmouseenter:key&&key!=="todo"&&matchMedia("(hover:hover)").matches?e=>whoShow(key,title,s.who[key],e.currentTarget):null,onmouseleave:()=>{const b=$("who");if(b&&!b.dataset.pin)whoHide();}},el("b",{},String(v)),el("span",{},t));};
   $("scale").replaceChildren(cell(live+due,"to do now",true,"todo"),cell(s.reached,"reached today",false,"reached","Reached today"),cell(s.replies,"replied",false,"replies","Replied today"),cell(s.reached?Math.round(100*s.replies/s.reached)+"%":"–","reply rate"),cell(s.pitched,"pitched",false,"pitched","Pitched today"),cell(s.booked,"booked",false,"booked","Booked today"));
-  {const left=live+due,all=left+s.reached,pc=all?Math.round(100*s.reached/all):0;$("dayBar").replaceChildren(el("i",{style:"width:"+pc+"%"}));$("dayBar").title=s.reached+" done today, "+left+" to go";$("dayTxt").textContent=all?(left?s.reached+" done today · "+left+" to go":"All done for now · "+s.reached+" reached today"):"";}
+  {const left=live+due,all=left+s.reached,pc=all?Math.round(100*s.reached/all):0;$("dayBar").replaceChildren(el("i",{style:"width:"+pc+"%"}));$("dayBar").title=s.reached+" done today, "+left+" to go";$("dayTxt").replaceChildren((all?(left?s.reached+" done today · "+left+" to go":"All done for now · "+s.reached+" reached today"):"")+(all&&batchTxt()?" · ":""),el("span",{id:"batchTxt"},batchTxt()));}
   const merged=tpls.mergeDay===dayKey(Date.now());const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copied ✓";}catch(_){toast(t);}};
   $("topbar").replaceChildren(undoBtn,...(live+due&&!compact()?[el("button",{class:"pri",title:"Jump to the first lead: one per screen",onclick:()=>{const l=leads.find(x=>x.id===(document.querySelector("#lists .card.fit[data-id]")||{dataset:{}}).dataset.id);if(l)jumpTo(l);}},"Start ↓")]:[]),
     el("button",{class:merged?"pri sm":"sm",onclick:async()=>{await db.collection("templates").doc("mergeDay").set({text:merged?"":dayKey(Date.now())});}},merged?"Today: one window ✓":"Make today one window"),
@@ -1302,6 +1322,9 @@ function renderCal(){const box=$("cal");if(!box)return;box.replaceChildren();if(
 function openSettings(){$("setBox").open=true;renderSettings();$("setBox").scrollIntoView({behavior:"smooth"});}
 function badgeSettings(){if(!navigator.setAppBadge)return null;const ok=typeof Notification!=="undefined"&&Notification.permission==="granted";return el("div",{class:"row",style:"margin:4px 0 14px"},el("span",{class:"note",style:"flex:1;margin:0"},"The app icon shows how many people wait on you (Home Screen / Dock)."+(ok?" On.":"")),
   ok?null:el("button",{class:"sm",onclick:async()=>{try{const r=await Notification.requestPermission();toast(r==="granted"?"Icon count on":"Not allowed: turn on notifications for the Desk in Settings");renderTop.badge=-1;render();renderSettings();}catch(e){toast("This device can't show it");}}},"Turn on"));}
+function paceSettings(){const B=BATCH(),f=(k,t,v)=>el("label",{style:"display:flex;align-items:center;gap:8px;margin:4px 0"},el("input",{type:"number",min:"0",inputmode:"numeric",value:String(v),style:"width:84px",onchange:async e=>{const n=Math.max(0,parseInt(e.target.value,10)||0);await db.collection("templates").doc(k).set({text:String(n)});toast("Saved");}}),el("span",{},t));
+  return el("div",{style:"margin:0 0 14px"},el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Batches (cold messages)"),el("p",{class:"note"},"Openers, the sheet offer and quiet-path follow-ups go out in batches: after this many, they wait. Replies to people who wrote back are never held. 0 = off."),
+    f("batchN","cold sends per batch",B.n),f("batchGap","minutes until the next batch",B.gap/6e4));}
 function aiSettings(){return el("div",{},badgeSettings(),el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Commands"),el("p",{class:"note",style:"margin-bottom:14px"},"The Commands panel does a fixed list of simple things, at once and without AI. A small model on your Mac still reads new replies and screenshots and suggests how to sort them; it can't change anything else. Bigger things go to the Superagent."));}
 // Your videos: link, what it's about (goes into "I've got a short video about …"), and the words that make it fit a lead.
 function videosPanel(){const wrap=el("div",{});wrap.append(el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Your videos"),el("p",{class:"note"},"A card shows “A video fits” only when a lead's own words contain one of a video's fit words. “About” finishes the line “I've got a short video about …”."));
@@ -1320,7 +1343,7 @@ function renderSettings(){const box=$("setIn");if(!box||!$("setBox").open)return
     el("div",{class:"row",style:"margin:8px 0 16px"},el("button",{class:"pri",onclick:()=>{cfg={url:u.value.trim(),key:k.value.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));sync(true);}},"Save and sync")),
     el("p",{class:"note"},"Move in from the old Desk (once, on one device): paste what its \"Copy everything for the app\" button gave you."),imp,
     el("div",{class:"row",style:"margin:8px 0 16px"},el("button",{onclick:async()=>{let x;try{x=JSON.parse(imp.value);}catch(_){return toast("That isn't the copied data");}let n=0;for(const c of ["leads","lines","templates"])for(const id in (x[c]||{})){await db.collection(c).doc(id).set(x[c][id]);n++;}toast(n+" items moved in");sync(true);}},"Move in")),
-    aiSettings(),videosPanel(),deletedPanel(),el("button",{onclick:async e=>{try{await navigator.clipboard.writeText(JSON.stringify({leads:Object.fromEntries(Object.entries(S.c.leads||{}).map(([i,d])=>[i,clean(d)])),lines:Object.fromEntries(Object.entries(S.c.lines||{}).map(([i,d])=>[i,clean(d)]))}));e.target.textContent="Copied ✓";}catch(_){toast("Couldn't copy");}}},"Copy a backup"));}
+    paceSettings(),aiSettings(),videosPanel(),deletedPanel(),el("button",{onclick:async e=>{try{await navigator.clipboard.writeText(JSON.stringify({leads:Object.fromEntries(Object.entries(S.c.leads||{}).map(([i,d])=>[i,clean(d)])),lines:Object.fromEntries(Object.entries(S.c.lines||{}).map(([i,d])=>[i,clean(d)]))}));e.target.textContent="Copied ✓";}catch(_){toast("Couldn't copy");}}},"Copy a backup"));}
 
 
 // ===== Time off: pick days and hours → "Off" events in Google Calendar → Calendly stops offering those times. =====
