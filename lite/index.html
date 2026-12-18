@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Desk Lite</title>
+<meta name="theme-color" content="#120d1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Desk Lite">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#120d1c;--card:#1d1630;--card2:#271e40;--ink:#f3effc;--mut:#b9aed4;--line:#3d3160;--acc:#8b5cf6;--acc2:#7c3aed;--accs:#2c2050;--accl:#c4b0ff;--ok:#5fe0a0;--warn:#ffb86b}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:hidden;padding:env(safe-area-inset-top,0) 0 0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card2);border-radius:12px;min-height:46px;padding:0 10px;font-size:16px;-webkit-tap-highlight-color:transparent}
+button:active{filter:brightness(1.25)}
+button.pri{background:var(--acc2);border-color:var(--acc);color:#fff;font-weight:600}
+button.sm{min-height:44px;padding:0 12px}
+button.on{background:var(--accs);border-color:var(--acc);color:var(--accl);font-weight:600}
+button:disabled,button.locked{opacity:.5}
+button.locked{border-style:dashed}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:11px 12px;font-size:17px;min-height:46px}
+select{height:48px;-webkit-appearance:none;appearance:none;padding-right:36px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2710%27%3E%3Cpath d=%27M1 1l7 7 7-7%27 fill=%27none%27 stroke=%27%23c4b0ff%27 stroke-width=%272%27/%3E%3C/svg%3E") no-repeat right 14px center}
+textarea{min-height:110px;resize:vertical;line-height:1.4}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input[type=checkbox]{width:28px;height:28px;min-height:0;accent-color:var(--acc)}
+main{max-width:640px;margin:0 auto;padding:6px 14px 130px}
+h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.01em}
+h1 b{color:var(--accl)}
+h2{font-size:18px;margin:20px 0 8px;font-weight:650}
+h2 small,.cnt{color:var(--mut);font-weight:500}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px}
+.bar{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.bar button{flex:1 1 0}
+button.undo{flex:3 1 0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-color:var(--acc);color:var(--accl);font-weight:600}
+.setline{font-size:19px;font-weight:650;color:var(--accl);margin:8px 0 0}
+.note{color:var(--mut);font-size:16px;margin:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+.card.live{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who .nm{font-size:19px;font-weight:650;overflow-wrap:anywhere}
+.hd{background:none;border:0;padding:0 4px;min-height:44px;color:var(--accl);font-size:17px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.pill{border-radius:999px;border:1px solid var(--acc);background:var(--accs);color:var(--accl);min-height:44px;padding:0 14px;font-size:16px;margin-left:auto}
+.meta{color:var(--mut);font-size:16px;margin:2px 0 8px;overflow-wrap:anywhere}
+.hint{display:inline-block;background:var(--accs);border:1px solid var(--line);color:var(--accl);border-radius:8px;padding:2px 9px;font-size:16px;margin:0 0 8px}
+.warn{color:var(--warn);font-weight:600;margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:stretch}
+.row>*{flex:1 1 0}
+.row .x2{flex:2 1 0}
+.acts{display:flex;gap:8px;margin:0 0 8px}
+.acts button{flex:1 1 0;min-height:52px;font-size:17px}
+.acts button.big{flex:2 1 0}
+.sec{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sec button{padding:0 2px;font-size:16px;min-height:46px}
+.panel{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.panel>b{display:block;margin-bottom:6px;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{flex:1 1 auto}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.types button{min-height:76px;text-align:left;padding:8px 12px;line-height:1.25}
+.types small{display:block;color:var(--mut);font-size:16px;font-weight:400}
+.librow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.librow.nolog{grid-template-columns:1fr auto}
+.librow .note{margin:0;font-size:16px}
+.libh{margin:14px 0 2px;font-size:16px;color:var(--accl)}
+.drop{background:var(--card);border:1px dashed var(--acc);border-radius:16px;padding:12px;margin:10px 0}
+.msg{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
+.prog{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.shot{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.shot div{position:relative;flex:none}.shot img{height:110px;border-radius:8px;border:1px solid var(--line);display:block}.shot button{position:absolute;top:0;right:0;min-height:44px;width:44px;padding:0;border-radius:50%;background:#000a}
+nav{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:640px;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:#171028;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0))}
+nav button{border:0;background:none;border-radius:10px;min-height:56px;font-size:16px;line-height:1.2;color:var(--mut);padding:0}
+nav button span{display:block;font-size:20px;line-height:1.1}
+nav button.on{color:var(--accl);background:var(--accs);font-weight:600}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0));z-index:30;background:#efe9ff;color:#1b1030;border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:16px;font-weight:550;box-shadow:0 6px 24px #000a}
+.toast[hidden]{display:none}
+.toast button{background:var(--acc2);color:#fff;border:0;min-height:44px;flex:none}
+.empty{color:var(--mut);text-align:center;padding:26px 0}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:0 8px;color:var(--mut);font-size:15px}
+details>summary{min-height:48px;display:flex;align-items:center;font-weight:650;font-size:18px;cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"▸";color:var(--accl);margin-right:10px}details[open]>summary::before{content:"▾"}
+.step{counter-reset:s;margin:6px 0 0;padding:0;list-style:none}.step li{counter-increment:s;padding:6px 0 6px 38px;position:relative}.step li::before{content:counter(s);position:absolute;left:0;top:6px;width:28px;height:28px;border-radius:50%;background:var(--acc2);color:#fff;text-align:center;line-height:28px;font-weight:700}
+dialog{border:1px solid var(--line);border-radius:18px;padding:0;max-width:440px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000b}
+label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1>Desk <b>Lite</b></h1><button id="syncBtn" class="sm" aria-label="Sync now">Sync</button></div>
+  <div class="setline" id="setline"></div>
+  <div class="note" id="dayline"></div>
+  <div class="bar"><button class="sm" id="reloadBtn">⟳ Reload</button><button class="undo" id="undoBtn" hidden></button></div>
+  <div id="banner"></div>
+  <div id="view"></div>
+</main>
+<nav id="tabs"></nav>
+<div id="toast" class="toast" role="status" hidden></div>
+<dialog id="off"><div id="offIn" style="padding:16px"></div></dialog>
+<script>
+"use strict";
+{
+const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
+const VERSION="lite-2026-12-18.1";
+
+// ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
+const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
+const winOf=t=>{const h=new Date(t).getHours();return h<WIN_END[0]?0:h<WIN_END[1]?1:2;};
+function winAt(t,days,w){const d=new Date(t);d.setDate(d.getDate()+days);d.setHours(WIN[w][0],WIN[w][1],0,0);return d.getTime();}
+function snap(t){for(let i=0;i<14;i++){const d=new Date(t);for(const w of (OPEN_BY_DAY[d.getDay()]||[0,1,2])){const c=winAt(t,0,w);if(c>=t)return c;}d.setDate(d.getDate()+1);d.setHours(0,0,0,0);t=d.getTime();}return t;}
+function dueAfter(sentAt,n){if(n<=1){const c=snap(sentAt);return c-sentAt>2*H?c:snap(c+1);}const w=winOf(sentAt);return snap(winAt(sentAt,DAYS[Math.min(n,4)],(w+1)%3));}
+const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+function nextTouch(l,now){return l.lastReplyAt&&sameDay(l.lastReplyAt,now)?snap(new Date(now).setHours(24,0,0,0)):dueAfter(now,1);}
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const endOfDay=t=>new Date(t).setHours(23,59,59,999);
+const hhmm=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+function fmtWhen(t){if(!t)return "";const d=new Date(t),n=Date.now();const dd=Math.round((new Date(t).setHours(0,0,0,0)-new Date(n).setHours(0,0,0,0))/DAY);const day=dd===0?"today":dd===1?"tomorrow":dd===-1?"yesterday":d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});return day+" "+hhmm(t);}
+const tomorrow9=()=>{const t=new Date();t.setDate(t.getDate()+1);t.setHours(9,0,0,0);return t.getTime();};
+
+// ===== Log words (the same the Desk and the sheet script read: "first message sent", "follow-up N sent", "replied", "they replied") =====
+const W=e=>String(e&&e.what||"");
+const isSend=w=>/^(first message sent|follow-up \d|replied)/.test(w),isRep=w=>/^(they|he|she) replied/.test(w);
+const bodyOf=w=>w.replace(/^[^:]*:\s*/,"");
+const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");
+const everReplied=l=>(l.log||[]).some(e=>isRep(W(e))||/^context them:/.test(W(e)));
+const isUnsent=l=>(l.status==="waiting"||l.status==="todo")&&!l.lastSentAt&&!(l.log||[]).some(e=>isSend(W(e)));
+const fuNo=l=>l.status==="waiting"&&!isUnsent(l)?(l.fu||0)+1:0;
+const pitchedIdx=l=>(l.log||[]).findIndex(e=>/^call pitched/.test(W(e)));
+function fname(l){let w=String(l&&l.name||"").trim().split(/\s+/).find(x=>/\p{L}{2}/u.test(x))||"";w=w.replace(/[^\p{L}\p{N}'’]/gu,"");return w?w[0].toUpperCase()+w.slice(1):"";}
+const nameOf=l=>String(l.name||"").trim()||"@"+(l.handle||l.id);
+const PAIN=/\b(struggl\w*|freez\w*|froze|nervous|anxi\w*|afraid|scared|fear|embarrass\w*|impost[eo]r|overthink\w*|procrastinat\w*|pushover|people.?pleas\w*|not confident|no confidence|lack of confidence|(stay|staying|sit|sitting|keep|keeping) quiet|speak(ing)? up|interrupted|boje|stres\w*|zwlek\w*|wstydz\w*)\b/;
+const theirWords=l=>fold([l.problem||""].concat((l.log||[]).filter(e=>isRep(W(e))||/^context them:/.test(W(e))).slice(-10).map(e=>bodyOf(W(e)))).join(" "));
+
+// ===== Data: kept on this device, synced through Oskar's own Google script (the same one the Desk uses: same leads) =====
+const CFG_KEY="lite.cfg",DATA_KEY="lite.data",KEEP=new Set(["leads","templates","videos","wants","prepShots"]);
+let cfg=null,S={rev:0,c:{},dirty:{}};const subs={};
+try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||"null");}catch(_){}
+if(!cfg)try{cfg=JSON.parse(localStorage.getItem("desk.cfg")||"null");if(cfg)localStorage.setItem(CFG_KEY,JSON.stringify(cfg));}catch(_){}   // same address as the old Desk when it runs in the same browser
+try{const x=JSON.parse(localStorage.getItem(DATA_KEY)||"null");if(x&&x.c)S=Object.assign({rev:0,c:{},dirty:{}},x);}catch(_){}
+function useCode(code){try{const [url,key]=atob(decodeURIComponent(String(code).trim().replace(/^.*setup=/,""))).split("|");if(/^(https:\/\/script\.google\.com\/|http:\/\/127\.0\.0\.1)/.test(url)&&key){cfg={url,key};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));return true;}}catch(_){}return false;}
+(function(){const m=location.hash.match(/setup=([^&]+)/);if(!m)return;useCode(m[1]);if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)history.replaceState(null,"",location.pathname);})();
+let persistT=null;
+function persistNow(){clearTimeout(persistT);try{localStorage.setItem(DATA_KEY,JSON.stringify(S));}catch(e){toast("This device is out of space for the Desk data");}}
+function persist(){clearTimeout(persistT);persistT=setTimeout(persistNow,300);}
+function clean(d){const o=Object.assign({},d);delete o._u;delete o._r;return o;}
+function snapOf(c){return{docs:Object.entries(S.c[c]||{}).filter(([,d])=>!d._del).map(([id,d])=>({id,data:()=>clean(d)}))};}
+function emit(c){(subs[c]||[]).forEach(f=>f(snapOf(c)));}
+function put(c,id,d){d._u=Date.now();delete d._r;(S.c[c]=S.c[c]||{})[id]=d;(S.dirty[c]=S.dirty[c]||{})[id]=1;persist();emit(c);syncSoon();}
+const db={set:(c,id,d)=>put(c,id,JSON.parse(JSON.stringify(d))),
+  update:(c,id,p)=>{const cur=S.c[c]&&S.c[c][id];if(!cur||cur._del)throw new Error("not found");put(c,id,Object.assign(JSON.parse(JSON.stringify(cur)),JSON.parse(JSON.stringify(p))));},
+  del:(c,id)=>put(c,id,{_del:true}),on:(c,f)=>{(subs[c]=subs[c]||[]).push(f);setTimeout(()=>f(snapOf(c)),0);}};
+const syncSt={busy:false,at:+localStorage.getItem("lite.syncAt")||0,err:""};let syncT=null;
+function syncSoon(ms){clearTimeout(syncT);syncT=setTimeout(()=>sync(),ms||8e3);}
+async function api(body){const r=await fetch(cfg.url,{method:"POST",body:JSON.stringify(Object.assign({key:cfg.key},body))});const j=await r.json();if(j.error)throw new Error(j.error);return j;}
+async function sync(manual){if(!cfg){if(manual)toast("Set up sync first (More tab)");return;}if(syncSt.busy)return;if(!navigator.onLine){syncSt.err="offline";renderSync();return;}syncSt.busy=true;syncSt.err="";renderSync();
+  const sent={},changes={};for(const c in S.dirty)for(const id in S.dirty[c]){const d=S.c[c]&&S.c[c][id];if(!d)continue;(changes[c]=changes[c]||{})[id]=d;(sent[c]=sent[c]||{})[id]=d._u;}
+  try{const res=await api({op:"sync",rev:S.rev,changes});const touched=new Set();
+    for(const c in sent)for(const id in sent[c]){const d=S.c[c][id];if(d&&d._u===sent[c][id]){delete S.dirty[c][id];}}
+    for(const c in (res.docs||{})){if(!KEEP.has(c))continue;for(const id in res.docs[c]){const d=res.docs[c][id],loc=S.c[c]&&S.c[c][id];if(loc&&S.dirty[c]&&S.dirty[c][id]&&(loc._u||0)>(d._u||0))continue;(S.c[c]=S.c[c]||{})[id]=d;touched.add(c);}}
+    S.rev=res.rev;syncSt.at=Date.now();localStorage.setItem("lite.syncAt",String(syncSt.at));persistNow();touched.forEach(emit);if(manual)toast("Synced");}
+  catch(e){syncSt.err=String(e&&e.message||e);if(manual)toast("Sync failed: "+syncSt.err);}
+  syncSt.busy=false;renderSync();if(!syncSt.err)ensurePlan();}
+const pending=()=>{let n=0;for(const c in S.dirty)n+=Object.keys(S.dirty[c]).length;return n;};
+function renderSync(){const b=$("syncBtn");if(!b)return;const n=pending();b.textContent=syncSt.busy?"Syncing…":!cfg?"Set up sync":syncSt.err?"Sync ⚠︎ retry":"Sync"+(n?" ("+n+")":" ✓");b.classList.toggle("pri",!cfg||!!syncSt.err);}
+
+// ===== Collections as lists =====
+let leads=[],videos=[],tpls={},loaded=false;
+db.on("leads",s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
+db.on("templates",s=>{tpls={};for(const d of s.docs){const x=d.data();if(x&&typeof x.text==="string")tpls[d.id]=x.text;}render();});
+db.on("videos",s=>{videos=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(v=>!v._del);render();});
+db.on("wants",()=>render());db.on("prepShots",()=>render());
+const lead=id=>leads.find(l=>l.id===id);
+const wantsAll=()=>Object.entries(S.c.wants||{}).filter(([,d])=>!d._del).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>(b.at||0)-(a.at||0));
+const shotsOf=id=>Object.entries(S.c.prepShots||{}).filter(([,d])=>!d._del&&d.lead===id).map(([k,d])=>Object.assign({id:k},d)).sort((a,b)=>(a.at||0)-(b.at||0));
+
+// ===== Toast, undo (one record of the last action, kept on this device) =====
+function toast(msg,undo){const t=$("toast");t.replaceChildren(el("span",{},msg));if(undo)t.append(el("button",{onclick:()=>{t.hidden=true;undo();}},"Undo"));t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true;},undo?7000:3000);}
+function leadSnap(l){const c=JSON.parse(JSON.stringify(l));delete c.id;delete c._u;delete c._r;return c;}
+const logKey=e=>(e&&e.t||0)+"|"+String(e&&e.what||"").slice(0,80);
+function restoreLead(id,before){const cur=(S.c.leads||{})[id]||{};const keep=new Set((before.log||[]).map(logKey));const gone=(cur.log||[]).map(logKey).filter(k=>!keep.has(k));
+  const b=JSON.parse(JSON.stringify(before));b.logDel=[...new Set((before.logDel||[]).concat(cur.logDel||[],gone))].slice(-300);delete b._del;if(before._del)b._del=true;db.set("leads",id,b);}
+const LAST_KEY="lite.last";let lastAct=null;try{lastAct=JSON.parse(localStorage.getItem(LAST_KEY)||"null");if(!lastAct||!lastAct.b)lastAct=null;}catch(_){}
+function keepLast(label,b){lastAct={label,at:Date.now(),b};try{localStorage.setItem(LAST_KEY,JSON.stringify(lastAct));}catch(_){}renderUndo();}
+function renderUndo(){const b=$("undoBtn");b.hidden=!lastAct;if(lastAct)b.textContent="↶ Undo: "+lastAct.label;}
+function undoLast(){if(!lastAct)return;const a=lastAct;const since=Object.keys(a.b).some(id=>((lead(id)||{}).log||[]).some(e=>(e.t||0)>a.at+2000));
+  if(since&&!confirm("Newer entries came in on these leads since. Undo anyway?"))return;for(const id in a.b)restoreLead(id,a.b[id]);lastAct=null;localStorage.removeItem(LAST_KEY);renderUndo();toast("Undone");syncSoon(2e3);}
+$("undoBtn").onclick=undoLast;
+// Change one lead (synchronously: it must be saved before anything else happens in the same tap), remember it for Undo.
+function act(l,patch,label,silent){const before=leadSnap(l);db.update("leads",l.id,patch);keepLast(label,{[l.id]:before});if(!silent)toast(label,()=>{restoreLead(l.id,before);if(lastAct&&lastAct.b[l.id])lastAct=null;localStorage.removeItem(LAST_KEY);renderUndo();syncSoon(2e3);});}
+const logged=(l,...entries)=>(l.log||[]).concat(entries.map(what=>(typeof what==="string"?{t:Date.now(),what}:what)));
+
+// ===== Where a lead is: First message · No answer yet · Lukewarm · Warm · Booked · Client · Parked =====
+// Booked / Client / Parked come from the Desk's own fields (stage, status). Warm and Lukewarm use the Desk's `temp` chip (and a "context them" log entry, so the Desk counts the person as one who has replied: not in the sheet's reply count). Only First message / No answer yet on someone who was already messaged is kept as ls (+ lsAt, lsStage): it holds while the Desk's stage is unchanged and no newer reply came in.
+const STAGES=[["first","First message"],["noans","No answer yet"],["luke","Lukewarm"],["warm","Warm"],["booked","Booked"],["client","Client"],["parked","Parked"]];
+const SLABEL=Object.fromEntries(STAGES);
+function warmish(l){if(l.temp)return l.temp==="warm";if(String(l.problem||"").trim())return true;if(pitchedIdx(l)>=0)return true;if(["pitched","pain","qualify"].includes(l.stage))return true;return PAIN.test(theirWords(l));}
+function lsOf(l){if(l.stage==="client")return "client";if(l.status==="parked"||l.stage==="closed"||l.stage==="declined")return "parked";if(l.stage==="booked")return "booked";
+  if((l.ls==="first"||l.ls==="noans")&&l.lsStage===l.stage&&(l.lastReplyAt||0)<=(l.lsAt||0)){if(l.ls==="first")return (l.lastSentAt||0)>(l.lsAt||0)?"noans":"first";return l.ls;}
+  if(everReplied(l)||l.status==="your_move")return warmish(l)?"warm":"luke";return isUnsent(l)?"first":"noans";}
+const isCold=l=>{const s=lsOf(l);return (s==="first"||s==="noans")&&l.status!=="your_move";};
+const snoozed=l=>l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0);
+const fiveSent=l=>l.status==="waiting"&&!isUnsent(l)&&!everReplied(l)&&(l.fu||0)>=4&&!["booked","client","closed","declined","pitched","later"].includes(l.stage)&&pitchedIdx(l)<0&&["first","noans"].includes(lsOf(l));
+const NUDGE_WHY="5 messages, no reply";
+const savedNext=l=>isUnsent(l)?"op":((l.fu||0)<4?((l.fu||0)+1)+"followup":"");
+
+// ===== Sets: cold sends go out in sets; after a set they wait for the break. Replies are never locked. =====
+const tplInt=(k,d)=>{const v=parseInt(tpls[k],10);return v>=0?v:d;};
+const BATCH=()=>({n:tplInt("batchN",15),gap:tplInt("batchGap",60)*6e4});   // the same templates as the old Desk (synced), so both apps lock together
+const planOf=()=>{try{const x=JSON.parse(tpls.dayPlan||"null");return x&&x.day===dayKey(Date.now())&&x.total>=0?x:null;}catch(_){return null;}};
+function coldTimes(){const lo=Date.now()-26*H,out=[];for(const l of leads){let rep=0;for(const e of l.log||[]){const t=e.t||0,w=W(e);if(isRep(w)||/^context them:/.test(w)){rep=Math.max(rep,t);continue;}if(!isSend(w))continue;
+  if(t>=lo&&!/\(sent outside the app\)/.test(w)&&(e.c!=null?!!e.c:/^first message sent/.test(w)||(/^follow-up \d/.test(w)&&!rep)))out.push(t);}}return out.sort((a,b)=>a-b);}
+function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=new Date().setHours(0,0,0,0);let c=0,last=0,done=0,sends=0;
+  for(const t of coldTimes()){if(t<t0)continue;if(c>=B.n&&t>=last+B.gap)c=0;c++;last=t;sends++;if(c===B.n)done++;}
+  if(c>=B.n&&now>=last+B.gap)c=0;const P=planOf(),sets=P?Math.ceil(P.total/B.n):0;
+  return{c,n:B.n,done,sends,sets,plan:!!P,fin:!!P&&(done>=sets||sends>=P.total),until:c>=B.n?last+B.gap:0};}
+function batchTxt(){const b=setNow();if(!b)return "Sets are off: More → Sets (15 / 60)";const locked=b.until&&Date.now()<b.until;if(!b.plan)return locked?"Next set "+hhmm(b.until):"Set "+b.c+"/"+b.n;
+  return b.fin?"Day's sets done":locked?"Next set "+hhmm(b.until)+" · Set "+(b.done+1)+" of "+b.sets:"Set "+(b.done+1)+" of "+b.sets+" · "+b.c+"/"+b.n;}
+const lockInfo=()=>{const b=setNow();return b&&b.until&&Date.now()<b.until?{until:b.until}:null;};
+function ensurePlan(){if(!loaded||!(cfg?syncSt.at:true)||planOf()||ensurePlan.busy)return;const end=endOfDay(Date.now());
+  const total=leads.filter(l=>!l._del&&["waiting","todo"].includes(l.status)&&(l.nextDueAt||0)<=end&&isCold(l)&&!fiveSent(l)).length;ensurePlan.busy=true;
+  try{db.set("templates","dayPlan",{text:JSON.stringify({day:dayKey(Date.now()),total})});if(cfg)sync();}finally{ensurePlan.busy=false;}}
+function dayNums(){const t0=new Date().setHours(0,0,0,0),t1=t0+DAY,R=new Set(),P=new Set();for(const l of leads)for(const e of l.log||[]){const t=e.t||0;if(t<t0||t>=t1)continue;const w=W(e);if(isRep(w))P.add(l.id);else if(isSend(w))R.add(l.id);}return{reached:R.size,replies:P.size};}
+const isPhone=()=>/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+function goTimer(){const u="shortcuts://run-shortcut?name=Desk%20Timer";if(window.__timerHook)window.__timerHook(u);else location.href=u;}
+
+// ===== Copy inside the tap (Safari blocks copying after an await) =====
+function copyNow(text){text=String(text||"");let ok=false;const t=document.createElement("textarea"),was=document.activeElement;t.value=text;t.readOnly=true;t.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";document.body.append(t);
+  try{t.focus({preventScroll:true});t.select();t.setSelectionRange(0,text.length);ok=document.execCommand("copy");}catch(_){}t.remove();if(was&&was!==document.body&&was.focus&&!/^(TEXTAREA|INPUT)$/.test(was.tagName))was.focus({preventScroll:true});
+  if(!ok&&navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>toast("Couldn't copy: press and hold the link to copy it"));return ok;}
+
+// ===== The two taps on every card =====
+// Sent ✓: logs the send like the Desk does (first message sent / follow-up N sent / replied) and sets the next due with the Desk's schedule. Nothing he wrote is stored.
+function bookedDue(l,now){const c=l.callAt;if(!c)return null;const late=new Date(c).getHours()>=16,at=t=>new Date(t).setHours(late?12:9,late?30:0,0,0);const callDay=new Date(c).setHours(0,0,0,0),before=at(callDay-12*H),morning=at(c);
+  if(now<before){const t=new Date(now);t.setDate(t.getDate()+1);const next=at(t.getTime());return next<before?next:before;}
+  if(now<morning)return morning;const pre=c-2.5*H;return pre>now?pre:Math.min(now+H,c);}
+function sentPatch(l,now){const live=l.status==="your_move",unsent=isUnsent(l),n=fuNo(l),cold=isCold(l),booked=l.stage==="booked";
+  const what=unsent?"first message sent: (Desk Lite)":(live||booked)?"replied: (Desk Lite)":"follow-up "+n+" sent: (Desk Lite)";
+  const p={lastSentAt:now,lastSentText:"",status:"waiting",nextLine:"",cat:null,snooze:null},extra=[];
+  const recyc=(k=l.recycled||0)=>{if(k>=3||!everReplied(l))return false;p.status="waiting";p.stage="later";p.fu=0;p.recycled=k;p.nextDueAt=snap(new Date(now+30*DAY).setHours(9,0,0,0));extra.push({t:now+1,what:"back in a month ("+(k+1)+" of 3)"});return true;};
+  if(booked){p.fu=0;p.nextDueAt=bookedDue(Object.assign({},l,p),now);}
+  else if(live||unsent){p.fu=0;p.nextDueAt=live?nextTouch(l,now):dueAfter(now,1);}
+  else{p.fu=n;if(n>=4&&everReplied(l)){p.status="parked";p.nextDueAt=null;extra.push({t:now+1,what:"parked: 4 follow-ups, no answer"});recyc();}else{p.nextDueAt=dueAfter(now,n+1);if(n+1>=4&&l.lastReplyAt)p.nextDueAt=Math.max(p.nextDueAt,snap(l.lastReplyAt+7*DAY));}}
+  if(l.stage==="later"&&!p.stage)p.stage=everReplied(l)?"rapport":"opener";
+  p.log=logged(l,{t:now,what,c:cold?1:0,via:"lite"},...extra);return p;}
+function tapSent(l){const now=Date.now(),B=BATCH(),cold=isCold(l);
+  if(cold&&B.n){const lk=lockInfo();if(lk){toast("Next set "+hhmm(lk.until)+". Replies are never locked.");return;}}
+  const bs=cold&&B.n?setNow():null,last=!!(bs&&bs.c+1>=B.n);
+  const p=sentPatch(l,now);act(l,p,p.status==="parked"?"Sent and parked: "+nameOf(l):"Sent ✓ "+nameOf(l)+(p.nextDueAt?" · next "+fmtWhen(p.nextDueAt):""));ui.panel[l.id]=null;
+  persistNow();if(last&&isPhone())goTimer();syncSoon(last?500:4e3);render();}
+// Replied ✓: they wrote back today. Logs "they replied" (no text), resets the no-reply count, puts them on top (your move) until he sends.
+function tapReplied(l){const now=Date.now();const p={log:logged(l,{t:now,what:"they replied: (marked in Desk Lite)",via:"lite"}),lastReplyAt:now,recycled:null,status:"your_move",cat:null,nextDueAt:now,fu:0,snooze:null,parkWhy:null,ls:null,lsAt:null,lsStage:null};
+  if(["opener",undefined,"later","closed","declined"].includes(l.stage))p.stage="rapport";
+  act(l,p,"Replied ✓ "+nameOf(l)+" · your move"+(isCold(l)?" (now Lukewarm)":""));ui.panel[l.id]=null;persistNow();syncSoon(3e3);render();}
+function tapTomorrow(l){const t=tomorrow9(),live=l.status==="your_move";act(l,{nextDueAt:t,...(live?{snooze:t}:{status:"waiting"}),log:logged(l,"due moved to tomorrow 9:00")},"Tomorrow 9:00: "+nameOf(l));ui.panel[l.id]=null;render();}
+function doPark(l,why){act(l,{status:"parked",nextDueAt:null,parkWhy:why||null,snooze:null,log:logged(l,"parked"+(why?": "+why:""))},"Parked "+nameOf(l)+(why?": "+why:""));ui.panel[l.id]=null;render();}
+function doLater(l,date){const d=new Date(date+"T09:00");if(isNaN(d))return toast("Pick a date");const due=snap(d.getTime());act(l,{stage:"later",status:"waiting",recycled:null,snooze:null,nextDueAt:due,log:logged(l,"later: back on "+date)},"Back on "+fmtWhen(due));ui.panel[l.id]=null;render();}
+// Stage chips
+function setStage(l,k){const now=Date.now(),was=lsOf(l);if(k===was)return;if(k==="parked"){ui.panel[l.id]="park";return render();}
+  const p={},away=was==="parked"||was==="client"||was==="booked";
+  if(k==="booked"){Object.assign(p,{stage:"booked",status:"waiting",callAt:l.callAt||null,nextDueAt:now,snooze:null,parkWhy:null,log:logged(l,"call booked")});ui.panel[l.id]="book";}
+  else if(k==="client"){Object.assign(p,{stage:"client",status:"waiting",nextDueAt:null,clientAt:now,snooze:null,log:logged(l,"became a client")});}
+  else{const st=l.stage;let ns=st;if(k==="luke")ns=["opener","later","closed","declined","booked","client",undefined].includes(st)?"rapport":st;else if(k==="warm")ns=["opener","later","rapport","closed","declined","booked","client",undefined].includes(st)?"qualify":st;else ns=["booked","client","closed","declined"].includes(st)?(everReplied(l)?"rapport":"opener"):st;
+    p.stage=ns;
+    if(k==="luke"||k==="warm"){p.temp=k;p.ls=null;p.lsAt=null;p.lsStage=null;if(!everReplied(l))p.log=logged(l,{t:now,what:"context them: (set to "+SLABEL[k]+" in Desk Lite)"});}
+    else{Object.assign(p,{ls:k,lsAt:now,lsStage:ns});}
+    if(away||st==="closed"||st==="declined"){p.status=k==="first"||k==="noans"?"waiting":"your_move";p.nextDueAt=now;p.parkWhy=null;p.log=(p.log||l.log||[]).concat([{t:now+1,what:"revived"}]);}
+    else if(!l.nextDueAt&&l.status!=="your_move")p.nextDueAt=now;}
+  act(l,p,nameOf(l)+" → "+SLABEL[k]);if(k!=="booked")ui.panel[l.id]=null;render();}
+async function actBooked(l,when,says){const c=when?new Date(when).getTime():null;act(l,{stage:"booked",status:"waiting",callAt:c||null,callSays:says||l.callSays||"",nextDueAt:Date.now(),cat:null,snooze:null,log:logged(l,"call booked"+(c?": "+new Date(c).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""))},"Booked: "+nameOf(l));}
+
+// ===== Materials =====
+const MAP_URL="https://ozmindset.github.io/desk/map/",FREE_URL="https://ozmindset.github.io/desk/free/",PRECALL_URL="https://youtu.be/GGDpqijYjTs",PROOF_URL="https://www.instagram.com/stories/highlights/18115384957760718/",LINK_DEFAULT="https://calendly.com/oz-mindset/discover-call";
+const SHEETS=[["silent-in-meetings","Silent in meetings",/silent|quiet|meeting|speak|freez|stand ?up|interrupt|talk(ed)? over|heard/],["imposter-syndrome","Imposter syndrome",/impost|fraud|not good enough|find out|found out|promot/],["limiting-beliefs","Limiting beliefs",/belief|not (smart|good|worthy)|can'?t do|hold(s|ing)? me back|self.?worth|confidence/],["nothing-sticks","Nothing sticks",/procrastinat|habit|disciplin|consisten|motivat|stick|lazy|overwhelm|focus/],["general","General",/$^/]];
+const VTOPICS=[["Imposter feelings",/impost|fraud|find out|promot/],["Habits and getting things done",/procrastinat|habit|stick|disciplin|motivat/],["Speaking up and being heard",/speak up|interrupt|talked over|talk over|idea|heard|credit|ignored/],["Social life",/friend|social|party|going out|lonely|invite/],["About the call",/call|how it works|what happens/]];
+const vidTopic=v=>{const t=fold([v.title,v.about,v.keys].join(" "));for(const [n,rx] of VTOPICS)if(rx.test(t))return n;return "Other";};
+const vidKey=v=>String(v.url||"").split("/reel/")[1]?.replace(/\/.*$/,"")||v.url;
+const escRx=x=>String(x).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const sentHas=(l,key)=>!!l&&(l.log||[]).some(e=>/^sent:/.test(W(e))&&new RegExp(escRx(key)).test(W(e)));
+function libItems(l,type){const T=l?theirWords(l):"";
+  if(type==="map")return [{label:"Program map",note:"The six IDEA stages on one page",copy:MAP_URL,key:"/desk/map/",what:"Program map "+MAP_URL,kind:"map"}];
+  if(type==="pdf"){const fit=SHEETS.map(([f,t,rx],i)=>({f,t,i,hit:T&&rx.test(T)?1:0})).sort((a,b)=>b.hit-a.hit||a.i-b.i);return fit.map(x=>({label:x.t,note:"PDF sheet"+(x.hit?" · fits their words":""),copy:FREE_URL+"DEBUG-"+x.f+".pdf",key:"DEBUG-"+x.f+".pdf",what:"free sheet DEBUG-"+x.f+".pdf "+FREE_URL+"DEBUG-"+x.f+".pdf",kind:"sheet"}));}
+  if(type==="link"){const bl=String(tpls.bookingLink||LINK_DEFAULT).trim();return [{label:"Pre-call video",note:"Watch This Before Our Call",copy:PRECALL_URL,key:"GGDpqijYjTs",what:"pre-call video "+PRECALL_URL,kind:"link"},
+    {label:"Booking link",note:"only after a yes",copy:bl,key:"calendly.com",what:"booking link "+bl,kind:"link"},
+    {label:"Client proof highlights",note:"A client's view of how you work",copy:PROOF_URL,key:"highlights/18115384957760718",what:"client proof highlights "+PROOF_URL,kind:"link"}];}
+  return videos.filter(v=>v.url).map(v=>({label:v.title||v.about,note:v.about||"",copy:v.url,key:vidKey(v),what:"video "+(v.title||v.about)+" "+v.url,kind:"video",topic:vidTopic(v)}));}
+const LTYPES=[["pdf","📄 PDF sheets","5 free one-pagers"],["map","🗺 Program map","the IDEA method"],["video","🎬 Videos","by topic"],["link","🔗 Links","pre-call, booking, proof"]];
+// Two steps: the type, then the items. Copy runs inside the tap; Sent ✓ (only with a lead) logs "sent: <item>" on the lead.
+function libView(l,st,rerender){const type=st.type;
+  if(!type)return el("div",{},el("div",{class:"types"},LTYPES.map(([k,t,n])=>el("button",{onclick:()=>{st.type=k;rerender();}},t,el("small",{},n)))));
+  const row=it=>{const done=sentHas(l,it.key);return el("div",{class:"librow"+(l?"":" nolog")},el("div",{},el("b",{},it.label+(done?" · sent ✓":"")),el("div",{class:"note"},it.note)),
+    el("button",{class:"sm",onclick:e=>{const ok=copyNow(it.copy);toast(ok?"Copied: "+it.label:"Couldn't copy: "+it.copy);const b=e.currentTarget;b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},"Copy"),
+    l?el("button",{class:"sm pri",onclick:()=>{act(l,{log:logged(l,{t:Date.now(),what:"sent: "+it.what,lib:it.kind,via:"lite"})},"Logged: sent "+it.label+" to "+nameOf(l));render();}},"Sent ✓"):null);};
+  const items=libItems(l,type),body=[];
+  if(type==="video"){if(!items.length)body.push(el("p",{class:"empty"},"No videos in the data yet."));const g=new Map();for(const it of items){if(!g.has(it.topic))g.set(it.topic,[]);g.get(it.topic).push(it);}
+    for(const [n,a] of g){body.push(el("h3",{class:"libh"},n));a.forEach(it=>body.push(row(it)));}}else items.forEach(it=>body.push(row(it)));
+  return el("div",{},el("div",{class:"row",style:"align-items:center;margin-bottom:4px"},el("b",{},LTYPES.find(x=>x[0]===type)[1]),el("button",{class:"sm",style:"flex:none",onclick:()=>{st.type=null;rerender();}},"← Types")),...body);}
+
+// ===== UI state, render guard =====
+const ui={tab:"today",panel:{},lib:{},f:"all",q:"",more:60,libTab:{type:null,handle:""},cal:null,addOpen:false};
+const addSt={rows:[],status:"",busy:false};
+let renderT=0,renderLater=false;
+function render(){if(renderT)return;renderT=setTimeout(()=>{renderT=0;doRender();},0);}
+const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$("view").contains(a);};
+function doRender(){renderHead();if(typing()){renderLater=true;return;}renderLater=false;const keep={};document.querySelectorAll("#view [data-fk]").forEach(f=>{if(f.dataset.dirty)keep[f.dataset.fk]=f.value;});
+  const v=$("view"),y=scrollY;const next=({today:viewToday,leads:viewLeads,free:viewFree,req:viewReq,more:viewMore})[ui.tab]();v.replaceChildren(next);
+  v.querySelectorAll("[data-fk]").forEach(f=>{if(f.dataset.fk in keep){f.value=keep[f.dataset.fk];f.dataset.dirty="1";}});if(scrollY!==y)scrollTo(0,y);renderTabs();}
+document.addEventListener("focusout",()=>{if(renderLater)setTimeout(()=>{if(!typing()&&renderLater)doRender();},60);});
+document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.fk)e.target.dataset.dirty="1";});
+function fk(name,attrs){return Object.assign({"data-fk":name},attrs);}
+function renderHead(){$("setline").textContent=batchTxt();const n=dayNums();$("dayline").textContent="Today: "+n.reached+" reached · "+n.replies+" replied"+(pending()?" · "+pending()+" waiting to sync":"");renderSync();renderUndo();}
+function renderTabs(){const t=todayList(),nn=Object.values(t.g).reduce((a,x)=>a+x.length,0),open=wantsAll().filter(w=>w.status!=="done").length;
+  const T=[["today","📋","Today"+(nn?" "+nn:"")],["leads","👥","Leads"],["free","🎁","Free"],["req","💡","Wants"+(open?" "+open:"")],["more","⚙︎","More"]];
+  $("tabs").replaceChildren(...T.map(([k,i,n])=>el("button",{class:ui.tab===k?"on":"",onclick:()=>{ui.tab=k;scrollTo(0,0);render();}},el("span",{},i),n)));}
+function tab(k){ui.tab=k;scrollTo(0,0);render();}
+
+// ===== Cards =====
+const tgl=(l,name)=>()=>{ui.panel[l.id]=ui.panel[l.id]===name?null:name;render();};
+const backBtn=l=>el("button",{class:"pri",style:"width:100%;margin-top:10px",onclick:()=>{ui.panel[l.id]=null;render();}},"Back");
+function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),cold=isCold(l),five=fiveSent(l),parked=ls==="parked",client=ls==="client",booked=ls==="booked";
+  const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id}),pn=ui.panel[l.id]||null;
+  c.append(el("div",{class:"who"},el("span",{class:"nm"},nameOf(l)),l.handle?el("button",{class:"hd",title:"Copies the handle",onclick:e=>{const ok=copyNow("@"+l.handle);toast(ok?"Copied @"+l.handle:"Couldn't copy");}},"@"+l.handle):null,
+    el("button",{class:"pill",onclick:tgl(l,"stage"),"aria-label":"Change stage"},SLABEL[ls]+" ▾")));
+  const meta=[];
+  if(parked)meta.push("Parked"+(l.parkWhy?": "+l.parkWhy:""));else if(client)meta.push("Client");
+  else{if(live)meta.push("Replied "+fmtWhen(l.lastReplyAt)+" · your move");else if(l.nextDueAt)meta.push("due "+fmtWhen(l.nextDueAt));
+    if(booked)meta.push(l.callAt?"call "+fmtWhen(l.callAt):"no call time yet");else if(cold)meta.push(isUnsent(l)?"first message":"message "+Math.min(5,(l.fu||0)+2)+" of 5");}
+  if(meta.length)c.append(el("div",{class:"meta"},meta.join(" · ")));
+  if(cold&&!five&&!parked){const s=savedNext(l);if(s)c.append(el("div",{class:"hint"},"Saved reply next: "+s));}
+  if(five)c.append(el("div",{class:"warn"},"5 messages, no reply."));
+  const lk=cold&&!five&&BATCH().n?lockInfo():null;
+  if(!parked&&!client){const sentB=el("button",{class:"pri big"+(lk?" locked":""),"aria-disabled":lk?"true":null,"data-lk":cold?"1":null,onclick:()=>tapSent(l)},lk?"Next set "+hhmm(lk.until):"Sent ✓");
+    c.append(el("div",{class:"acts"},five?el("button",{class:"pri big",onclick:()=>doPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY):sentB,el("button",{onclick:()=>tapReplied(l)},"Replied ✓")));
+    c.append(el("div",{class:"sec"},el("button",{class:pn==="free"?"on":"",onclick:tgl(l,"free")},"🎁 Free"),el("button",{onclick:()=>tapTomorrow(l)},"Tomorrow"),el("button",{class:pn==="later"?"on":"",onclick:tgl(l,"later")},"Later…"),el("button",{class:pn==="park"?"on":"",onclick:tgl(l,"park")},"Park")));
+    if(booked)c.append(el("div",{class:"sec",style:"grid-template-columns:1fr 1fr;margin-top:6px"},el("button",{class:pn==="book"?"on":"",onclick:tgl(l,"book")},"📅 Call time"),el("button",{class:pn==="prep"?"on":"",onclick:tgl(l,"prep")},"📝 Call prep"+((l.prep||shotsOf(l.id).length)?" ✓":""))));}
+  else c.append(el("div",{class:"sec",style:"grid-template-columns:1fr 1fr"},el("button",{class:pn==="free"?"on":"",onclick:tgl(l,"free")},"🎁 Free"),el("button",{class:pn==="stage"?"on":"",onclick:tgl(l,"stage")},"Change stage")));
+  if(mode==="leads"&&pn!=="stage")c.append(stageChips(l));
+  if(pn==="stage")c.append(el("div",{class:"panel"},el("b",{},"Stage"),stageChips(l),el("label",{class:"fl"},"Name",el("input",fk("nm"+l.id,{value:l.name||"",placeholder:"First name","aria-label":"Name",onchange:e=>{act(l,{name:e.target.value.trim()},"Name saved",true);}}))),backBtn(l)));
+  if(pn==="free"){ui.lib[l.id]=ui.lib[l.id]||{type:null};c.append(el("div",{class:"panel"},el("b",{},"🎁 Freebies & materials"),libView(l,ui.lib[l.id],render),backBtn(l)));}
+  if(pn==="later"){const inp=el("input",{type:"date",value:dayKey(Date.now()+14*DAY),min:dayKey(Date.now()),"aria-label":"Back on"});c.append(el("div",{class:"panel"},el("b",{},"Come back on"),inp,el("button",{class:"pri",style:"width:100%;margin-top:8px",onclick:()=>doLater(l,inp.value)},"Set"),backBtn(l)));}
+  if(pn==="park"){const why=[NUDGE_WHY,"Not interested","Blocked me","Can't receive messages"];const inp=el("input",fk("pw"+l.id,{placeholder:"Other reason","aria-label":"Reason",maxlength:"60"}));
+    c.append(el("div",{class:"panel"},el("b",{},"Why park "+(fname(l)||"them")+"?"),el("div",{class:"chips"},why.map(x=>el("button",{onclick:()=>doPark(l,x)},x))),el("div",{class:"row",style:"margin-top:10px"},inp,el("button",{class:"pri x2",style:"flex:none",onclick:()=>doPark(l,inp.value.trim())},"Park")),backBtn(l)));}
+  if(pn==="book"){const dt=el("input",{type:"datetime-local",value:l.callAt?new Date(l.callAt-new Date(l.callAt).getTimezoneOffset()*6e4).toISOString().slice(0,16):"","aria-label":"Call time"});
+    c.append(el("div",{class:"panel"},el("b",{},"Call time"),dt,el("button",{class:"pri",style:"width:100%;margin-top:8px",onclick:()=>{act(l,{callAt:dt.value?new Date(dt.value).getTime():null,nextDueAt:Date.now(),log:logged(l,"call booked"+(dt.value?": "+new Date(dt.value).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""))},"Call time saved");ui.panel[l.id]=null;render();}},"Save"),backBtn(l)));}
+  if(pn==="prep")c.append(prepPanel(l));
+  return c;}
+function stageChips(l){const cur=lsOf(l),pit=["first","noans","luke","warm"].includes(cur)&&!pitchedLead(l);return el("div",{class:"chips",style:"margin-top:8px"},STAGES.map(([k,t])=>el("button",{class:k===cur?"on":"",onclick:()=>setStage(l,k)},t)),pit?el("button",{onclick:()=>markPitched(l)},"📣 Call pitched"):null);}
+// Call pitched: the Desk's own words ("call pitched" in the log feeds the sheet's pitched column, stage pitched = the Pitched group).
+function markPitched(l){const now=Date.now(),p={stage:"pitched",temp:"warm",ls:null,lsAt:null,lsStage:null,log:logged(l,...(everReplied(l)?[]:[{t:now,what:"context them: (set to Warm in Desk Lite)"}]),{t:now+1,what:"call pitched"})};
+  if(l.status!=="your_move"&&!l.nextDueAt)p.nextDueAt=now;act(l,p,nameOf(l)+" → call pitched");ui.panel[l.id]=null;render();}
+
+// Call prep (Booked): he pastes the chat or adds screenshots himself; Claude reads them later to build the call sheet. Text lives on the lead (prep), pictures in their own small documents (prepShots).
+async function shrink(file){let bmp;try{bmp=await createImageBitmap(file);}catch(_){bmp=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});}
+  const w0=bmp.width||bmp.naturalWidth,h0=bmp.height||bmp.naturalHeight,s=Math.min(1,900/Math.max(w0,h0)),c=document.createElement("canvas");c.width=Math.round(w0*s);c.height=Math.round(h0*s);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return{data:c.toDataURL("image/jpeg",.55),w:c.width,h:c.height};}
+async function addShots(l,files){const imgs=[...files].filter(f=>/^image\//.test(f.type)||/\.(png|jpe?g|heic|webp)$/i.test(f.name||""));if(!imgs.length)return toast("That isn't a picture");
+  let n=shotsOf(l.id).length,added=0;for(const f of imgs){if(n>=8){toast("8 pictures is the limit per lead");break;}try{const s=await shrink(f);db.set("prepShots","ps"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),{lead:l.id,data:s.data,w:s.w,h:s.h,at:Date.now()});n++;added++;}catch(e){toast("Couldn't read that picture");}}
+  if(added)toast(added+" picture"+(added>1?"s":"")+" saved on "+nameOf(l));render();}
+function prepPanel(l){const ta=el("textarea",fk("prep"+l.id,{value:l.prep||"",placeholder:"Paste the chat with them here (copy it from Instagram)","aria-label":"Chat text"})),shots=shotsOf(l.id),file=el("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:e=>{addShots(l,e.target.files);e.target.value="";}});
+  const save=()=>{const v=ta.value.trim();if(v===(l.prep||"").trim()){toast("Saved");return;}act(l,{prep:v.slice(0,20000),prepAt:Date.now()},"Call prep saved for "+nameOf(l),true);ta.dataset.dirty="";toast("Call prep saved");};
+  ta.addEventListener("blur",()=>{if(ta.dataset.dirty)save();});
+  return el("div",{class:"panel"},el("b",{},"📝 Call prep: "+nameOf(l)),el("div",{class:"note"},"Paste the chat, or add screenshots of it. Claude reads this to build your call sheet."),ta,
+    el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:save},"Save text"),el("button",{onclick:()=>file.click()},"📷 Screenshots")),file,
+    shots.length?el("div",{class:"shot"},shots.map(s=>el("div",{},el("img",{src:s.data,alt:"Screenshot"}),el("button",{"aria-label":"Remove picture",onclick:()=>{db.del("prepShots",s.id);toast("Removed");render();}},"✕")))):null,
+    el("div",{class:"note"},shots.length+" picture"+(shots.length===1?"":"s")+" saved (max 8)."),backBtn(l));}
+
+// ===== Today =====
+// Oskar's order (18 Dec): Booked calls first (not part of the rounds), then the rounds: First message, Pitched, Warm, Lukewarm, No answer yet; "5 messages, no reply" (to park) last.
+// Inside a group: people who replied today first, then by due time. Replied people (your move) sit in their own stage group.
+const pitchedLead=l=>pitchedIdx(l)>=0||l.stage==="pitched";
+function todayList(){const end=endOfDay(Date.now()),g={booked:[],first:[],pitched:[],warm:[],luke:[],noans:[],five:[]},put=(l,s)=>(g[s&&g[s]?s:"noans"]).push(l);
+  for(const l of leads){if(l._del||l.status==="parked"||["client","closed","declined"].includes(l.stage))continue;const s=lsOf(l),k=s==="warm"&&pitchedLead(l)?"pitched":s;
+    if(l.status==="your_move"){if(!snoozed(l))put(l,k);continue;}
+    if(fiveSent(l)){g.five.push(l);continue;}
+    if(l.status==="waiting"||l.status==="todo"){if(l.nextDueAt?l.nextDueAt<=end:s!=="booked")put(l,k);}}
+  const rt=l=>l.lastReplyAt&&sameDay(l.lastReplyAt,Date.now())?0:1;for(const k in g)g[k].sort((a,b)=>rt(a)-rt(b)||(a.nextDueAt||0)-(b.nextDueAt||0));return{g};}
+const GROUPS=[["booked","Booked"],["first","First message"],["pitched","Pitched"],["warm","Warm"],["luke","Lukewarm"],["noans","No answer yet"],["five","5 messages, no reply"]];
+function viewToday(){const t=todayList(),box=el("div",{});
+  if(!cfg)box.append(el("div",{class:"card live"},el("b",{},"Not connected yet"),el("div",{class:"note"},"Open the setup link on this phone, or paste it under More → Sync."),el("button",{class:"pri",style:"width:100%",onclick:()=>tab("more")},"Go to More")));
+  const calls=leads.filter(l=>!l._del&&l.stage==="booked"&&l.callAt&&l.callAt>Date.now()-2*H&&l.status!=="parked").sort((a,b)=>a.callAt-b.callAt);
+  if(calls.length)box.append(el("div",{class:"card"},el("b",{},"📅 Calls coming up"),...calls.map(l=>el("div",{class:"meta",style:"margin:4px 0 0"},fmtWhen(l.callAt)+" · "+nameOf(l)))));
+  if(ui.cal)box.append(calView());else if(cfg)box.append(el("button",{class:"sm",style:"width:100%;margin:10px 0 0",onclick:checkCal},"📅 Check Calendly bookings"));
+  const dead=t.g.five;
+  if(dead.length)box.append(el("button",{class:"pri",style:"width:100%;margin:10px 0 0",onclick:()=>parkNever(dead)},"Park "+dead.length+" never-replied (5 messages)"));
+  for(const [k,n] of GROUPS){if(!t.g[k].length)continue;box.append(el("h2",{},n+" ",el("span",{class:"cnt"},t.g[k].length)));t.g[k].forEach(l=>box.append(card(l,"today")));}
+  if(!Object.values(t.g).flat().length)box.append(el("p",{class:"empty"},loaded&&leads.length?"Nobody is due today. 🎉":loaded?"No leads yet. Add some in the Leads tab.":"Loading…"));
+  return box;}
+function parkNever(ls){if(!confirm("Park "+ls.length+" people who never replied to 5 messages?"))return;const b={},now=Date.now();for(const l of ls){b[l.id]=leadSnap(l);db.update("leads",l.id,{status:"parked",nextDueAt:null,parkWhy:NUDGE_WHY,log:logged(l,{t:now,what:"parked: "+NUDGE_WHY})});}keepLast("park "+ls.length+" no reply",b);toast("Parked "+ls.length+": "+NUDGE_WHY);syncSoon(2e3);render();}
+
+// ===== Leads =====
+function viewLeads(){const box=el("div",{});box.append(addBox());
+  const cnt={all:0};for(const [k] of STAGES)cnt[k]=0;const all=leads.filter(l=>!l._del);for(const l of all){cnt.all++;cnt[lsOf(l)]++;}
+  box.append(el("input",fk("search",{placeholder:"Search name, @handle, notes",value:ui.q,"aria-label":"Search",style:"margin-top:10px",oninput:e=>{ui.q=e.target.value;ui.more=60;if(viewLeads.t)clearTimeout(viewLeads.t);viewLeads.t=setTimeout(()=>{const a=document.activeElement,pos=a.selectionStart;doRenderKeepFocus(a,pos);},250);}})));
+  box.append(el("div",{class:"chips",style:"margin:10px 0 0"},[["all","All"],...STAGES].map(([k,t])=>el("button",{class:ui.f===k?"on":"",onclick:()=>{ui.f=k;ui.more=60;render();}},t+" "+cnt[k]))));
+  const q=fold(ui.q).trim();let ls=all.filter(l=>(ui.f==="all"||lsOf(l)===ui.f)&&(!q||fold([l.name,l.handle,l.notes,l.source].join(" ")).includes(q)));
+  ls.sort((a,b)=>(b.lastReplyAt||b.createdAt||0)-(a.lastReplyAt||a.createdAt||0));
+  ls.slice(0,ui.more).forEach(l=>box.append(card(l,"leads")));
+  if(ls.length>ui.more)box.append(el("button",{style:"width:100%;margin:10px 0",onclick:()=>{ui.more+=60;render();}},"Show more ("+(ls.length-ui.more)+")"));
+  if(!ls.length)box.append(el("p",{class:"empty"},"No leads here."));return box;}
+// The search box keeps focus while the list under it changes.
+function doRenderKeepFocus(a,pos){const val=ui.q;renderLater=false;const keep={};const v=$("view");const next=viewLeads();v.replaceChildren(next);const n=v.querySelector('[data-fk="search"]');if(n){n.value=val;n.dataset.dirty="1";n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}}
+// ===== Reading a screenshot on this device (tesseract, bundled with the Desk; the same code as the Desk) =====
+let ocrP=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("couldn't load "+src));document.head.append(s);});}
+function ocrProgress(p){const b=document.querySelectorAll(".prog i");b.forEach(x=>{x.style.width=Math.round(p*100)+"%";});}
+function ocr(){if(!ocrP)ocrP=(async()=>{const base=new URL("../ocr/",document.baseURI).href;ocrProgress(.05);
+    await loadScript(base+"tesseract.min.js");ocrProgress(.15);
+    // The language files are served as base64 text (.txt, a type the host serves): a small shim in the worker turns them back into bytes, so tesseract reads them from this page's own files.
+    const shim="const f=self.fetch.bind(self);self.fetch=(u,o)=>{const m=String(u).match(/\\/(eng|pol)\\.traineddata$/);if(!m)return f(u,o);return f("+JSON.stringify(base+"lang/")+"+m[1]+'.txt').then(r=>{if(!r.ok)throw new Error('lang '+r.status);return r.text();}).then(t=>{const b=atob(t.trim()),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Response(a);});};importScripts("+JSON.stringify(base+"worker.min.js")+");";
+    const wp=URL.createObjectURL(new Blob([shim],{type:"text/javascript"}));
+    const w=await Tesseract.createWorker("eng+pol",1,{workerPath:wp,workerBlobURL:false,corePath:base+"core/",langPath:base+"lang",gzip:false,cacheMethod:"none",logger:m=>{if(m&&typeof m.progress==="number")ocrProgress(/recogniz/.test(m.status||"")?.6+.4*m.progress:.15+.45*m.progress);}});
+    ocrProgress(.7);return w;})().catch(e=>{ocrP=null;throw e;});return ocrP;}
+
+// Notifications/profiles: keep only grey-ish text pixels (white text in dark mode, black in light), so blue buttons, red hearts and photo colours vanish; big blobs (avatars, photos) are wiped.
+function textCanvas(src,scale){const w=Math.round(src.width*scale),h=Math.round(src.height*scale);const c=document.createElement("canvas");c.width=w+40;c.height=h+40;const x=c.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality="high";x.drawImage(src,0,0,src.width,src.height,20,20,w,h);
+  const im=x.getImageData(20,20,w,h),d=im.data,n=w*h,ink=new Uint8Array(n);const hist=new Array(256).fill(0);for(let i=0;i<n;i++){const j=i*4;hist[Math.round(.299*d[j]+.587*d[j+1]+.114*d[j+2])]++;}
+  let acc=0,med=0;for(;med<256;med++){acc+=hist[med];if(acc>n/2)break;}const dark=med<128;
+  // colour anywhere near a pixel (photos, buttons, thumbnails, hearts) wipes it: text sits on flat grey
+  const R=Math.max(6,Math.round(w/110)),I=new Int32Array((w+1)*(h+1));for(let y=0;y<h;y++){let row=0;for(let x2=0;x2<w;x2++){const j=(y*w+x2)*4;row+=Math.max(d[j],d[j+1],d[j+2])-Math.min(d[j],d[j+1],d[j+2])>45?1:0;I[(y+1)*(w+1)+x2+1]=I[y*(w+1)+x2+1]+row;}}
+  const near=(x2,y)=>{const a0=Math.max(0,x2-R),b0=Math.max(0,y-R),a1=Math.min(w,x2+R+1),b1=Math.min(h,y+R+1);return I[b1*(w+1)+a1]-I[b0*(w+1)+a1]-I[b1*(w+1)+a0]+I[b0*(w+1)+a0];};
+  for(let i=0;i<n;i++){const j=i*4,r=d[j],g=d[j+1],b=d[j+2],L=.299*r+.587*g+.114*b,y=(i/w)|0;ink[i]=(dark?L>125:L<130)&&near(i-y*w,y)<3?1:0;}
+  // wipe ink blobs taller than ~3 text lines (avatars, photos, thumbnails)
+  const lab=new Int32Array(n),maxH=Math.max(60,Math.round(h*.06),Math.round(42*scale*2.2)),st=[];let id=0;
+  for(let i=0;i<n;i++){if(!ink[i]||lab[i])continue;id++;let y0=1e9,y1=0,x0=1e9,x1=0;const mem=[];st.push(i);lab[i]=id;
+    while(st.length){const k=st.pop();mem.push(k);const yy=(k/w)|0,xx=k-yy*w;if(yy<y0)y0=yy;if(yy>y1)y1=yy;if(xx<x0)x0=xx;if(xx>x1)x1=xx;
+      if(xx>0&&ink[k-1]&&!lab[k-1]){lab[k-1]=id;st.push(k-1);}if(xx<w-1&&ink[k+1]&&!lab[k+1]){lab[k+1]=id;st.push(k+1);}if(k>=w&&ink[k-w]&&!lab[k-w]){lab[k-w]=id;st.push(k-w);}if(k+w<n&&ink[k+w]&&!lab[k+w]){lab[k+w]=id;st.push(k+w);}}
+    if(y1-y0>maxH*.75||x1-x0>maxH*3)for(const k of mem)ink[k]=0;}
+  for(let i=0;i<n;i++){const j=i*4;d[j]=d[j+1]=d[j+2]=ink[i]?0:255;d[j+3]=255;}x.putImageData(im,20,20);return c;}
+
+async function ocrText(canvas){const wk=await ocr();const r=await wk.recognize(canvas,{},{blocks:true,text:true});return r.data;}
+// Whole image (notifications, profiles): lines with their position.
+async function readImage(file){const bmp=await bitmapOf(file);const sc=Math.min(2.5,Math.max(1,1520/bmp.width));const c=textCanvas(bmp,sc);const w=c.width,h=c.height;const data=await ocrText(c);ocrProgress(1);
+  const out=[];for(const b of (data.blocks||[]))for(const p of (b.paragraphs||[]))for(const ln of (p.lines||[])){const t=String(ln.text||"").replace(/\s+/g," ").trim();if(t)out.push({t,x0:ln.bbox.x0/w,x1:ln.bbox.x1/w,y0:ln.bbox.y0/h,y1:ln.bbox.y1/h,c:ln.confidence});}
+  out.sort((a,b)=>a.y0-b.y0);return{lines:out,text:String(data.text||""),tall:h>w*1.5,bmp};}
+
+function peopleOf(res){const out=[];const txt=res.lines.map(x=>x.t).join("\n");
+  const add=(h,src)=>{h=String(h||"").replace(/^@/,"").replace(/^[^a-z0-9_]+|[^a-z0-9_]+$/gi,"").toLowerCase();if(!/^[a-z0-9._]{2,30}$/.test(h)||!/[a-z]/.test(h)||/^(and|you|your|others|other|the|reel|post|story|from|ad|ads|today|yesterday|featured|follow|back|liked|started|following|this|week|month|earlier|new)$/.test(h))return;
+    const o=out.find(o=>o.handle===h);if(!o)out.push({handle:h,name:"",src});else if(o.src==="Liked your reel"&&src!=="Liked your reel")o.src=src;};
+  const tok=seg=>{const tk=String(seg).trim().split(/\s+/).map(x=>x.replace(/^[^a-z0-9_]+|[^a-z0-9_]+$/gi,"")).filter(x=>/^[a-z0-9._]{2,30}$/i.test(x)&&/[a-z]/i.test(x));return tk.length?tk[tk.length-1]:"";};
+  const L=res.lines.map(x=>x.t.replace(/\bF?oll?o?w?\s*b?ack\b|\bFoll\b|\bMessage\b|\bObserwuj\b/gi," "));
+  L.forEach((ln,i)=>{const after=(ln+" "+(L[i+1]||"")+" "+(L[i+2]||"")).replace(/\s+/g,"");
+    // "handle started following [you] [from your ad]": the handle always sits right before "started" on the first line
+    const tail=k=>(ln.slice(k)+" "+(L[i+1]||"")+" "+(L[i+2]||"")).replace(/[^\p{L}\p{N}]+/gu,"").toLowerCase();
+    let m=ln.match(/^(.*?)\s+(started|zacz(?:ął|ęła))\b/i);if(m&&/^(started.{0,4}follow|zacz\S{0,8}obserw)/.test(tail(m[1].length))){const h=tok(m[1]);const rest=after.slice(after.toLowerCase().search(/started|zacz/));const ad=/fromyourad|ztwojejreklamy/i.test(rest.split(/started|zacz/i).slice(0,2).join(""));add(h,ad?"Ad":"Followed you");return;}
+    // "a, b and others liked your reel" / "a liked your reel" / "a commented"
+    m=ln.match(/^(.*?)\s+(?:and\s+(?:\d+\s+)?others?\b|liked?\b|commented\b|mentioned\b|polubił)/i);if(m&&/^(and\d*others?)?(liked?\S{0,3}your|commentedon|commented\S|mentionedyou|polubi\S{0,4}tw)/.test(tail(m[1].length))){const kind=/comment/i.test(after)?"Commented":/mention/i.test(after)?"Mentioned you":/your(post|photo)/i.test(after)?"Liked your post":"Liked your reel";
+      m[1].split(/,|\band\b/).forEach(seg=>add(tok(seg),kind));}});
+  // A crop where "liked" is cut off: a handle on one line, "your reel/post" right under it.
+  if(!out.length)for(let i=0;i+1<res.lines.length;i++){const h=tok(res.lines[i].t);if(h.length>=3&&/^[\W\d]*(?:\d+\s*[smhdw]\s+)?(liked\s+)?your\s+(ree|reel|post|photo|story)/i.test(res.lines[i+1].t))add(h,/post|photo/i.test(res.lines[i+1].t)?"Liked your post":"Liked your reel");}
+  if(!out.length&&/followers|obserwujący/i.test(txt)&&/following|obserwowani/i.test(txt)){const top=res.lines.filter(x=>x.y0<.25);const hl=top.find(x=>/^[a-z0-9._]{3,30}$/i.test(x.t.replace(/[^\w.]/g,"")));if(hl){add(hl.t.replace(/[^\w.]/g,""),"Profile");const iFol=res.lines.findIndex(x=>/followers|obserwujący/i.test(x.t));const hi=res.lines.indexOf(hl);
+        const nameOf=t=>{const w=String(t).replace(/[^\p{L}\p{N}'’.\- ]/gu," ").split(/\s+/).filter(Boolean);while(w.length&&(w[0].length<=2||!/^\p{Lu}/u.test(w[0])))w.shift();return w.length&&!w.some(x=>/\d/.test(x))&&!/follow|posts|obserw|edit|message/i.test(w.join(" "))?w.slice(0,3).join(" "):"";};
+        const cands=res.lines.slice(hi+1,iFol>hi?iFol:hi+4).concat(res.lines.slice(iFol+1,iFol+3)).map(x=>nameOf(x.t)).filter(x=>x.length>=3);if(cands.length)out[0].name=cands[0];}}
+  return out;}
+
+
+const normHandle=h=>String(h||"").toLowerCase().replace(/[._]/g,"");
+function lev(a,b){a=String(a);b=String(b);if(Math.abs(a.length-b.length)>3)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c.push(Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]?1:0)));p=c;}return p[b.length];}
+const hnorm=normHandle;
+function cleanHandle(h){return String(h||"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/[/?#].*$/,"").replace(/^@/,"").toLowerCase();}
+const idOf=h=>h.replace(/[^a-z0-9_]/g,"_");
+function findLead(h){h=cleanHandle(h);if(!h)return null;return leads.find(l=>String(l.handle||"").toLowerCase()===h||l.id===idOf(h));}
+function twinOf(h){const n=hnorm(h);if(n.length<7)return null;return leads.find(l=>!l._del&&l.handle&&String(l.handle).toLowerCase()!==String(h).toLowerCase()&&lev(hnorm(l.handle),n)<=2)||null;}
+async function bitmapOf(file){return await createImageBitmap(file);}
+const isImg=f=>/^image\//.test(f.type)||/\.(png|jpe?g|heic|webp)$/i.test(f.name||"");
+function lev1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i);}
+function fixMisreads(){for(const r of [...addSt.rows]){if(findLead(r.handle))continue;const others=addSt.rows.filter(o=>o!==r).map(o=>o.handle);
+  const t=others.find(o=>o!==r.handle&&((r.handle.length>=4&&o.length>r.handle.length&&o.endsWith(r.handle))||(r.handle.length>=6&&lev1(o,r.handle))));if(!t)continue;
+  const o=addSt.rows.find(x=>x.handle===t);addSt.rows.splice(addSt.rows.indexOf(r),1);if(o.src==="Liked your reel"&&r.src!=="Liked your reel")o.src=r.src;}}
+async function takeShots(files){const imgs=[...files].filter(isImg);if(!imgs.length){if([...files].length)toast("That isn't a picture");return;}if(takeShots.busy){toast("Still reading the last one");return;}
+  takeShots.busy=true;addSt.busy=true;let n=0,bad=0;ui.addOpen=true;
+  try{for(const f of imgs){n++;addSt.status="Reading screenshot"+(imgs.length>1?" "+n+" of "+imgs.length:"")+"…";render();const res=await readImage(f);const ppl=peopleOf(res);
+    if(!ppl.length){bad++;continue;}for(const p of ppl){const r=addSt.rows.find(r=>r.handle===p.handle);if(!r)addSt.rows.push(Object.assign(p,{on:true}));else if(r.src==="Liked your reel"&&p.src!=="Liked your reel")r.src=p.src;}}
+    fixMisreads();addSt.status=addSt.rows.length?"Check the handles and names, then Save.":bad?"Found no people in that screenshot. Type the @handles instead.":"";}
+  catch(e){addSt.status="Couldn't read it ("+(e&&e.message||e)+"). Type the @handles instead.";}
+  takeShots.busy=false;addSt.busy=false;render();}
+function addFromText(inp){const hs=inp.value.split(/[\s,]+/).map(cleanHandle).filter(h=>/^[a-z0-9._]{2,30}$/.test(h));for(const h of hs)if(!addSt.rows.some(r=>r.handle===h))addSt.rows.push({handle:h,name:"",src:"Ad",on:true});inp.value="";inp.dataset.dirty="";addSt.status=hs.length?"Add their names if you like, then Save.":"Type a handle first.";ui.addOpen=true;render();}
+function saveAdds(){const now=Date.now();let n=0,m=0;
+  for(const r of addSt.rows.filter(r=>r.on&&cleanHandle(r.handle))){const h=cleanHandle(r.handle),ex=findLead(h);const srcTxt=r.src==="Ad"?"Ad ("+new Date().toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+")":r.src;
+    if(ex){const p={log:logged(ex,"seen again: "+srcTxt)};if(r.name&&!ex.name)p.name=r.name;db.update("leads",ex.id,p);m++;continue;}
+    db.set("leads",idOf(h),{handle:h,name:(r.name||"").trim(),source:srcTxt,stage:"opener",status:"waiting",fu:0,createdAt:now,nextDueAt:now,lastSentAt:null,lastReplyAt:null,nextLine:"",notes:"",log:[{t:now,what:"added: "+srcTxt}]});n++;}
+  addSt.rows=[];addSt.status=n+" added"+(m?", "+m+" already there (logged)":"")+".";toast(addSt.status);syncSoon(2e3);render();}
+function addBox(){const fileIn=el("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:e=>{takeShots(e.target.files);e.target.value="";}});
+  const hs=el("input",fk("handles",{placeholder:"@handle, @handle2 …",autocomplete:"off",autocapitalize:"off",autocorrect:"off","aria-label":"Handles",onkeydown:e=>{if(e.key==="Enter")addFromText(e.target);}}));
+  const d=el("details",{class:"drop",open:ui.addOpen||addSt.rows.length>0||addSt.busy,ontoggle:e=>{ui.addOpen=e.target.open;}},el("summary",{},"+ Add leads"),
+    el("div",{class:"note"},"Type @handles, or add a screenshot of notifications, followers or a profile."),
+    el("div",{class:"row"},hs,el("button",{class:"pri",style:"flex:none",onclick:()=>addFromText(hs)},"Add")),
+    el("button",{style:"width:100%;margin-top:8px",onclick:()=>fileIn.click()},"📷 Add from a screenshot"),fileIn);
+  if(addSt.busy)d.append(el("div",{class:"prog"},el("i")));if(addSt.status)d.append(el("div",{class:"note"},addSt.status));
+  for(const r of addSt.rows){const ex=findLead(r.handle),t=!ex&&twinOf(r.handle);
+    d.append(el("div",{class:"msg"},el("input",{type:"checkbox",checked:r.on,"aria-label":"Add this one",onchange:e=>{r.on=e.target.checked;}}),
+      el("div",{style:"flex:1"},el("input",fk("h"+r.handle,{value:r.handle,"aria-label":"handle",onchange:e=>{r.handle=cleanHandle(e.target.value);render();}})),el("div",{style:"height:6px"}),el("input",fk("n"+r.handle,{value:r.name,placeholder:"First name","aria-label":"name",oninput:e=>{r.name=e.target.value;}})),el("div",{style:"height:6px"}),
+        el("select",{"aria-label":"Where from",onchange:e=>{r.src=e.target.value;}},["Ad","Liked your reel","Followed you","Commented","Profile"].map(s=>el("option",{value:s,selected:r.src===s},s))),
+        ex?el("div",{class:"note"},"Already here: will just be logged."):null,t?el("div",{class:"warn"},"Looks like @"+t.handle+" is already here: maybe a misread. ",el("button",{class:"sm",onclick:()=>{r.handle=t.handle;render();}},"Use @"+t.handle)):null)));}
+  if(addSt.rows.length)d.append(el("div",{class:"row",style:"margin-top:10px"},el("button",{class:"pri x2",onclick:saveAdds},"Save "+addSt.rows.filter(r=>r.on).length),el("button",{onclick:()=>{addSt.rows=[];addSt.status="";render();}},"Clear")));
+  return d;}
+document.addEventListener("paste",e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])];if(f.length&&ui.tab==="leads"&&!(e.target.closest&&e.target.closest(".panel"))){e.preventDefault();takeShots(f);}});
+document.addEventListener("dragover",e=>{if([...(e.dataTransfer&&e.dataTransfer.types||[])].includes("Files"))e.preventDefault();});
+document.addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();tab("leads");takeShots(e.dataTransfer.files);}});
+
+// ===== Free tab =====
+function viewFree(){const st=ui.libTab,box=el("div",{});box.append(el("h2",{style:"margin-top:12px"},"🎁 Freebies & materials"),el("div",{class:"note"},"Pick a type, then tap Copy and paste it into the chat."));
+  const inp=el("input",fk("libh",{placeholder:"Log it on a lead? @handle (optional)",value:st.handle||"","aria-label":"Lead handle",autocapitalize:"off",onchange:e=>{st.handle=e.target.value.trim();render();}}));
+  box.append(inp);const l=st.handle?findLead(st.handle):null;if(st.handle&&!l)box.append(el("div",{class:"warn"},"No lead with that handle."));if(l)box.append(el("div",{class:"note"},"Sent ✓ will be logged on "+nameOf(l)+"."));
+  box.append(el("div",{style:"height:10px"}),libView(l,st,render));return box;}
+
+// ===== Content requests (collection wants: the same one the Desk and desk.py wants read) =====
+function viewReq(){const box=el("div",{}),all=wantsAll(),open=all.filter(w=>w.status!=="done"),done=all.filter(w=>w.status==="done");
+  const t=el("textarea",fk("wt",{placeholder:"What would they like to see more of?","aria-label":"Content request",style:"min-height:84px"})),h=el("input",fk("wh",{placeholder:"@handle (optional)","aria-label":"Lead handle",autocapitalize:"off",style:"margin-top:8px"}));
+  box.append(el("h2",{style:"margin-top:12px"},"💡 Content requests"),el("div",{class:"note"},"Add one when someone says what they'd like to see. \"Send to Claude\" marks it for the next content session."),t,h,
+    el("button",{class:"pri",style:"width:100%;margin:8px 0",onclick:()=>{const v=t.value.trim();if(!v)return toast("Write the request first");const hh=cleanHandle(h.value),l=hh&&findLead(hh),now=Date.now();db.set("wants","w"+now.toString(36),{text:v,lead:l?l.id:"",handle:hh||"",at:now,fit:true,status:"open",src:"you"});t.value="";h.value="";t.dataset.dirty=h.dataset.dirty="";toast("Saved");syncSoon(2e3);render();}},"Add request"));
+  const row=w=>el("div",{class:"card"},el("div",{style:"white-space:pre-wrap;overflow-wrap:anywhere"},w.text),el("div",{class:"meta"},[w.handle?"@"+w.handle:null,w.at?fmtWhen(w.at):null,w.forClaude?"✓ with Claude":null].filter(Boolean).join(" · ")),
+    el("div",{class:"acts",style:"margin:0"},w.status==="done"?el("button",{onclick:()=>{db.update("wants",w.id,{status:"open"});syncSoon(2e3);render();}},"Not made yet"):[
+      el("button",{class:w.forClaude?"on":"pri",onclick:()=>{db.update("wants",w.id,{forClaude:!w.forClaude,forClaudeAt:Date.now()});toast(w.forClaude?"Taken back":"Marked for Claude ✓");syncSoon(2e3);render();}},w.forClaude?"✓ With Claude":"Send to Claude"),
+      el("button",{onclick:()=>{db.update("wants",w.id,{status:"done",doneAt:Date.now()});syncSoon(2e3);render();}},"Done ✓")],
+      el("button",{style:"flex:none;width:52px","aria-label":"Remove",onclick:()=>{db.update("wants",w.id,{_del:true});toast("Removed",()=>{db.update("wants",w.id,{_del:false});render();});render();}},"✕")));
+  box.append(el("h2",{},"Open ",el("span",{class:"cnt"},open.length)));open.forEach(w=>box.append(row(w)));if(!open.length)box.append(el("p",{class:"empty"},"No open requests."));
+  if(done.length){box.append(el("h2",{},"Made ",el("span",{class:"cnt"},done.length)));done.slice(0,10).forEach(w=>box.append(row(w)));}return box;}
+
+// ===== Calendly (the server reads it: op calendly) =====
+function matchLead(ev){const n=fold(ev.name),parts=n.split(/\s+/).filter(x=>x.length>1),em=fold(ev.email||"").split("@")[0].replace(/[^a-z0-9]/g,"");
+  let best=null,bs=0;for(const l of leads){const ln=fold(l.name||""),h=fold(l.handle||"").replace(/[^a-z0-9]/g,"");let sc=0;if(ln&&ln===n)sc=3;else if(parts.length&&ln&&parts.every(p=>ln.includes(p)))sc=2.5;else if(parts[0]&&ln.split(/\s+/)[0]===parts[0])sc=1.5;if(em.length>=4&&h.length>=4&&(h.includes(em)||em.includes(h)))sc+=2;if(parts.some(p=>p.length>3&&h.includes(p)))sc+=1;if(sc>bs){bs=sc;best=l;}}return bs>=1.5?best:null;}
+async function checkCal(){if(!cfg){toast("Set up sync first (More tab)");return;}ui.cal={busy:true};tab("today");try{const r=await api({op:"calendly"});ui.cal={list:r.events||[]};}catch(e){ui.cal={err:String(e.message||e)==="no_token"?"Calendly isn't connected yet (needs the Calendly token in the Google script).":"Couldn't reach Calendly: "+(e.message||e)};}render();}
+function calView(){const c=ui.cal,box=el("div",{});if(c.busy)return el("div",{class:"note"},"Checking Calendly…");if(c.err)return el("div",{class:"card"},el("div",{class:"warn"},c.err),el("button",{onclick:()=>{ui.cal=null;render();}},"Close"));
+  const fresh=c.list.filter(ev=>{const l=matchLead(ev),t=new Date(ev.start).getTime();return !l||l.stage!=="booked"||Math.abs((l.callAt||0)-t)>6e4;});
+  box.append(el("h2",{style:"margin-top:8px"},"📅 Calendly"));if(!fresh.length)box.append(el("div",{class:"note"},"All "+c.list.length+" booking"+(c.list.length===1?" is":"s are")+" already on the Desk."));
+  for(const ev of fresh){const l=matchLead(ev),t=new Date(ev.start).getTime(),loc=new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
+    const cc=el("div",{class:"card live"},el("div",{class:"who"},el("span",{class:"nm"},ev.name)),el("div",{class:"meta"},"Booked "+fmtWhen(t)+(ev.answers?" · "+ev.answers.slice(0,140):"")));
+    if(l)cc.append(el("button",{class:"pri",style:"width:100%",onclick:()=>{actBooked(l,loc,l.callSays||"");ui.cal.list=ui.cal.list.filter(x=>x!==ev);render();}},"Mark "+nameOf(l)+" booked"));
+    else{const inp=el("input",{placeholder:"Their @handle on the Desk","aria-label":"Handle",autocapitalize:"off"});cc.append(inp,el("button",{class:"pri",style:"width:100%;margin-top:8px",onclick:()=>{const x=findLead(inp.value);if(!x)return toast("No one with that handle");actBooked(x,loc,"");ui.cal.list=ui.cal.list.filter(y=>y!==ev);render();}},"Mark booked"));}
+    box.append(cc);}
+  box.append(el("button",{style:"width:100%",onclick:()=>{ui.cal=null;render();}},"Close Calendly"));return box;}
+
+// ===== Time off (blocks his Google Calendar; Calendly reads it) =====
+const offSt={list:null,msg:"",busy:false};
+function openOff(){if(!cfg){toast("Set up sync first");return;}$("off").showModal();renderOff();loadOff();}
+async function loadOff(){try{offSt.list=(await api({op:"offList"})).blocks||[];offSt.msg="";}catch(e){offSt.msg="Couldn't read your calendar: "+(e.message||e);}renderOff();}
+function renderOff(){const box=$("offIn"),today=dayKey(Date.now());
+  const d1=el("input",{type:"date",value:today,min:today,"aria-label":"From day"}),d2=el("input",{type:"date",value:today,min:today,"aria-label":"To day"}),t1=el("input",{type:"time",value:"09:00","aria-label":"From time"}),t2=el("input",{type:"time",value:"18:00","aria-label":"To time"}),all=el("input",{type:"checkbox"});
+  const times=el("div",{class:"row"},el("label",{class:"fl"},"From ",t1),el("label",{class:"fl"},"To ",t2));all.onchange=()=>{times.style.display=all.checked?"none":"";};
+  const go=async()=>{const a=new Date(d1.value+"T00:00"),b=new Date((d2.value||d1.value)+"T00:00");if(isNaN(a)||b<a)return toast("Check the dates");const ranges=[];
+    for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=dayKey(d);if(all.checked)ranges.push({allDay:true,day:k});else{const s=new Date(k+"T"+t1.value),e=new Date(k+"T"+t2.value);if(e<=s)return toast("End time must be after start");ranges.push({start:s.getTime(),end:e.getTime()});}}
+    offSt.busy=true;renderOff();try{const r=await api({op:"offAdd",ranges});toast(r.made+" block"+(r.made===1?"":"s")+" added. Calendly won't offer those times.");}catch(e){toast("Didn't work: "+(e.message||e));}offSt.busy=false;loadOff();};
+  const list=offSt.list==null?el("p",{class:"note"},"Loading your time off…"):!offSt.list.length?el("p",{class:"note"},"No time off set."):el("div",{},offSt.list.map(x=>el("div",{class:"row",style:"align-items:center;border-top:1px solid var(--line);padding:6px 0"},el("span",{class:"x2"},x.allDay?new Date(x.start).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+" · all day":fmtWhen(x.start)+" – "+hhmm(x.end)),el("button",{class:"sm",style:"flex:none",onclick:async()=>{try{await api({op:"offDel",id:x.id});}catch(e){toast("Didn't work: "+(e.message||e));}loadOff();}},"Remove"))));
+  box.replaceChildren(el("h2",{style:"margin:0 0 8px"},"Time off"),el("p",{class:"note"},"Days and hours you're unavailable go into your Google Calendar as \"Off\", and Calendly stops offering them."),
+    el("div",{class:"row"},el("label",{class:"fl"},"From day",d1),el("label",{class:"fl"},"To day",d2)),el("label",{class:"fl",style:"display:flex;align-items:center;gap:10px"},all,"All day"),times,
+    el("div",{class:"row",style:"margin:12px 0"},el("button",{class:"pri x2",disabled:offSt.busy,onclick:go},offSt.busy?"Adding…":"Change to unavailable"),el("button",{onclick:()=>$("off").close()},"Close")),...(offSt.msg?[el("div",{class:"warn"},offSt.msg)]:[]),el("h2",{style:"margin:10px 0 4px;font-size:16px"},"Coming up"),list);}
+
+// ===== More: settings =====
+function numSet(key,label,val,def){return el("label",{class:"fl",style:"display:flex;align-items:center;gap:10px"},el("input",fk("n_"+key,{type:"number",min:"0",inputmode:"numeric",value:String(val),style:"width:92px","aria-label":label,onchange:e=>{const n=Math.max(0,parseInt(e.target.value,10)||0);db.set("templates",key,{text:String(n)});toast("Saved");syncSoon(2e3);render();}})),el("span",{},label));}
+function viewMore(){const B=BATCH(),box=el("div",{});
+  box.append(el("h2",{style:"margin-top:12px"},"Sets (cold messages)"),el("div",{class:"note"},"Openers and follow-ups to people who haven't replied go out in sets. After a set, cold cards lock for the break and the phone timer starts. Replies are never locked. 0 = off. The old Desk on the laptop uses the same two numbers."),
+    numSet("batchN","messages per set",B.n,15),numSet("batchGap","minutes break",B.gap/6e4,60));
+  const how=el("details",{class:"card",open:false},el("summary",{},"📱 Phone timer (Desk Timer)"),el("div",{class:"note"},"After the last message of a set, Desk Lite opens a Shortcut called Desk Timer that starts a 1-hour timer. Set it up once:"),
+    el("ol",{class:"step"},el("li",{},"Open the Shortcuts app and tap +."),el("li",{},"Tap Add Action and choose Start Timer."),el("li",{},"Set it to 1 hour."),el("li",{},"Name the shortcut exactly Desk Timer."),el("li",{},"Optional: Share → Add to Home Screen.")),
+    el("div",{class:"note"},"The sound: Clock app → Timer → When Timer Ends. The first time, iPhone asks to allow the shortcut: tap Open / Allow."));
+  box.append(how);
+  box.append(el("h2",{},"Calendar"),el("div",{class:"row"},el("button",{onclick:openOff},"🌴 Time off"),el("button",{onclick:checkCal},"📅 Calendly")));
+  const code=el("input",fk("code",{placeholder:"Paste the setup link here","aria-label":"Setup link",autocapitalize:"off",autocorrect:"off"}));
+  box.append(el("h2",{},"Sync"),el("div",{class:"note"},cfg?"Connected. Last sync: "+(syncSt.at?fmtWhen(syncSt.at):"never")+(syncSt.err?" · "+syncSt.err:"")+" · "+pending()+" waiting.":"Not connected. Open the setup link on this phone, or paste it below."),
+    el("div",{class:"row",style:"margin:8px 0"},el("button",{class:"pri",onclick:()=>sync(true)},"Sync now")),
+    el("div",{class:"row"},code,el("button",{style:"flex:none",onclick:()=>{if(useCode(code.value)){toast("Connected");code.value="";sync(true);render();}else toast("That isn't a setup link");}},"Connect")));
+  box.append(el("h2",{},"App"),el("div",{class:"note"},"Version "+VERSION),el("div",{class:"row",style:"margin-top:6px"},el("button",{onclick:reload},"⟳ Reload"),el("a",{href:"../",style:"display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;color:var(--accl);text-decoration:none;min-height:46px"},"Open the old Desk")));
+  return box;}
+async function reload(){$("reloadBtn").textContent="Updating…";try{const r=await navigator.serviceWorker?.getRegistration();if(r){await r.update();if(r.waiting)r.waiting.postMessage("skip");}const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith("lite-")).map(k=>caches.delete(k)));}catch(_){}location.reload();}
+$("reloadBtn").onclick=reload;$("syncBtn").onclick=()=>sync(true);
+
+// ===== Boot =====
+let lockSig="";
+setInterval(()=>{const b=setNow(),s=!!(b&&b.until&&Date.now()<b.until)+"|"+(b?b.until:0);renderHead();if(s!==lockSig){lockSig=s;render();}},4000);
+setInterval(()=>{if(!document.hidden)render();},60e3);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();if(cfg&&Date.now()-syncSt.at>30e3)sync();}});
+window.addEventListener("online",()=>sync());
+renderTabs();render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(cfg)sync();
+}
+</script>
+</body>
+</html>
