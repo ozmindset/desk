@@ -970,6 +970,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
   const tgl=(k,label,cls,title,pre)=>{const on=ui.panel[l.id]===k;return el("button",{class:on?"pri":cls||"",title:title||null,onclick:()=>{if(pre)pre();ui.panel[l.id]=on?null:k;render();}},on?"Back":label);};
   const cy=c.children.length;const more=el("div",{class:"more"+(ui.more===l.id?" all":"")},
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
+    mapBtn(l),
     step&&l.status==="your_move"&&l.stage!=="booked"&&/^(help|tried|goal|now|w_\w+|pitch)$/.test(step)?tgl("voice","🎤 Voice note","mx","Say it instead of typing it: their name, what they told you, one question"):null,
     el("button",{class:"lk",onclick:()=>actLiked(l)},"❤️ Liked it"),
     l.status==="waiting"&&l.lastSentAt&&l.stage!=="booked"?el("button",{class:"mx"+(isSeen(l)?" on":""),"aria-pressed":isSeen(l)?"true":"false",title:"Instagram shows Seen under your last message: lines that mention it become available",onclick:()=>{ui.draft[l.id]=null;for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];save(l,{seenAt:isSeen(l)?null:Date.now()},isSeen(l)?"Not seen":"Marked as seen");}},isSeen(l)?"👁 Seen ✓":"👁 Seen"):null,
@@ -1010,6 +1011,14 @@ function bookPanel(l){const p=el("div",{class:"panel"});const d=l.callAt?new Dat
   p.append(el("div",{class:"note"},"Call time, in your time. Reminders land the day before, the morning of, and just before."),dt,el("div",{style:"height:6px"}),says,
     el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:()=>{if(l.stage==="booked")save(l,{callAt:dt.value?new Date(dt.value).getTime():null,callSays:says.value.trim(),nextDueAt:Date.now()},"Saved");else actBooked(l,dt.value,says.value.trim());ui.panel[l.id]=null;}},l.stage==="booked"?"Save":"Mark booked")));return p;}
 // Why someone is parked (17 Dec): tap a saved reason, or type a new one and it's there next time. Most used first.
+// Program map (18 Dec): a public page, https://ozmindset.github.io/desk/map/ (source in app/map/). Only for people who really replied (a like isn't one), clients and booked calls.
+// First tap copies the link inside the tap (Safari); the button then asks "Map sent ✓", and a second tap logs "program map sent" (not a send, not a path step).
+const MAP_URL="https://ozmindset.github.io/desk/map/";
+const mapOk=l=>(l.log||[]).some(e=>isRep(W(e))&&!/^\W*\(?(like|❤|👍)/i.test(bodyOf(W(e))))||["booked","client"].includes(l.stage);
+function mapBtn(l){if(!mapOk(l))return null;ui.mapCopied=ui.mapCopied||{};const on=!!ui.mapCopied[l.id];
+  return el("button",{class:on?"pri":"mx",title:on?"Tap once you've sent the link: logs “program map sent”":"Copies the link to the Program map (the page behind the IDEA PNG)",onclick:async()=>{
+    if(!on){const ok=copyNow(MAP_URL);toast(ok?"Map link copied":"Couldn't copy: "+MAP_URL);ui.mapCopied[l.id]=true;render();return;}
+    delete ui.mapCopied[l.id];await save(l,{log:logged(l,"program map sent")},"Logged: program map sent",true);}},on?"🗺 Map sent ✓":"🗺 Program map");}
 // Voice note (18 Dec): no audio in the app, only what to say. Logging it counts as the send for this step.
 function voicePanel(l,step){const d=ui.draft[l.id],txt=String(d&&d.text||"").trim(),n=fname(l)||(l.handle?"@"+l.handle:"them");let said="";const g=l.log||[];for(let i=g.length-1;i>=0&&!said;i--){const w=W(g[i]);if(isRep(w)){const b=bodyOf(w).trim();if(b&&!/^\W*\(?(like|voice note)/i.test(b))said=b;}}
   if(said.length>110)said=said.slice(0,110).replace(/\s+\S*$/,"")+"…";const q=((txt.match(/[^.!?\n]*\?/g)||[]).pop()||"").trim()||txt.split(/(?<=[.!?])\s+/).pop().slice(0,140);

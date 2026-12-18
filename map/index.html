@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The IDEA Method · Program map</title>
+<style>
+  @font-face { font-family: "Inter Tight"; font-weight: 500; src: url(fonts/inter-tight-500.woff2) format("woff2"); }
+  @font-face { font-family: "Inter Tight"; font-weight: 600; src: url(fonts/inter-tight-600.woff2) format("woff2"); }
+  @font-face { font-family: "Inter Tight"; font-weight: 700; src: url(fonts/inter-tight-700.woff2) format("woff2"); }
+  @font-face { font-family: "Instrument Serif"; font-style: italic; src: url(fonts/instrument-serif-italic.woff2) format("woff2"); }
+  :root {
+    --lilac: #A98BFF; --purple: #7D4FFC; --green: #33E07A;
+    --ink: #0B0B0C; --paper: #F5F4F0; --grey: #9A98A3;
+    --panel: #16161B; --line: #2A2A31; --dot: #24242A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1600px; height: 1120px; overflow: hidden;
+    background-color: var(--ink);
+    background-image: radial-gradient(circle, var(--dot) 1.5px, transparent 2px);
+    background-size: 32px 32px; background-position: 16px 16px;
+    color: var(--paper);
+    font-family: "Inter Tight", system-ui, sans-serif; font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
+  header { position: absolute; left: 60px; top: 34px; right: 60px; }
+  h1 { font-size: 46px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  h1 i { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; letter-spacing: -0.01em; color: var(--lilac); font-size: 52px; }
+  header p { margin-top: 12px; font-size: 18px; color: var(--grey); }
+  header p b { color: var(--paper); font-weight: 600; }
+
+  .card {
+    position: absolute; width: 440px; height: 300px;
+    background: var(--panel); border: 1.5px solid var(--line);
+    border-radius: 22px; padding: 20px 22px;
+  }
+  .card h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 12px; }
+  .num {
+    flex: none; width: 36px; height: 36px; border-radius: 12px;
+    background: var(--purple); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 700;
+  }
+  .ltr {
+    flex: none; width: 30px; height: 30px; border-radius: 10px; margin-left: -4px;
+    border: 1.5px solid var(--lilac); color: var(--lilac);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; letter-spacing: 0;
+  }
+  .card h2 small { font-size: 15.5px; font-weight: 500; letter-spacing: 0; color: var(--grey); margin-left: -2px; }
+  .row { margin-top: 11px; font-size: 15.5px; line-height: 1.36; display: flex; gap: 10px; }
+  .tag {
+    flex: none; width: 82px; padding-top: 3px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--grey);
+  }
+  .row.out .tag { color: var(--green); }
+  .row.out div:last-child { font-weight: 700; }
+  .row.eg { margin-top: 13px; padding-top: 11px; border-top: 1px dashed var(--line); }
+  .row.eg .tag { color: var(--lilac); }
+  .row.eg div:last-child { color: #CFC2FF; }
+
+  .c1 { left: 60px;   top: 150px; }
+  .c2 { left: 580px;  top: 150px; }
+  .c3 { left: 1100px; top: 150px; }
+  .c4 { left: 1100px; top: 570px; }
+  .c5 { left: 580px;  top: 570px; }
+  .c6 { left: 60px;   top: 570px; }
+
+  svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .lbl.g { fill: var(--green); font-weight: 700; font-size: 14.5px; }
+  .lbl { font-size: 13.5px; font-weight: 600; fill: var(--grey); font-family: "Inter Tight", sans-serif; }
+
+  .band {
+    position: absolute; left: 60px; right: 60px; top: 920px; height: 150px;
+    border: 1.5px solid var(--purple); border-radius: 22px;
+    background: rgba(125, 79, 252, 0.13); padding: 18px 24px;
+  }
+  .band h3 { font-size: 13px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--lilac); }
+  .band .items { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .band .items div { font-size: 15.5px; line-height: 1.36; color: var(--grey); }
+  .band .items b { display: block; color: var(--paper); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 3px; }
+
+  /* Phone and narrow screens: the six stages stack in order (1 to 6), arrows hidden; wording unchanged. The 1600 px poster stays for wide screens. */
+  @media (max-width: 1000px) {
+    body { width: auto; height: auto; overflow: visible; padding: 22px 16px 30px; background-size: 24px 24px; background-position: 12px 12px; }
+    header, .card, .band { position: static; width: auto; height: auto; }
+    header { margin-bottom: 20px; }
+    h1 { font-size: 29px; line-height: 1.08; }
+    h1 i { font-size: 33px; }
+    header p { margin-top: 12px; font-size: 16px; line-height: 1.4; }
+    .card { margin-bottom: 14px; padding: 18px 18px 20px; }
+    .card h2 { flex-wrap: wrap; row-gap: 4px; }
+    .card h2 small { flex-basis: 100%; margin-left: 0; padding-left: 0; font-size: 15px; }
+    .row { font-size: 16px; line-height: 1.42; }
+    .tag { width: 76px; }
+    svg { display: none; }
+    .band { margin-top: 6px; padding: 18px; }
+    .band .items { grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
+    .band h3 { line-height: 1.4; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>The IDEA Method: how the six stages <i>connect</i></h1>
+    <p>The same IDEA method you saw in the video: Identify, Define, Evaluate, Apply · 90 days · <b>each stage's output is the next stage's input</b></p>
+  </header>
+
+  <div class="card c1">
+    <h2><span class="num">1</span><span class="ltr">I</span>Identify <small>spot your self-sabotage</small></h2>
+    <div class="row"><div class="tag">Uses</div><div>Your last few months, as they actually went.</div></div>
+    <div class="row"><div class="tag">You do</div><div>List the behaviours, thoughts and feelings that stop you. Worksheet, then a 60-minute vision call.</div></div>
+    <div class="row out"><div class="tag">Produces</div><div>Your blocker list, plus a snapshot of where you start.</div></div>
+    <div class="row eg"><div class="tag">Example</div><div>The plan you cancelled, and the relief you felt after.</div></div>
+  </div>
+
+  <div class="card c2">
+    <h2><span class="num">2</span><span class="ltr">D</span>Define <small>where you're going</small></h2>
+    <div class="row"><div class="tag">Uses</div><div>The snapshot from stage 1.</div></div>
+    <div class="row"><div class="tag">You do</div><div>Write one goal, then sharpen it with me over several rounds until it is specific and it pulls.</div></div>
+    <div class="row out"><div class="tag">Produces</div><div>One target that every later stage is checked against.</div></div>
+    <div class="row eg"><div class="tag">Example</div><div>Your evenings, who you're with on Friday, walking into a full room.</div></div>
+  </div>
+
+  <div class="card c3">
+    <h2><span class="num">3</span><span class="ltr">E</span>Evaluate <small>what needs to change</small></h2>
+    <div class="row"><div class="tag">Uses</div><div>Blocker list (1) and target (2).</div></div>
+    <div class="row"><div class="tag">You do</div><div>Map what has to change to get from 1 to 2. On a call, we build a weekly system around your real schedule.</div></div>
+    <div class="row out"><div class="tag">Produces</div><div>Your change list and a weekly system.</div></div>
+    <div class="row eg"><div class="tag">Example</div><div>Evenings, people, body, home, self-talk: all lined up, not one hot-fix.</div></div>
+  </div>
+
+  <div class="card c4">
+    <h2><span class="num">4</span><span class="ltr">A</span>Apply <small>decisions into habits</small></h2>
+    <div class="row"><div class="tag">Uses</div><div>Change list (3), checked against the target (2).</div></div>
+    <div class="row"><div class="tag">You do</div><div>Handle the "I don't feel like it" moment as it happens, until the right choice is automatic.</div></div>
+    <div class="row out"><div class="tag">Produces</div><div>Habits that run without forcing.</div></div>
+    <div class="row eg"><div class="tag">Example</div><div>The moment you want to bail on the plan.</div></div>
+  </div>
+
+  <div class="card c5">
+    <h2><span class="num">5</span><span class="ltr">A</span>Apply <small>live it, on lite mode</small></h2>
+    <div class="row"><div class="tag">Uses</div><div>The habits from stage 4.</div></div>
+    <div class="row"><div class="tag">You do</div><div>Act like who you're becoming on lite mode first, then turn the dial up.</div></div>
+    <div class="row out"><div class="tag">Produces</div><div>Real output, and evidence that this is you now.</div></div>
+    <div class="row eg"><div class="tag">Example</div><div>"30 minutes, then I can leave." Then bigger steps.</div></div>
+  </div>
+
+  <div class="card c6">
+    <h2><span class="num">6</span><span class="ltr">A</span>Apply <small>lock it in</small></h2>
+    <div class="row"><div class="tag">Uses</div><div>Results (5) and the snapshot from stage 1.</div></div>
+    <div class="row"><div class="tag">You do</div><div>Compare start and now, once. Pin down what actually worked for you.</div></div>
+    <div class="row out"><div class="tag">Produces</div><div>Your own playbook, reused for the next goal.</div></div>
+    <div class="row eg"><div class="tag">Example</div><div>What made it work, written as rules you can rerun.</div></div>
+  </div>
+
+  <svg width="1600" height="1120" viewBox="0 0 1600 1120">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#7D4FFC"/>
+      </marker>
+      <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#33E07A"/>
+      </marker>
+    </defs>
+    <g fill="none" stroke="#7D4FFC" stroke-width="3">
+      <path d="M502 300 H576" marker-end="url(#a)"/>
+      <path d="M1022 300 H1096" marker-end="url(#a)"/>
+      <path d="M1320 452 V566" marker-end="url(#a)"/>
+      <path d="M1098 720 H1024" marker-end="url(#a)"/>
+      <path d="M578 720 H504" marker-end="url(#a)"/>
+    </g>
+    <g fill="none" stroke="#33E07A" stroke-width="3">
+      <path d="M150 452 V566" stroke-dasharray="7 6" marker-end="url(#b)"/>
+      <path d="M400 568 V510 H800 V456" marker-end="url(#b)"/>
+    </g>
+    <text class="lbl" x="164" y="500">snapshot,</text>
+    <text class="lbl" x="164" y="518">kept for the end</text>
+    <text class="lbl g" x="600" y="500" text-anchor="middle">repeat IDEA</text>
+    <text class="lbl" x="1334" y="514">now apply it daily</text>
+  </svg>
+
+  <div class="band">
+    <h3>Running under every stage: the push, so starting doesn't depend on how you feel</h3>
+    <div class="items">
+      <div><b>Daily check-in</b>A message with me every day.</div>
+      <div><b>Weekly call</b>5 to 10 minutes on how the week went and what got stuck.</div>
+      <div><b>Coaching session</b>90 minutes every two weeks, on whatever is blocking you.</div>
+      <div><b>Stage videos</b>Each stage explained in depth, to watch when you need it.</div>
+    </div>
+  </div>
+</body>
+</html>
