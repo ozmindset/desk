@@ -321,17 +321,30 @@ function paceStats(){const t0=new Date().setHours(0,0,0,0),sig=t0+"|"+leads.leng
     if(t<t0)continue;let v=e.v;if(v===undefined){const k=l.id+"|"+t;if(!fb.has(k)){const tpl=toTemplate(bodyOf(w),l),x=lines.find(x=>x.step&&similar(tpl,x.text)>=.8);fb.set(k,x?x.id:null);}v=fb.get(k);}if(v)m.byV[v]=(m.byV[v]||0)+1;}}
   m.cold.sort((a,b)=>a-b);paceStats.sig=sig;paceStats.m=m;return m;}
 const usedToday=v=>paceStats().byV[v.id]||0;
-// Batches (Shaun, 18 Dec): cold sends = openers, the sheet offer to people who never replied, quiet-path follow-ups. After N of them (default 15) cold cards lock until the gap (default 2 h) after the batch's last send.
+// Sets (Shaun, 18 Dec; Oskar's final rule): cold sends = openers, the sheet offer to people who never replied, quiet-path follow-ups. Sets of N (default 15); after a set the cold cards lock for the break (default 90 min).
+// The day's total is fixed at the first load of the day (template dayPlan {day,total} = cold cards due by tonight, synced so phone and Mac agree), sets = ceil(total/N). Leads added later don't change it.
 // Replies to people who answered (your move, warm path, booked, clients) are never locked or counted. Settings: templates batchN, batchGap (minutes); 0 = off.
 const coldStep=(l,step)=>l.status!=="your_move"&&!["booked","client"].includes(l.stage)&&/^(open|nr\d|tq\d|thread)$/.test(step||"");
-const BATCH=()=>{const n=(k,d)=>{const v=parseInt(tpls[k],10);return v>=0?v:d;};return{n:n("batchN",15),gap:n("batchGap",120)*6e4};};
+const BATCH=()=>{const n=(k,d)=>{const v=parseInt(tpls[k],10);return v>=0?v:d;};return{n:n("batchN",15),gap:n("batchGap",90)*6e4};};
 const hhmm=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
-function batchNow(){const B=BATCH(),now=Date.now();if(!B.n)return{c:0,n:0,until:0};let c=0,last=0;for(const t of paceStats().cold){if(c>=B.n&&t>=last+B.gap)c=0;c++;last=t;}if(c>=B.n&&now>=last+B.gap)c=0;return{c,n:B.n,until:c>=B.n?last+B.gap:0};}
-const lockOf=(l,step)=>{if(!coldStep(l,step))return null;const b=batchNow();return b.until&&Date.now()<b.until?{until:b.until,btn:"Next batch "+hhmm(b.until),msg:"Batch of "+b.n+" done. Next batch at "+hhmm(b.until)}:null;};
-function batchTxt(){const b=batchNow();return !b.n?"":b.until?"Next batch "+hhmm(b.until):"Batch "+b.c+"/"+b.n;}
+const planOf=()=>{try{const x=JSON.parse(tpls.dayPlan||"null");return x&&x.day===dayKey(Date.now())&&x.total>=0?x:null;}catch(_){return null;}};
+function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=new Date().setHours(0,0,0,0);let c=0,last=0,done=0,sends=0;
+  for(const t of paceStats().cold){if(t<t0)continue;if(c>=B.n&&t>=last+B.gap)c=0;c++;last=t;sends++;if(c===B.n)done++;}
+  if(c>=B.n&&now>=last+B.gap)c=0;const P=planOf(),sets=P?Math.ceil(P.total/B.n):0;
+  return{c,n:B.n,done,sends,sets,plan:!!P,fin:!!P&&(done>=sets||sends>=P.total),until:c>=B.n?last+B.gap:0};}
+// What the cold cards show: {block} while the break lasts, a soft note once the day's sets are done.
+const lockOf=(l,step)=>{if(!coldStep(l,step))return null;const b=setNow();if(!b)return null;
+  if(b.until&&Date.now()<b.until)return{block:true,btn:"Next set "+hhmm(b.until),msg:(b.plan&&!b.fin?"Set "+b.done+" of "+b.sets:"Set")+" done. Next set at "+hhmm(b.until)+(b.fin?". Day's sets are done."  :"")};
+  return b.fin?{block:false,msg:"Day's sets done."}:null;};
+function batchTxt(){const b=setNow();if(!b)return"";const locked=b.until&&Date.now()<b.until;if(!b.plan)return locked?"Next set "+hhmm(b.until):"Set "+b.c+"/"+b.n;
+  return b.fin?"Day's sets done":locked?"Next set "+hhmm(b.until)+" · Set "+(b.done+1)+" of "+b.sets:"Set "+(b.done+1)+" of "+b.sets+" · "+b.c+"/"+b.n;}
+// First load of the day: fix the day's cold total once (after a sync, so the other device's plan is already here).
+function ensurePlan(){if(!db||!loaded||!(cfg?syncSt.at:true)||planOf()||ensurePlan.busy)return;const end=endOfDay(Date.now());
+  const total=leads.filter(l=>!l._del&&["waiting","todo"].includes(l.status)&&(l.nextDueAt||0)<=end&&coldStep(l,nextStep(l))).length;ensurePlan.busy=true;
+  db.collection("templates").doc("dayPlan").set({text:JSON.stringify({day:dayKey(Date.now()),total})}).then(()=>{ensurePlan.busy=false;if(cfg)sync();}).catch(()=>{ensurePlan.busy=false;});}
 // Every few seconds: lock or unlock the cold cards and refresh the header line, without a re-render (it waits while a text box has focus).
-function tickLocks(){const bt=$("batchTxt");if(bt)bt.textContent=batchTxt();for(const c of document.querySelectorAll(".card[data-id]")){const bs=c.querySelectorAll("[data-lk]");if(!bs.length)continue;const l=leads.find(x=>x.id===c.dataset.id);if(!l)continue;const k=lockOf(l,bs[0].dataset.lk),n=c.querySelector(".lknote");
-    for(const b of bs){const was=b.classList.contains("locked"),cp=b.dataset.role==="copy";if(k){b.classList.add("locked");b.setAttribute("aria-disabled","true");if(cp){if(b.dataset.lbl==null)b.dataset.lbl=b.textContent;b.textContent=k.btn;}}
+function tickLocks(){const bt=$("batchTxt");if(bt)bt.textContent=batchTxt();for(const c of document.querySelectorAll(".card[data-id]")){const bs=c.querySelectorAll("[data-lk]");if(!bs.length)continue;const l=leads.find(x=>x.id===c.dataset.id);if(!l)continue;const k=lockOf(l,bs[0].dataset.lk),bl=!!(k&&k.block),n=c.querySelector(".lknote");
+    for(const b of bs){const was=b.classList.contains("locked"),cp=b.dataset.role==="copy";if(bl){b.classList.add("locked");b.setAttribute("aria-disabled","true");if(cp){if(b.dataset.lbl==null)b.dataset.lbl=b.textContent;b.textContent=k.btn;}}
       else if(was){b.classList.remove("locked");b.removeAttribute("aria-disabled");if(cp&&b.dataset.lbl!=null){b.textContent=b.dataset.lbl;delete b.dataset.lbl;}}}
     if(n){n.hidden=!k;if(k)n.firstChild.textContent=k.msg+" ";}}}
 setInterval(tickLocks,3000);
@@ -944,9 +957,9 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
         el("button",{class:"danger",title:"Stop using this version (restore it under What's working)",onclick:async()=>{if(!confirm("Delete this version for future leads? You can restore it under What's working."))return;await db.collection("lines").doc(cv.id).update({retired:true,retiredWhy:"deleted by you",pinned:false});ui.draft[l.id]=null;toast("Version deleted");}},"🗑 Delete version")])));
       if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
       const noDet=e=>{if(DET.test(ta.value)){e.preventDefault();toast("Add something from their profile first, or tap Nothing to comment on");return true;}return false;};
-      const k0=lockOf(l,step),lk=(role,x)=>coldStep(l,step)?Object.assign({"data-lk":step,"data-role":role},k0?{class:x+" locked","aria-disabled":"true"}:{}):{},held=e=>{const k=lockOf(l,step);if(k){e.preventDefault();toast(k.msg);}return !!k;};
+      const k0=lockOf(l,step),lk=(role,x)=>coldStep(l,step)?Object.assign({"data-lk":step,"data-role":role},k0&&k0.block?{class:x+" locked","aria-disabled":"true"}:{}):{},held=e=>{const k=lockOf(l,step);if(k&&k.block){e.preventDefault();toast(k.msg);}return !!(k&&k.block);};
       if(coldStep(l,step))c.append(el("div",{class:"note lknote",hidden:!k0},el("span",{},k0?k0.msg+" ":""),el("button",{class:"sm",title:"Moves everyone who is due to tomorrow 9:00; people who replied stay",onclick:moveRest},"Move the rest to tomorrow")));
-      c.append(el("div",{class:"acts"},el("button",Object.assign({class:"ink grow cpy",onclick:e=>{const b=e.currentTarget;if(held(e)||noDet(e))return;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},lk("copy","ink grow cpy"),k0?{"data-lbl":"Copy"}:{}),k0?k0.btn:ui.copied===l.id?"Copied ✓":"Copy"),
+      c.append(el("div",{class:"acts"},el("button",Object.assign({class:"ink grow cpy",onclick:e=>{const b=e.currentTarget;if(held(e)||noDet(e))return;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},lk("copy","ink grow cpy"),k0&&k0.block?{"data-lbl":"Copy"}:{}),k0&&k0.block?k0.btn:ui.copied===l.id?"Copied ✓":"Copy"),
         l.handle?el("button",{class:"grow",title:"Copies just the handle: search it in Instagram yourself",onclick:e=>{const b=e.currentTarget;copyNow(l.handle);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy @handle";},1500);}},"Copy @handle"):null,
         el("button",Object.assign({class:"pri grow",onclick:e=>{if(held(e)||noDet(e))return;actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid);}},lk("sent","pri grow")),"Sent ✓")));}}
   else if(deadNudge(l))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Two messages sent, no reply."),el("button",{class:"pri",onclick:()=>actPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY)));
@@ -1253,7 +1266,7 @@ async function sync(manual){if(!cfg){if(manual)openSettings();return;}if(syncSt.
     for(const c in (res.docs||{}))for(const id in res.docs[c]){const d=res.docs[c][id],loc=S.c[c]&&S.c[c][id];if(loc&&S.dirty[c]&&S.dirty[c][id]&&(loc._u||0)>(d._u||0))continue;(S.c[c]=S.c[c]||{})[id]=d;touched.add(c);}
     S.rev=res.rev;syncSt.at=Date.now();localStorage.setItem("desk.syncAt",String(syncSt.at));persist();touched.forEach(emit);if(manual)toast("Synced");}
   catch(e){syncSt.err=String(e&&e.message||e);if(manual)toast("Sync failed: "+syncSt.err);}
-  syncSt.busy=false;renderSync();}
+  syncSt.busy=false;renderSync();if(!syncSt.err)ensurePlan();}
 function pending(){let n=0;for(const c in S.dirty)n+=Object.keys(S.dirty[c]).length;return n;}
 function renderSync(){const b=$("syncBtn");if(!b)return;const n=pending();b.textContent=syncSt.busy?"Syncing…":!cfg?"Set up sync":syncSt.err?"Sync ⚠︎ retry":"Sync"+(n?" ("+n+")":" ✓");b.title=syncSt.at?"Last sync "+fmtWhen(syncSt.at):"Never synced";}
 
@@ -1323,8 +1336,8 @@ function openSettings(){$("setBox").open=true;renderSettings();$("setBox").scrol
 function badgeSettings(){if(!navigator.setAppBadge)return null;const ok=typeof Notification!=="undefined"&&Notification.permission==="granted";return el("div",{class:"row",style:"margin:4px 0 14px"},el("span",{class:"note",style:"flex:1;margin:0"},"The app icon shows how many people wait on you (Home Screen / Dock)."+(ok?" On.":"")),
   ok?null:el("button",{class:"sm",onclick:async()=>{try{const r=await Notification.requestPermission();toast(r==="granted"?"Icon count on":"Not allowed: turn on notifications for the Desk in Settings");renderTop.badge=-1;render();renderSettings();}catch(e){toast("This device can't show it");}}},"Turn on"));}
 function paceSettings(){const B=BATCH(),f=(k,t,v)=>el("label",{style:"display:flex;align-items:center;gap:8px;margin:4px 0"},el("input",{type:"number",min:"0",inputmode:"numeric",value:String(v),style:"width:84px",onchange:async e=>{const n=Math.max(0,parseInt(e.target.value,10)||0);await db.collection("templates").doc(k).set({text:String(n)});toast("Saved");}}),el("span",{},t));
-  return el("div",{style:"margin:0 0 14px"},el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Batches (cold messages)"),el("p",{class:"note"},"Openers, the sheet offer and quiet-path follow-ups go out in batches: after this many, they wait. Replies to people who wrote back are never held. 0 = off."),
-    f("batchN","cold sends per batch",B.n),f("batchGap","minutes until the next batch",B.gap/6e4));}
+  return el("div",{style:"margin:0 0 14px"},el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Sets (cold messages)"),el("p",{class:"note"},"Openers, the sheet offer and quiet-path follow-ups go out in sets: after this many, they wait for the break. The day's number of sets is fixed in the morning. Replies to people who wrote back are never held. 0 = off."),
+    f("batchN","cold sends per set",B.n),f("batchGap","minutes break between sets",B.gap/6e4));}
 function aiSettings(){return el("div",{},badgeSettings(),el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Commands"),el("p",{class:"note",style:"margin-bottom:14px"},"The Commands panel does a fixed list of simple things, at once and without AI. A small model on your Mac still reads new replies and screenshots and suggests how to sort them; it can't change anything else. Bigger things go to the Superagent."));}
 // Your videos: link, what it's about (goes into "I've got a short video about …"), and the words that make it fit a lead.
 function videosPanel(){const wrap=el("div",{});wrap.append(el("h2",{style:"margin:6px 0 4px;font-size:15px"},"Your videos"),el("p",{class:"note"},"A card shows “A video fits” only when a lead's own words contain one of a video's fit words. “About” finishes the line “I've got a short video about …”."));
@@ -1508,7 +1521,7 @@ render();renderAdd();
  if(!isSheet()&&localStorage.getItem("desk.aiOpen")!=="0")showAI();
 }
 for(const [id,fn] of [["adsBox",renderAds],["postsBox",renderPosts],["closeBox",renderClose],["setBox",renderSettings]])$(id).addEventListener("toggle",fn);
-db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;render();});
+db.collection("leads").onSnapshot(s=>{leads=s.docs.map(d=>Object.assign({id:d.id},d.data()));loaded=true;if(!cfg)ensurePlan();render();});
 db.collection("templates").onSnapshot(s=>{tpls={};for(const d of s.docs){const x=d.data();if(x&&typeof x.text==="string")tpls[d.id]=x.text;}render();});
 db.collection("mgr").onSnapshot(s=>{const d=s.docs.find(x=>x.id==="seen");const ids=d&&d.data().ids||{};const cut=Date.now()-7*DAY;mgrSeen={};for(const k in ids)if(ids[k]>cut)mgrSeen[k]=ids[k];renderMgr();});
 db.collection("mgrLearn").onSnapshot(()=>renderMgr());db.collection("wants").onSnapshot(()=>{if(loaded){renderTop();renderWants();}});$("wantsBox").addEventListener("toggle",renderWants);

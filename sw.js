@@ -1,5 +1,5 @@
 // Offline + updates. Claude bumps VERSION on every change; the new version takes over at once and the app reloads itself when it isn't in use.
-const VERSION = "2026-12-18.3";
+const VERSION = "2026-12-18.4";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 const OCR = ["ocr/tesseract.min.js", "ocr/worker.min.js", "ocr/core/tesseract-core-simd-lstm.wasm.js", "ocr/core/tesseract-core-lstm.wasm.js", "ocr/lang/eng.txt", "ocr/lang/pol.txt"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open("shell-" + VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))))); });
