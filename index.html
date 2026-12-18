@@ -55,7 +55,7 @@ h2.acc .n{background:var(--acc);color:#fff}
 .card.live{border-left:4px solid var(--acc)}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .who{font-weight:600;font-size:21px;line-height:1.2;overflow-wrap:anywhere}.top>div:first-child{min-width:0}
-.who a{color:var(--mut);font-weight:400;font-size:16px;text-decoration:none;margin-left:6px}
+.who a,.who .hdl{color:var(--mut);font-weight:400;font-size:16px;text-decoration:none;margin-left:6px}
 .meta{font-size:15px;color:var(--mut);margin-top:4px}
 .chip{display:inline-block;font-size:14px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--mut);white-space:nowrap}
 .chip.acc{border-color:var(--acc);color:var(--acc)}
@@ -75,6 +75,7 @@ h2.acc .n{background:var(--acc);color:#fff}
 .more button{min-height:40px;font-size:15px}.more button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 .panel{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--soft)}
 .note{font-size:15px;color:var(--mut);margin:6px 0}
+.detrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0}.detrow input{flex:1 1 100%;min-width:0}.fit .detrow{margin:6px 0 0}.fit .detrow input,.fit .detrow button{min-height:36px;padding-top:0;padding-bottom:0}
 .warn{font-size:15px;color:var(--acc);margin:6px 0;font-weight:500}
 .msg{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
 .msg input[type=checkbox]{width:22px;height:22px;margin-top:10px;flex:none}
@@ -309,14 +310,35 @@ const stepRate=(step,lang)=>{let s=0,r=0;for(const v of lines)if(v.step===step&&
 function score(v){const s=v.sent||0,r=Math.min(v.replied||0,s);return (r+10*stepRate(v.step,v.lang))/(s+10)+.15*(v.booked||0)/(s+1);}
 const better=(a,b,x=a,y=b)=>score(x)-score(y)>1e-9||Math.abs(score(x)-score(y))<=1e-9&&(x.sent||0)<(y.sent||0);
 function versions(step,lang){const all=lines.filter(v=>v.step===step&&!v.retired&&!v.parent);const mine=all.filter(v=>v.lang===lang);return mine.length?mine:lang==="pl"?all.filter(v=>v.lang==="en"):mine;}
+// ===== Anti-spam (18 Dec): Instagram restricted the account for ~70 near-identical first messages in one sitting. Oskar rejected caps and pacing; what stays is rotation (no version more than 3 times a day), {detail} openers and Rush mode. =====
+const NUDGE_WHY="2 messages sent",VMAX=3;
+// Today's sends per version (the log entry carries v = the line version; older entries from today are matched by wording). Memo'd until a log changes.
+function paceStats(){const t0=new Date().setHours(0,0,0,0),sig=t0+"|"+leads.length+"|"+lines.length+"|"+leads.reduce((n,l)=>n+(l.log||[]).length,0);if(paceStats.m&&paceStats.sig===sig)return paceStats.m;
+  const m={byV:{}},fb=paceStats.fb=paceStats.fb||new Map();
+  for(const l of leads)for(const e of l.log||[]){const t=e.t||0,w=W(e);if(t<t0||!isSend(w))continue;let v=e.v;if(v===undefined){const k=l.id+"|"+t;if(!fb.has(k)){const tpl=toTemplate(bodyOf(w),l),x=lines.find(x=>x.step&&similar(tpl,x.text)>=.8);fb.set(k,x?x.id:null);}v=fb.get(k);}if(v)m.byV[v]=(m.byV[v]||0)+1;}
+  paceStats.sig=sig;paceStats.m=m;return m;}
+const usedToday=v=>paceStats().byV[v.id]||0;
+// {detail} openers (Oskar, 18 Dec): a line with a personal bit from their profile. Shown first for openers; Rush mode (templates "rush", synced) and "Nothing to comment on" (this lead) skip them.
+const DET=/\{detail\}/,rushOn=()=>tpls.rush==="1";
+const detailOk=(v,l)=>!DET.test(v.text||"")||(v.step==="open"&&!rushOn()&&!(ui.noDet&&ui.noDet[l.id]));
+// Rotation: a weighted draw among the step's live versions, by reply rate but every version gets a real share and untested ones count as the best (exploration); a version already used 3 times today
+// (sends logged today, plus the cards already holding it) is out unless every version is. New versions from addlines are live at once.
 function chooseVersion(l,step){const lang=isPl(l)?"pl":"en",key=l.id+"|"+step+"|"+(l.log||[]).length;const vs=versionsFor(l,step,lang);if(!vs.length)return null;
-  if(ui.pick[key]&&vs.some(v=>v.id===ui.pick[key]))return vs.find(v=>v.id===ui.pick[key]);
-  const pin=vs.find(v=>v.pinned);if(pin){ui.pick[key]=pin.id;return pin;}
-  const top=a=>{let best=null,bx=null;for(const [v,x] of a)if(!best||better(v,best,x,bx)){best=v;bx=x;}return best;};if(isSeen(l)){const sv=vs.filter(v=>SEEN.test(v.text));if(sv.length){const b=top(sv.map(v=>[v,v]));ui.pick[key]=b.id;return b;}}let best=top(vs.filter(v=>!v.parent).map(v=>[v,v]));const fam=vs.filter(v=>v.parent===best.id);if(fam.length)best=top([[best,ownOf(best)],...fam.map(v=>[v,v])]);ui.pick[key]=best.id;return best;}
+  ui.resv=ui.resv||{};ui.man=ui.man||{};
+  if(ui.pick[key]&&vs.some(v=>v.id===ui.pick[key])){const pv=vs.find(v=>v.id===ui.pick[key]);if(ui.man[key]||usedToday(pv)<VMAX||usedToday(pv)<=Math.min(...vs.map(usedToday)))return pv;}
+  const held=id=>{let n=0;for(const k in ui.resv){if(k===key||ui.resv[k]!==id)continue;const i=k.lastIndexOf("|",k.lastIndexOf("|")-1),o=leads.find(x=>x.id===k.slice(0,i));if(!o||k!==o.id+k.slice(i,k.lastIndexOf("|"))+"|"+(o.log||[]).length||!["due","live"].includes(bucket(o))){delete ui.resv[k];continue;}n++;}return n;};
+  const done=v=>{ui.pick[key]=v.id;ui.resv[key]=v.id;delete ui.man[key];return v;};
+  const pin=vs.find(v=>v.pinned);if(pin&&usedToday(pin)<VMAX)return done(pin);
+  let pool=vs;if(isSeen(l)){const sv=vs.filter(v=>SEEN.test(v.text));if(sv.length)pool=sv;}
+  const eff=v=>usedToday(v)+held(v.id);if(step==="open"){const dv=pool.filter(v=>DET.test(v.text||"")&&eff(v)<VMAX);if(dv.length)pool=dv;}  // {detail} openers first, until they are used up for today
+  let c=pool.filter(v=>eff(v)<VMAX);if(!c.length)c=pool.filter(v=>usedToday(v)<VMAX);if(!c.length){const m=Math.min(...pool.map(usedToday));c=pool.filter(v=>usedToday(v)===m);}
+  const fs=v=>score(v.parent&&lines.find(x=>x.id===v.parent)||v),mx=Math.max(...c.map(fs))||1;
+  const wt=c.map(v=>((v.sent||0)<5?1:.25+.75*fs(v)/mx)/(1+eff(v)));let r=Math.random()*wt.reduce((a,b)=>a+b,0),i=0;while(i<c.length-1&&(r-=wt[i])>0)i++;return done(c[i]);}
+const pickBy=(l,step,id)=>{const k=l.id+"|"+step+"|"+(l.log||[]).length;ui.pick[k]=id;ui.man=ui.man||{};ui.man[k]=1;};
 // Alternatives (16 Dec): a variation that belongs to a line (v.parent). Its sends and replies also count for that line, so it's one reply with two wordings. It shows only when its blanks can be filled.
 const altsOf=v=>lines.filter(x=>x.parent===v.id&&!x.retired);
 function ownOf(v){if(v.parent)return v;const a=altsOf(v),sum=k=>Math.max(0,(v[k]||0)-a.reduce((n,x)=>n+(x[k]||0),0));return a.length?Object.assign({},v,{sent:sum("sent"),replied:sum("replied"),booked:sum("booked")}):v;}
-function versionsFor(l,step,lang){const vs=versions(step,lang);const ok=vs.filter(v=>fitsLead(v,l));return (ok.length?ok:vs.filter(v=>forOk(v,l)&&claimsTrue(truthFix(String(v.text||""),l),l))).sort((a,b)=>better(a,b)?-1:better(b,a)?1:0).flatMap(v=>[v,...altsOf(v).filter(a=>fitsLead(a,l))]);}
+function versionsFor(l,step,lang){let vs=versions(step,lang);{const pl=vs.filter(v=>detailOk(v,l));if(pl.length)vs=pl;}const ok=vs.filter(v=>fitsLead(v,l));return (ok.length?ok:vs.filter(v=>forOk(v,l)&&claimsTrue(truthFix(String(v.text||""),l),l))).sort((a,b)=>better(a,b)?-1:better(b,a)?1:0).flatMap(v=>[v,...altsOf(v).filter(a=>fitsLead(a,l))]);}
 function verLabels(vs){let n=-1,k=1;return vs.map(v=>{if(v.parent){k++;return String.fromCharCode(65+n)+k;}n++;k=1;return String.fromCharCode(65+n);});}
 // Their words for a blank ({help} {tried} {goal} {now}), in quotes; a long one is cut at a natural break, never reworded.
 const fillSaid=(t,l)=>String(t).replace(/["“]?\{(help|tried|goal|now)\}["”]?/g,(_,k)=>quoteOf(l,k));
@@ -355,40 +377,23 @@ function saidOf(l){const g=l.log||[],mine=fold(g.filter(e=>isSend(W(e))).map(W).
 function fill(t,l){const n=fname(l),pl=isPl(l);let since=l.lastReplyAt;if(!since){const e=(l.log||[]).find(e=>/^call pitched/.test(W(e))||isPitch(W(e)));since=e&&e.t||l.lastSentAt||Date.now();}
   const thing=freeState(l).cur==="sheet"?(pl?"arkuszem":"the sheet"):(pl?"filmikiem":"the video");
   const callSays=String(l.callSays||"").trim();
-  let x=String(t).replace(/\{how\}/g,howOf(l)).replace(/\{src\}/g,({ad:"ad",liked:"reel",comment:"reel"})[kindOf(l)]||"content").replace(/\{topic\}/g,topicOf(l)).replace(/\{problem\}/g,topicOf(l)).replace(/\{said\}/g,()=>saidOf(l)).replace(/["“]?\{(help|tried|goal|now)\}["”]?/g,(_,k)=>quoteOf(l,k))
+  let x=String(t).replace(/\{detail\}/g,()=>String(ui.detail&&ui.detail[l.id]||"").trim()||"{detail}").replace(/\{how\}/g,howOf(l)).replace(/\{src\}/g,({ad:"ad",liked:"reel",comment:"reel"})[kindOf(l)]||"content").replace(/\{topic\}/g,topicOf(l)).replace(/\{problem\}/g,topicOf(l)).replace(/\{said\}/g,()=>saidOf(l)).replace(/["“]?\{(help|tried|goal|now)\}["”]?/g,(_,k)=>quoteOf(l,k))
    .replace(/\{date\}/g,new Date(since).toLocaleDateString(pl?"pl-PL":"en-GB",{day:"numeric",month:"long"})).replace(/\{link\}/g,String(tpls.bookingLink||LINK_DEFAULT).trim()).replace(/\{thing\}/g,thing).replace(/\{attime\}/g,callSays?" at "+callSays:"");
   if(/\{vid(about|link)\}/.test(x)){const v=vidFor(l);x=x.replace(/\{vidabout\}/g,v?v.about:"").replace(/\{vidlink\}/g,v?v.url:"");}
   x=truthFix(x,l);
   if(n)x=x.replace(/\{name\}/g,n);else x=x.replace(/\s*\{name\}\s*/g," ").replace(/^(Hey|Hej|Good morning)\s+,/,"$1,").replace(/ +([,.!?])/g,"$1").replace(/,(\s*,)+/g,",").replace(/,([.!?])/g,"$1").replace(/^\s*,\s*/,"").replace(/ {2,}/g," ").trim();
   return x.trim();}
 // Oskar's edit back to a template, so it can be reused for the next lead.
-function toTemplate(text,l){let t=String(text);const n=fname(l);if(n)t=t.replace(new RegExp("\\b"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","g"),"{name}");const k=String(tpls.bookingLink||LINK_DEFAULT).trim();if(k)t=t.split(k).join("{link}");for(const q of Object.keys(PTH_RX)){const w=quoteOf(l,q);if(w)t=t.split(w).join("{"+q+"}").split(w.replace("“",'"').replace("”",'"')).join("{"+q+"}");}const p=String(l.problem||"").trim();if(p.length>3)t=t.split(p).join("{topic}");const sd=saidOf(l);if(sd)t=t.split(sd).join("{said}");for(const v of videos){if(v.url)t=t.split(v.url).join("{vidlink}");if(v.about&&v.about.length>8)t=t.split(v.about).join("{vidabout}");}return t;}
+function toTemplate(text,l){let t=String(text);const dt=String(ui.detail&&ui.detail[l.id]||"").trim();if(dt.length>1)t=t.split(dt).join("{detail}");const n=fname(l);if(n)t=t.replace(new RegExp("\\b"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","g"),"{name}");const k=String(tpls.bookingLink||LINK_DEFAULT).trim();if(k)t=t.split(k).join("{link}");for(const q of Object.keys(PTH_RX)){const w=quoteOf(l,q);if(w)t=t.split(w).join("{"+q+"}").split(w.replace("“",'"').replace("”",'"')).join("{"+q+"}");}const p=String(l.problem||"").trim();if(p.length>3)t=t.split(p).join("{topic}");const sd=saidOf(l);if(sd)t=t.split(sd).join("{said}");for(const v of videos){if(v.url)t=t.split(v.url).join("{vidlink}");if(v.about&&v.about.length>8)t=t.split(v.about).join("{vidabout}");}return t;}
 function words(x){return new Set(String(x).toLowerCase().replace(/\{[a-z]+\}/g," ").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(w=>w.length>2));}
 function similar(a,b){const A=words(a),B=words(b);if(!A.size||!B.size)return A.size===B.size?1:0;let n=0;A.forEach(w=>{if(B.has(w))n++;});return n/Math.max(A.size,B.size);}
 
 // Copy at once, inside the tap: Safari (the Desk on the Mac and iPhone) blocks whatever comes after a wait. Old way first (instant), the new way as backup.
 // The direct chat link (ig.me) only works in the phone app; on a computer Instagram answers "the link may be broken", so there it's their profile (one click on Message).
-const isPhone=()=>/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),// Laptop: the chat first. No browser lets the app see whether Instagram's page worked, so his next tap tells: Sent = it opened (dmOk); the same button again = it failed, so now the profile, remembered for that person (dmBad).
-  // Once it failed for 4 people and hardly ever worked, everyone new starts at the profile.
-  dmPending=l=>(l.igTry||0)>Date.now()-10*60e3,dmFails=()=>{const b=leads.filter(l=>l.dmBad).length,k=leads.filter(l=>l.dmOk).length;return b>=4&&k<=b/3;},
-  toProfile=l=>!isPhone()&&(dmPending(l)||(!l.chat&&!l.dmOk&&(!!l.dmBad||dmFails()))),
-  dmLabel=l=>toProfile(l)?"Copy → Profile":"Copy → DM",igLink=l=>toProfile(l)?"https://www.instagram.com/"+encodeURIComponent(l.handle)+"/":!isPhone()&&l.chat?"https://www.instagram.com/direct/t/"+l.chat+"/":"https://ig.me/m/"+encodeURIComponent(l.handle);
-// One Instagram tab on the computer (17 Dec): a small Mac helper (tools/igtab, "Desk Instagram Tab") loads every chat or profile into the Instagram tab
-// already open in Opera GX and brings it to the front: no new tabs, no new windows. Safari (the Dock app) reaches it through an ozig:// link, other browsers
-// try it directly on the Mac first. The phone opens the Instagram app as before.
-function igOpen(e,url){if(isPhone())return;e.preventDefault();const q=encodeURIComponent(url),viaLink=()=>{const a=document.createElement("a");a.href="ozig://open?u="+q;document.body.append(a);a.click();a.remove();};
-  if(!/Chrome|Chromium|OPR|Edg|Firefox/.test(navigator.userAgent))return viaLink();fetch("http://localhost:47811/open?u="+q).then(r=>{if(!r.ok)viaLink();}).catch(viaLink);}
-function dmTapped(l){if(isPhone())return;const p=dmPending(l)?{igTry:null,dmBad:true,dmOk:false,chat:null}:toProfile(l)?null:{igTry:Date.now()};if(p)setTimeout(()=>db.collection("leads").doc(l.id).update(p),500);}
-// A chat's own web address, pasted once (anywhere on the Desk, for the person on top): from then on the laptop opens the chat itself.
-const chatId=t=>(/instagram\.com\/direct\/t\/(\d{6,})/.exec(String(t||""))||[])[1];
-function saveChat(l,id){const o=leads.find(x=>x.chat===id&&x.id!==l.id);if(o)return toast("That chat is already saved for "+(fname(o)||"@"+o.handle));
-  // The link is in, so the message he picked goes on the clipboard at once, ready to paste in that chat (16 Dec).
-  const c=cardEl(l.id),ta=c&&c.querySelector("textarea.msgbox"),t=ta?fillSaid(ta.value,l).trim():"",ok=!!t&&copyNow(t);
-  if(ok){ui.copied=l.id;clearTimeout(saveChat.t);saveChat.t=setTimeout(()=>{ui.copied=null;const k=cardEl(l.id),b=k&&k.querySelector(".cpy");if(b)b.textContent="Copy";},2500);const b=c.querySelector(".cpy");if(b)b.textContent="Copied ✓";}
-  save(l,{chat:id,igTry:null,dmBad:false},ok?"Message copied ✓ Chat link saved too":t?"Chat link saved. Tap Copy for the message":"Chat link saved",true);}
+const isPhone=()=>/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+// 18 Dec (Oskar, Instagram flagged the account): the Desk opens no Instagram links at all (no DM, profile or chat links, no helper tab); he searches each @handle himself. The card copies the handle.
 // Pasting anywhere: Safari only sends a paste outside a text field when "beforepaste" is claimed; the field on the card always works.
 document.addEventListener("beforepaste",e=>{const t=e.target;if(!(t&&t.matches&&t.matches("input,textarea,[contenteditable]")))e.preventDefault();});
-document.addEventListener("paste",e=>{const d=e.clipboardData,id=d&&chatId(d.getData("text/plain")||d.getData("text/uri-list")||d.getData("text"));if(!id)return;const c=e.target.closest&&e.target.closest(".card[data-id]"),l=leads.find(x=>x.id===(c?c.dataset.id:ui.work));e.preventDefault();e.stopPropagation();if(!l)return toast("Open the person's card first, then paste the chat link");saveChat(l,id);},true);
 function copyNow(text){text=String(text||"");let ok=false;const t=document.createElement("textarea"),was=document.activeElement;t.value=text;t.readOnly=true;t.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";document.body.append(t);
   try{t.focus({preventScroll:true});t.select();t.setSelectionRange(0,text.length);ok=document.execCommand("copy");}catch(_){}t.remove();if(was&&was!==document.body&&was.focus&&!/^(TEXTAREA|INPUT)$/.test(was.tagName))was.focus({preventScroll:true});
   if(!ok&&navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>toast("Couldn't copy: press and hold the message to copy it"));return ok;}
@@ -470,7 +475,7 @@ function kindsSent(l){return LADDER.filter(k=>sentRx(l,KIND_RX[k]));}
 function ladderStep(l,pre,n){const s=ladderRaw(l,pre,n);if(s!=="tq4"||awol(l))return s;const k=kindsSent(l),i=[0,1,2].find(i=>!k.includes(LADDER[i]));return "tq"+(i==null?3:i+1);}
 function ladderRaw(l,pre,n){if(pre==="tq"&&!isWarm(l)&&n<=3){const k=kindsSent(l);if(n===1)return "thread";const o=[["pick","tq2"],["sheet","tq1"]];for(const [a,b] of n===2?o:o.reverse())if(!k.includes(a))return b;return "tq4";}
   const sent=kindsSent(l);if(n>=4)return pre+"4";const want=Math.min(n,3)-1;for(const i of [want,...[0,1,2].filter(i=>i!==want)])if(!sent.includes(LADDER[i]))return pre+(i+1);return pre+"4";}
-function altSteps(l,step){const out=[];const m=/^(nr|tq)(\d)$/.exec(step||"");if(m){const sent=kindsSent(l);LADDER.forEach((k,i)=>{const s=m[1]+(i+1);if(s!==step&&!sent.includes(k)&&!(s==="tq4"&&!awol(l)))out.push(s);});}
+function altSteps(l,step){const out=[];const m=/^(nr|tq)(\d)$/.exec(step||"");if(m&&!(m[1]==="nr"&&!everReplied(l))){const sent=kindsSent(l);LADDER.forEach((k,i)=>{const s=m[1]+(i+1);if(s!==step&&!sent.includes(k)&&!(s==="tq4"&&!awol(l)))out.push(s);});}
   if(step==="thread")["tq1","tq2"].forEach(s=>{if(!kindsSent(l).includes(s==="tq1"?"sheet":"pick"))out.push(s);});
   if(step==="tq1"&&everReplied(l))out.push("thread");if(step==="w_keep")out.push("lean_content");if(step==="lean_content")out.push("w_keep");
   if(["help","tried","goal","now","w_now","w_goal","w_gap"].includes(step)&&pitchedIdx(l)<0)out.push(pitchStep(l));if(step==="w_pitch")out.push("pitch");if(step==="pitch")out.push("w_pitch");return out;}
@@ -496,7 +501,12 @@ function nextStep(l){
   const n=fuNo(l);
   if(pitchedIdx(l)>=0){const k=ghostK(l);if(!k||(k>=4&&!awol(l)))return null;return k<=2&&!linkSent(l)?"ghost"+k+"n":"ghost"+k;}
   if(freeState(l).st==="sent"&&!everRepliedSince(l))return "checkin_free";
-  return ladderStep(l,everReplied(l)?"tq":"nr",n);}
+  if(!everReplied(l))return twoSent(l)?null:"nr1";
+  return ladderStep(l,"tq",n);}
+// Never-replied path (Oskar, 18 Dec): opener, then ONE more message (the sheet offer, nr1), then, when that comes due with no reply, park as "2 messages sent".
+// Cards already further down that path are parked the same way; by a tap (one or all), never silently.
+function twoSent(l){return l.status==="waiting"&&!isUnsent(l)&&!everReplied(l)&&!isCheckin(l)&&l.stage!=="later"&&!linedUp(l)&&(l.fu||0)>=1&&!["booked","client","closed","declined","pitched"].includes(l.stage)&&pitchedIdx(l)<0;}
+function deadNudge(l){return twoSent(l)&&(l.nextDueAt||0)<=cutoff();}
 function everRepliedSince(l){const at=freeState(l).at;return(l.log||[]).some(e=>(e.t||0)>at&&isRep(W(e))&&!/^\W*\(?(liked|voice note)/i.test(bodyOf(W(e))));}
 function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map(W);let q=-1;w.forEach((x,i)=>{if(isRep(x))q=i;});let base=p;if(q>p){base=-1;for(let i=q+1;i<w.length;i++)if(isSend(w[i])){base=i;break;}if(base<0)return 0;}let k=0;for(let i=base+1;i<w.length;i++)if(isSend(w[i]))k++;return Math.min(k+1,4);}
 
@@ -504,7 +514,7 @@ function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map
 function cutoff(){const now=Date.now();return tpls.mergeDay===dayKey(now)?endOfDay(now):now;}
 // One-window day: each person once. Messaged since it was switched on = done for today (unless moved to due by hand after that).
 function doneInWindow(l){if(tpls.mergeDay!==dayKey(Date.now())||!l.lastSentAt)return false;const on=((S.c.templates||{}).mergeDay||{})._u||0;const last=W((l.log||[])[(l.log||[]).length-1]);return l.lastSentAt>=on&&!/^due moved/.test(last);}
-function bucket(l){if(l.stage==="client")return "client";if(l.status==="parked"||l.stage==="closed")return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0)?"soon":"live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
+function bucket(l){if(l.stage==="client")return "client";if(l.status==="parked"&&l.parkWhy===NUDGE_WHY)return "twomsg";if(l.status==="parked"||l.stage==="closed")return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0)?"soon":"live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
 function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");}
 
 // ===== Saving =====
@@ -591,11 +601,10 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
   // Learning: credit the version, or keep Oskar's own edit as a new version.
   const custom=vid==="__custom";let used=custom?null:vid;const v=lines.find(x=>x.id===vid);
   if(!custom&&!MANUAL.has(step)&&STEP_INFO[step]){const tpl=toTemplate(text,l),lang=isPl(l)||isPlText(text)?"pl":"en";
-    if(!v||(!v.locked&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:null;}}  // an edit stays with this person; it's for everyone only when he taps Remember, Keep both or Save as an alternative (16 Dec)
+    if(!v||(!v.locked&&!DET.test(v.text||"")&&similar(tpl,v.text)<.8)){const twin=lines.find(x=>x.step===step&&x.lang===lang&&!x.retired&&similar(tpl,x.text)>=.8);used=twin?twin.id:null;}}  // an edit stays with this person; it's for everyone only when he taps Remember, Keep both or Save as an alternative (16 Dec)
   if(used){bumpLine(used,x=>({sent:(x.sent||0)+1}));p.lastVar=used;p.varHist=(l.varHist||[]).concat([used]).slice(-20);p.credited=false;}
   if(lq){const rest=lq.slice(1);p.lined=rest.length?rest:null;if(rest.length){p.status="your_move";p.nextDueAt=now;}}
-  if(dmPending(l)){p.igTry=null;p.dmOk=true;}
-  p.log=logged(l,Object.assign({t:now,what},PTH_RX[step]||/^deliver_/.test(step)?{step}:{}),...extra);
+  p.log=logged(l,Object.assign({t:now,what},PTH_RX[step]||/^deliver_/.test(step)?{step}:{},used?{v:used}:{}),...extra);
   const ow=p.status!=="parked"&&!p.lined&&owed({log:p.log});if(ow){p.status="your_move";p.nextDueAt=now;}
   if(live)aiScore(l);
   ui.draft[l.id]=null;const go=nextUp(l);workDone(l);
@@ -856,7 +865,7 @@ function renderAdd(){const o=$("addOut");o.replaceChildren();if(addSt.busy)o.app
 function stageLabel(l){return {opener:"Opener",rapport:"Talking",qualify:"Qualify",pain:"Path",pitched:"Pitched",booked:"Booked",declined:"Declined",later:"Later",client:"Client",closed:"Closed"}[l.stage]||"Opener";}
 function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step=(ui.alt&&ui.alt[altKey])||(dr&&dr.touched&&dr.len===(l.log||[]).length&&dr.step)||nextStep(l),live=l.status==="your_move";const info=STEP_INFO[step]||["",""];const n=fname(l);
   const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id});
-  c.append(el("div",{class:"top"},el("div",{},el("div",{class:"who"},n||l.name||"No name yet",l.handle?el("a",{href:"https://www.instagram.com/"+encodeURIComponent(l.handle)+"/",target:"_blank",rel:"noopener",onclick:e=>igOpen(e,e.currentTarget.href)},"@"+l.handle):null),
+  c.append(el("div",{class:"top"},el("div",{},el("div",{class:"who"},n||l.name||"No name yet",l.handle?el("span",{class:"hdl"},"@"+l.handle):null),
       el("div",{class:"meta"},[l.source,l.stage==="booked"&&l.callAt?"Call "+fmtWhen(l.callAt):null,l.status==="waiting"&&l.nextDueAt?"Due "+fmtWhen(l.nextDueAt):null,live&&l.lastReplyAt?"Replied "+agoTxt(l.lastReplyAt):null,l.status==="parked"&&l.parkWhy?"Parked: "+l.parkWhy:null].filter(Boolean).join(" · "))),
     el("div",{class:"tr"},live&&!["pitched","booked"].includes(l.stage)?null:el("span",{class:"chip",style:"flex:none"},stageLabel(l)),
       chatOf(l).some(m=>m.who!=="note")?el("button",{class:"hs","aria-label":"History",title:"History",onclick:()=>{ui.hist=ui.hist===l.id?null:l.id;ui.histTop=null;render();}},"🕘"):null,
@@ -895,17 +904,21 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
       (step!==base&&base?[base]:[]).concat(alts.filter(x=>x!==step)).map(x=>el("button",{onclick:()=>setAlt(x===base?null:x)},(x===base?"↩ ":"")+(ALT_LABEL[x.replace(/^(nr|tq)/,"")]||ALT_LABEL[x]||(STEP_INFO[x]||[x])[0])))));
     c.append(el("div",{class:"step"},el("span",{},el("b",{},info[0])," · ",info[1]),el("span",{class:"row",style:"gap:6px;margin:0"},chosen?el("span",{class:"note rt",style:"margin:0"},rateTxt(chosen)):null)));
     if(isPl(l)&&chosen&&chosen.lang==="en")c.append(el("div",{class:"warn"},"Polish lead: put it in Polish. Your Polish version will be kept."));
+    if(d.vid&&!d.custom&&!MANUAL.has(step)){const v0=lines.find(x=>x.id===d.vid),n0=v0?usedToday(v0):0;if(n0>=VMAX)c.append(el("div",{class:"warn"},"Used "+n0+"× today, write your own?"));}
     if(live&&/^(help|tried|goal|now|w_)/.test(step))c.append(el("div",{class:"note row",style:"gap:8px"},el("span",{style:"flex:1"},"First react to what they said in one line (hear them, relate), then this question.")));
     if(/^ghost[234]/.test(step))c.append(el("div",{class:"note"},"Text not landing? Try a voice note under 60 seconds: use their name, say what they told you, ask one question."));
     if(step==="needtime")c.append(bookPanel(l));
-    else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=v.id;Object.assign(d,{vid:v.id,custom:false,text:fill(v.text,l),touched:false});ui.draft[key]=d;render();}},verLabels(vs)[i]+" · "+pct(v)+(v.for&&FOR[v.for]?" · "+FOR[v.for]:""))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{Object.assign(d,{custom:true,touched:true,text:""});ui.draft[key]=d;afterDraw(l,()=>{const c=cardEl(l.id),t=c&&c.querySelector("textarea.msgbox");if(t)t.focus({preventScroll:true});});}},"✎ Write my own"),el("button",{style:"margin-left:auto;border-color:transparent;color:var(--mut)","aria-expanded":ui.tools===l.id?"true":"false",onclick:()=>{ui.tools=ui.tools===l.id?null:l.id;render();}},ui.tools===l.id?"Hide line tools":"Line tools")])));
+    else{if(!MANUAL.has(step))c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{pickBy(l,step,v.id);Object.assign(d,{vid:v.id,custom:false,text:fill(v.text,l),touched:false});ui.draft[key]=d;render();}},verLabels(vs)[i]+" · "+pct(v)+(v.for&&FOR[v.for]?" · "+FOR[v.for]:""))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{Object.assign(d,{custom:true,touched:true,text:""});ui.draft[key]=d;afterDraw(l,()=>{const c=cardEl(l.id),t=c&&c.querySelector("textarea.msgbox");if(t)t.focus({preventScroll:true});});}},"✎ Write my own"),el("button",{style:"margin-left:auto;border-color:transparent;color:var(--mut)","aria-expanded":ui.tools===l.id?"true":"false",onclick:()=>{ui.tools=ui.tools===l.id?null:l.id;render();}},ui.tools===l.id?"Hide line tools":"Line tools")])));
+      const cvd=!d.custom&&lines.find(x=>x.id===d.vid);
+      if(cvd&&DET.test(cvd.text||""))c.append(el("div",{class:"detrow"},el("input",{class:"detin",placeholder:"Something from their profile","aria-label":"Something from their profile",value:(ui.detail&&ui.detail[l.id])||"",oninput:e=>{ui.detail=ui.detail||{};ui.detail[l.id]=e.target.value;if(!d.touched){d.text=fill(cvd.text,l);ta.value=d.text;}}}),
+        el("button",{class:"sm",title:"Use a plain version without a personal bit, for this person",onclick:()=>{ui.noDet=ui.noDet||{};ui.noDet[l.id]=true;ui.draft[l.id]=null;for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];render();}},"Nothing to comment on")));
       const ta=el("textarea",{class:"msgbox",value:d.text,placeholder:d.custom||MANUAL.has(step)?"Write your own message here, then Sent.":"",oninput:e=>{d.text=e.target.value;d.touched=true;showEd();}});c.append(ta);
       const cv=!d.custom&&lines.find(x=>x.id===d.vid);
       const edRow=cv&&!MANUAL.has(step)?el("div",{class:"chips edrow"},el("span",{class:"note",style:"margin:0"},"Only for this person, unless you save it:"),
         el("button",{title:"Replace this version's text with what's in the box, for everyone from now on",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;await db.collection("lines").doc(cv.id).update({text:t,editedAt:Date.now()});d.touched=false;toast("Remembered: future leads get this version");render();}},"Remember for everyone"),
-        el("button",{title:"Keep the old one and add the box's text as a new version to test",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;const id=await addLine(step,lang,t,"you",null,guessFor(ta.value,l));if(id){d.vid=id;ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=id;}toast("Added as a new version");render();}},"Keep both"),
+        el("button",{title:"Keep the old one and add the box's text as a new version to test",onclick:async()=>{const t=toTemplate(ta.value,l);if(!t.trim())return;const id=await addLine(step,lang,t,"you",null,guessFor(ta.value,l));if(id){d.vid=id;pickBy(l,step,id);}toast("Added as a new version");render();}},"Keep both"),
         el("button",{title:"A second wording of the same line: their scores count together",onclick:()=>saveAlt(cv)},"Save as an alternative")):null;
-      async function saveAlt(v){const t=toTemplate(ta.value,l);if(!t.trim())return toast("The box is empty");const up=v.parent||v.id,id=await addLine(step,v.lang,t,"you",up,guessFor(ta.value,l));if(!id)return toast("Couldn't save it");d.vid=id;d.custom=false;d.touched=false;ui.pick[l.id+"|"+step+"|"+(l.log||[]).length]=id;const ls=versionsFor(l,step,lang),i=ls.findIndex(x=>x.id===id);toast("Saved as alternative "+(i<0?"":verLabels(ls)[i]));render();}
+      async function saveAlt(v){const t=toTemplate(ta.value,l);if(!t.trim())return toast("The box is empty");const up=v.parent||v.id,id=await addLine(step,v.lang,t,"you",up,guessFor(ta.value,l));if(!id)return toast("Couldn't save it");d.vid=id;d.custom=false;d.touched=false;pickBy(l,step,id);const ls=versionsFor(l,step,lang),i=ls.findIndex(x=>x.id===id);toast("Saved as alternative "+(i<0?"":verLabels(ls)[i]));render();}
       function showEd(){if(edRow)edRow.style.display=ta.value.trim()&&ta.value.trim()!==fill(cv.text,l).trim()?"":"none";}if(edRow){c.append(edRow);showEd();}
       if(d.custom&&vs.length)c.append(el("div",{class:"chips edrow"},el("span",{class:"note",style:"margin:0"},"Use it again? Save as an alternative of:"),vs.map((v,i)=>v.parent?null:el("button",{class:"sm",title:v.text,onclick:()=>saveAlt(v)},verLabels(vs)[i])),el("span",{class:"note",style:"margin:0;flex-basis:100%"},"{help} {tried} {goal} {now} fill in their own words from the path.")));
       if(ui.tools===l.id&&!MANUAL.has(step))c.append(el("div",{class:"chips ltools"},el("button",{class:"sm",title:"Sync and re-pick the suggestion",onclick:async()=>{ui.draft[l.id]=null;if(ui.alt)delete ui.alt[altKey];for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];await sync(true);render();}},"↻ Refresh"),...(!cv?[]:[
@@ -913,17 +926,19 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
         el("button",{title:"Always use this version for this step",onclick:async()=>{for(const v of vs)if(v.pinned&&v.id!==cv.id)await db.collection("lines").doc(v.id).update({pinned:false});await db.collection("lines").doc(cv.id).update({pinned:!cv.pinned});toast(cv.pinned?"Unpinned: the app picks again":"Pinned: always this one");}},cv.pinned?"📌 Unpin":"📌 Pin"),
         el("button",{class:"danger",title:"Stop using this version (restore it under What's working)",onclick:async()=>{if(!confirm("Delete this version for future leads? You can restore it under What's working."))return;await db.collection("lines").doc(cv.id).update({retired:true,retiredWhy:"deleted by you",pinned:false});ui.draft[l.id]=null;toast("Version deleted");}},"🗑 Delete version")])));
       if(step==="deliver_sheet")c.append(el("div",{class:"note"},"Attach: ~/Desktop/freebies/DEBUG-sheets/ (the silent-in-meetings sheet)."));
-      c.append(el("div",{class:"acts"},el("button",{class:"ink grow cpy",onclick:e=>{const b=e.currentTarget;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},ui.copied===l.id?"Copied ✓":"Copy"),
-        l.handle?el("a",{class:"abtn grow",href:igLink(l),target:"_blank",rel:"noopener",title:!toProfile(l)?"Copies the message and opens your Instagram chat with them":"Copies the message and opens their profile: click Message there, then paste",onclick:e=>{const b=e.currentTarget;if(ta.value.trim())copyNow(fillSaid(ta.value,l));igOpen(e,b.href);dmTapped(l);b.textContent=ta.value.trim()?"Copied ✓":"Opening…";setTimeout(()=>{b.textContent=dmLabel(l);},2500);}},dmLabel(l)):null,
-        el("button",{class:"pri grow",onclick:()=>actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid)},"Sent ✓")));}}
+      const noDet=e=>{if(DET.test(ta.value)){e.preventDefault();toast("Add something from their profile first, or tap Nothing to comment on");return true;}return false;};
+      c.append(el("div",{class:"acts"},el("button",{class:"ink grow cpy",onclick:e=>{const b=e.currentTarget;if(noDet(e))return;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},ui.copied===l.id?"Copied ✓":"Copy"),
+        l.handle?el("button",{class:"grow",title:"Copies just the handle: search it in Instagram yourself",onclick:e=>{const b=e.currentTarget;copyNow(l.handle);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy @handle";},1500);}},"Copy @handle"):null,
+        el("button",{class:"pri grow",onclick:e=>{if(noDet(e))return;actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid);}},"Sent ✓")));}}
+  else if(deadNudge(l))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Two messages sent, no reply."),el("button",{class:"pri",onclick:()=>actPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY)));
   else if(!["parked"].includes(l.status)&&!["closed","client","declined"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Nothing planned right now."),el("button",{onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=l.stage==="booked"?"booked_chat":"question";render();}},"✎ Write a message")));
   if(!step&&l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
-  if(step&&l.handle&&!l.chat&&toProfile(l)&&!dmPending(l))c.append(el("input",{class:"chatin",style:"width:100%;margin-top:10px",placeholder:"Paste this chat's Instagram address here: saves it and copies your message","aria-label":"Chat address",oninput:e=>{const v=e.target.value,id=chatId(v);if(id){e.target.blur();saveChat(l,id);}else if(v.length>12)toast(/instagram\.com/.test(v)?"Open the chat itself first: its address has /direct/t/ and a number in it":"That isn't an Instagram chat address");}}));
   // A panel's toggle says "Back" (orange) while its panel is open, and stays visible even under a collapsed More.
   const notesLbl="Notes"+((l.myNotes||[]).length?" ("+l.myNotes.length+")":"");
   const tgl=(k,label,cls,title,pre)=>{const on=ui.panel[l.id]===k;return el("button",{class:on?"pri":cls||"",title:title||null,onclick:()=>{if(pre)pre();ui.panel[l.id]=on?null:k;render();}},on?"Back":label);};
   const cy=c.children.length;const more=el("div",{class:"more"+(ui.more===l.id?" all":"")},
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
+    step&&l.status==="your_move"&&l.stage!=="booked"&&/^(help|tried|goal|now|w_\w+|pitch)$/.test(step)?tgl("voice","🎤 Voice note","mx","Say it instead of typing it: their name, what they told you, one question"):null,
     el("button",{class:"lk",onclick:()=>actLiked(l)},"❤️ Liked it"),
     l.status==="waiting"&&l.lastSentAt&&l.stage!=="booked"?el("button",{class:"mx"+(isSeen(l)?" on":""),"aria-pressed":isSeen(l)?"true":"false",title:"Instagram shows Seen under your last message: lines that mention it become available",onclick:()=>{ui.draft[l.id]=null;for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];save(l,{seenAt:isSeen(l)?null:Date.now()},isSeen(l)?"Not seen":"Marked as seen");}},isSeen(l)?"👁 Seen ✓":"👁 Seen"):null,
     l.stage!=="booked"&&["live","due"].includes(bucket(l))?el("button",{title:"Not today: back tomorrow at 9:00",onclick:async()=>{const t=new Date();t.setDate(t.getDate()+1);t.setHours(9,0,0,0);const go=nextUp(l);workDone(l);if(await save(l,{nextDueAt:t.getTime(),...(live?{}:{status:"waiting"}),...(live?{snooze:t.getTime()}:{}),log:logged(l,"due moved to tomorrow 9:00")},"Moved to tomorrow 9:00",true))go();}},"⏭ Tomorrow"):null,
@@ -942,7 +957,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
   // One lead fills the screen (17 Dec): left = what was said, right = what to send. On the phone the same, stacked, with the extras under More.
   const ks=[...c.children],cmp=el("div",{class:"cmp"},...ks.slice(cx,cy),more);c.replaceChildren(ks[0],el("div",{class:"body"},el("div",{class:"ctx"},...ks.slice(1,cx)),cmp));
   if(step)c.classList.add("fit");if(ui.more===l.id)c.classList.add("all");
-  const pn=ui.panel[l.id];if(pn)c.classList.add("pn");if(pn==="reply"||pn==="ctx"){const rp=replyPanel(l,pn==="ctx");if(rp.classList.contains("pick"))c.querySelector(".top").after(rp);else cmp.append(rp);}if(pn==="want")cmp.append(wantPanel(l));if(pn==="book")cmp.append(bookPanel(l));if(pn==="later")cmp.append(laterPanel(l));if(pn==="park")cmp.append(parkPanel(l));if(pn==="notes")cmp.append(notesPanel(l));if(pn==="edit")cmp.append(editPanel(l));
+  const pn=ui.panel[l.id];if(pn)c.classList.add("pn");if(pn==="reply"||pn==="ctx"){const rp=replyPanel(l,pn==="ctx");if(rp.classList.contains("pick"))c.querySelector(".top").after(rp);else cmp.append(rp);}if(pn==="voice")cmp.append(voicePanel(l,step));if(pn==="want")cmp.append(wantPanel(l));if(pn==="book")cmp.append(bookPanel(l));if(pn==="later")cmp.append(laterPanel(l));if(pn==="park")cmp.append(parkPanel(l));if(pn==="notes")cmp.append(notesPanel(l));if(pn==="edit")cmp.append(editPanel(l));
   return c;}
 const pct=v=>(v.sent||0)?Math.round(100*rateOf(v))+"% of "+v.sent:"new";
 function rateTxt(v){return (v.sent||0)?(v.replied||0)+"/"+v.sent+" replied"+((v.booked||0)?" · "+v.booked+" booked":""):"new version, being tested";}
@@ -963,7 +978,14 @@ function bookPanel(l){const p=el("div",{class:"panel"});const d=l.callAt?new Dat
   p.append(el("div",{class:"note"},"Call time, in your time. Reminders land the day before, the morning of, and just before."),dt,el("div",{style:"height:6px"}),says,
     el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"pri",onclick:()=>{if(l.stage==="booked")save(l,{callAt:dt.value?new Date(dt.value).getTime():null,callSays:says.value.trim(),nextDueAt:Date.now()},"Saved");else actBooked(l,dt.value,says.value.trim());ui.panel[l.id]=null;}},l.stage==="booked"?"Save":"Mark booked")));return p;}
 // Why someone is parked (17 Dec): tap a saved reason, or type a new one and it's there next time. Most used first.
-function parkWhys(){let own=[];try{own=JSON.parse(tpls.parkWhy||"[]");}catch(_){}const n={};for(const l of leads)if(l.parkWhy)n[l.parkWhy]=(n[l.parkWhy]||0)+1;return [...new Set(["Can't receive messages","Blocked me"].concat(own))].sort((a,b)=>(n[b]||0)-(n[a]||0));}
+// Voice note (18 Dec): no audio in the app, only what to say. Logging it counts as the send for this step.
+function voicePanel(l,step){const d=ui.draft[l.id],txt=String(d&&d.text||"").trim(),n=fname(l)||(l.handle?"@"+l.handle:"them");let said="";const g=l.log||[];for(let i=g.length-1;i>=0&&!said;i--){const w=W(g[i]);if(isRep(w)){const b=bodyOf(w).trim();if(b&&!/^\W*\(?(like|voice note)/i.test(b))said=b;}}
+  if(said.length>110)said=said.slice(0,110).replace(/\s+\S*$/,"")+"…";const q=((txt.match(/[^.!?\n]*\?/g)||[]).pop()||"").trim()||txt.split(/(?<=[.!?])\s+/).pop().slice(0,140);
+  return el("div",{class:"panel"},el("b",{},"🎤 Say in the voice note"),el("ul",{style:"margin:6px 0 10px;padding-left:20px"},el("li",{},"Their name: "+n),said?el("li",{},"What they told you: “"+said+"”"):null,q?el("li",{},"Then ask: "+q):null),
+    el("button",{class:"pri",onclick:()=>{ui.panel[l.id]=null;actSent(l,step,"voice note sent","__custom");}},"Voice note sent ✓"));}
+async function parkNudged(){const ls=leads.filter(l=>!l._del&&deadNudge(l));if(!ls.length)return toast("Nobody to park");if(!confirm("Park "+ls.length+" people who never replied to two messages?"))return;const b={},now=Date.now();
+  for(const l of ls){b[l.id]=leadSnap(l);await db.collection("leads").doc(l.id).update({status:"parked",nextDueAt:null,parkWhy:NUDGE_WHY,log:logged(l,{t:now,what:"parked: "+NUDGE_WHY})});}keepLast("park "+ls.length+" no reply",b);toast("Parked "+ls.length+": "+NUDGE_WHY);sync();}
+function parkWhys(){let own=[];try{own=JSON.parse(tpls.parkWhy||"[]");}catch(_){}const n={};for(const l of leads)if(l.parkWhy)n[l.parkWhy]=(n[l.parkWhy]||0)+1;return [...new Set(["Can't receive messages","Blocked me",NUDGE_WHY].concat(own))].sort((a,b)=>(n[b]||0)-(n[a]||0));}
 function parkPanel(l){const all=parkWhys(),inp=el("input",{placeholder:"New reason","aria-label":"New reason",maxlength:"60",style:"flex:1 1 160px",onkeydown:e=>{if(e.key==="Enter")add();}});
   const add=async()=>{const v=inp.value.trim();if(!v)return toast("Type the reason first");const hit=all.find(x=>fold(x)===fold(v));if(!hit){let own=[];try{own=JSON.parse(tpls.parkWhy||"[]");}catch(_){}await db.collection("templates").doc("parkWhy").set({text:JSON.stringify(own.concat([v]))});}inp.blur();await actPark(l,hit||v);};
   return el("div",{class:"panel"},el("b",{},"Why park "+(fname(l)||"them")+"?"),el("div",{class:"chips"},all.map(x=>el("button",{onclick:()=>actPark(l,x)},x))),
@@ -1035,6 +1057,9 @@ function renderTop(){const s=dayStats(dayKey(Date.now()));const due=leads.filter
   const merged=tpls.mergeDay===dayKey(Date.now());const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copied ✓";}catch(_){toast(t);}};
   $("topbar").replaceChildren(undoBtn,...(live+due&&!compact()?[el("button",{class:"pri",title:"Jump to the first lead: one per screen",onclick:()=>{const l=leads.find(x=>x.id===(document.querySelector("#lists .card.fit[data-id]")||{dataset:{}}).dataset.id);if(l)jumpTo(l);}},"Start ↓")]:[]),
     el("button",{class:merged?"pri sm":"sm",onclick:async()=>{await db.collection("templates").doc("mergeDay").set({text:merged?"":dayKey(Date.now())});}},merged?"Today: one window ✓":"Make today one window"),
+    ...(()=>{const n=leads.filter(x=>!x._del&&deadNudge(x)).length;return n?[el("button",{class:"sm",title:"Never replied after two messages: park them all as “"+NUDGE_WHY+"”",onclick:parkNudged},"Park "+n+" never-replied")]:[];})(),
+    (()=>{const on=rushOn(),end=endOfDay(Date.now()),n=leads.filter(x=>!x._del&&["waiting","todo"].includes(x.status)&&!["booked","client","closed","declined"].includes(x.stage)&&(x.nextDueAt||0)<=end&&!twoSent(x)).length,sug=!on&&n>=70;
+      return el("button",{class:on||sug?"pri sm":"sm",title:"Rush mode: openers skip the personal {detail} lines and use plain rewordings, for speed. Never switches itself on.",onclick:async()=>{await db.collection("templates").doc("rush").set({text:on?"0":"1"});ui.draft={};ui.pick={};ui.resv={};ui.man={};}},on?"Rush mode ✓":sug?"70+ due: turn on Rush mode?":"Rush mode");})(),
     el("button",{class:"sm",id:"syncBtn",onclick:()=>sync(true)},"Sync"),
     el("button",{class:"sm",onclick:checkCal},"Calendly"),
     el("button",{class:"sm",onclick:openOff},"Time off"),
@@ -1077,7 +1102,7 @@ const FILT=[["all","All",()=>true],["pitched","Pitched",l=>near(l)<=1],["warm","
 const compact=()=>localStorage.getItem("desk.compact")==="1";
 function mini(l){const t=(lastReplies(l,1)[0]||"").replace(/\s+/g," "),m=(lastMine(l)||"").replace(/\s+/g," ");return el("button",{class:"card mini"+(l.status==="your_move"?" live":""),"data-id":l.id},el("span",{},el("b",{},fname(l)||"@"+(l.handle||l.id)),fname(l)&&l.handle?el("span",{style:"color:var(--mut)"}," @"+l.handle):"",el("span",{class:"l2"},t?"“"+t+"”":m?"You: "+m:"Not messaged yet")),el("span",{class:"st"},(STEP_INFO[nextStep(l)]||[stageLabel(l)])[0]));}
 const agoTxt=t=>{const h=Math.round((Date.now()-t)/H);return h<1?"just now":h<48?h+" h ago":Math.round(h/24)+" days ago";};
-const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["client","Clients",false],["soon","Coming up",false],["later","Later (a date they gave, or a month on)",false],["declined","Call declined (check-up waves only)",false],["parked","Parked and closed",false]];
+const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["client","Clients",false],["soon","Coming up",false],["later","Later (a date they gave, or a month on)",false],["declined","Call declined (check-up waves only)",false],["twomsg","2 messages sent",false],["parked","Parked and closed",false]];
 const shown={live:true,due:true};
 // ===== Manager: checks the Desk on every open/sync and notes what doesn't make sense or could be better. Plain code, no AI, zero tokens. =====
 let mgrSeen={};
@@ -1118,7 +1143,7 @@ function renderMgr(){const box=$("mgrIn"),sum=$("tabMgr");if(!box||!loaded)retur
   if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));
   box.append(el("div",{class:"chips",style:"margin-top:14px"},el("button",{class:"sm",onclick:async()=>{await aiAsk("send to check to the superagent");setTab("super");}},"Send all to the Superagent")));}
 let pressed=false;document.addEventListener("pointerdown",()=>{pressed=true;},true);for(const ev of ["pointerup","pointercancel"])document.addEventListener(ev,()=>{setTimeout(()=>{pressed=false;if(render.held){render.held=false;render();}},120);},true);
-function render(){if(pressed)return void(render.held=true);if(document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
+function render(){if(pressed)return void(render.held=true);if(document.activeElement&&(document.activeElement.tagName==="TEXTAREA"||document.activeElement.classList.contains("detin"))&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
   const hold=ui.work||ui.at,wEl=()=>hold&&cardEl(hold);let w0=wEl(),y0=w0&&w0.getBoundingClientRect().top;if(w0&&!ui.work&&(y0<-w0.offsetHeight||y0>innerHeight))w0=null;
   renderTop();const q=fold(ui.q);const box=$("lists");box.replaceChildren();
   if(!loaded){box.append(el("p",{class:"empty"},"Loading your leads…"));return;}
@@ -1134,8 +1159,8 @@ function render(){if(pressed)return void(render.held=true);if(document.activeEle
     box.append(h);if(k==="due"&&!q&&all0.length>3)box.append(el("div",{class:"chips",style:"margin:4px 0 8px"},FILT.map(([f,n,fn])=>{const c=all0.filter(fn).length;return f==="all"||c?el("button",{class:(ui.filt||"all")===f?"on":"",onclick:()=>{ui.filt=f;render();}},n+(f==="all"?"":" "+c)):null;}),el("button",{style:"margin-left:auto","aria-pressed":compact()?"true":"false",title:"One line per person; tap to open",onclick:()=>{localStorage.setItem("desk.compact",compact()?"0":"1");render();}},compact()?"Show full cards":"Compact list")));
     if(!g.length&&fl){box.append(el("p",{class:"empty"},"Nobody here right now."));continue;}if(!g.length){box.append(el("p",{class:"empty"},k==="live"?"No one waiting on you.":"All clear. Nothing due."));continue;}
     if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;box.append(el("div",{class:"chips"},el("button",{class:"sm",onclick:()=>{g.forEach(l=>ids.add(l.id));render();}},"All "+g.length),el("button",{class:"sm",onclick:()=>{ids.clear();render();}},"None")));}
-    if(open)for(const l of g.slice(0,k==="parked"||k==="soon"?80:400)){const c=compact()&&!q&&!ui.sel&&["live","due","soon","parked"].includes(k)?mini(l):card(l);if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;c.prepend(el("label",{class:"row",style:"margin:0 0 6px;gap:8px;font-size:14px;color:var(--mut)"},el("input",{type:"checkbox",style:"width:22px;height:22px",checked:ids.has(l.id),onchange:e=>{if(e.target.checked)ids.add(l.id);else ids.delete(l.id);renderBulk();}}),"Select"));}box.append(c);}
-    const cap=k==="parked"||k==="soon"?80:400;if(open&&g.length>cap)box.append(el("p",{class:"note"},"Showing "+cap+" of "+g.length+". Search to find anyone else."));}
+    if(open)for(const l of g.slice(0,["parked","twomsg","soon"].includes(k)?80:400)){const c=compact()&&!q&&!ui.sel&&["live","due","soon","parked","twomsg"].includes(k)?mini(l):card(l);if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;c.prepend(el("label",{class:"row",style:"margin:0 0 6px;gap:8px;font-size:14px;color:var(--mut)"},el("input",{type:"checkbox",style:"width:22px;height:22px",checked:ids.has(l.id),onchange:e=>{if(e.target.checked)ids.add(l.id);else ids.delete(l.id);renderBulk();}}),"Select"));}box.append(c);}
+    const cap=["parked","twomsg","soon"].includes(k)?80:400;if(open&&g.length>cap)box.append(el("p",{class:"note"},"Showing "+cap+" of "+g.length+". Search to find anyone else."));}
   renderBulk();fitCards();
   const w1=wEl();if(w0&&w1){const dy=w1.getBoundingClientRect().top-y0;if(Math.abs(dy)>2)window.scrollBy(0,dy);}
   renderWork();renderDays();renderWants();}
@@ -1164,7 +1189,7 @@ $("q").addEventListener("input",e=>{ui.qAuto=false;ui.q=e.target.value;render();
 document.addEventListener("keydown",e=>{const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="Escape"&&t===$("q")&&ui.q){ui.q="";$("q").value="";render();return;}if(typing)return;
   if(e.key==="/"){e.preventDefault();$("q").focus();window.scrollTo({top:$("q").offsetTop-80,behavior:"smooth"});}else if(e.key==="m"){e.preventDefault();openAI();}
-  else if(/^[crt]$/.test(e.key)&&ui.work){const c=document.querySelector('#lists [data-id="'+CSS.escape(ui.work)+'"]'),b=c&&[...c.querySelectorAll("button,a.abtn")].find(b=>({c:/^Copy →/,r:/^They replied/,t:/^⏭/})[e.key].test(b.textContent));if(b){e.preventDefault();b.click();}}});
+  else if(/^[crt]$/.test(e.key)&&ui.work){const c=document.querySelector('#lists [data-id="'+CSS.escape(ui.work)+'"]'),b=c&&[...c.querySelectorAll("button,a.abtn")].find(b=>({c:/^Copy$/,r:/^They replied/,t:/^⏭/})[e.key].test(b.textContent));if(b){e.preventDefault();b.click();}}});
 // ⌘+Enter in the message box = Sent.
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"||!(e.metaKey||e.ctrlKey)||!e.target.matches||!e.target.matches("textarea.msgbox"))return;e.preventDefault();const b=[...e.target.closest(".card").querySelectorAll("button")].find(b=>/^Sent/.test(b.textContent));e.target.blur();if(b)b.click();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ai").open&&$("ai").contains(document.activeElement)){e.preventDefault();$("ai").close();}});
@@ -1328,7 +1353,7 @@ function whoIs(t){const n=fold(String(t).replace(/^@/,"").trim());if(!n)return [
 function people(str){const out={ok:[],many:[],none:[]};const add=t=>{const r=whoIs(t);if(r.length===1){if(!out.ok.includes(r[0]))out.ok.push(r[0]);}else if(r.length)out.many.push([t,r]);else out.none.push(t);};
   for(const p of String(str).split(/\s*(?:[,;&+\n]|\band\b)\s*|\s+(?=@)/i).map(x=>x.trim().replace(/[.!?]+$/,"")).filter(Boolean)){if(whoIs(p).length||!/\s/.test(p)){add(p);continue;}const w=p.split(/\s+/);if(w.some(x=>whoIs(x).length))w.forEach(add);else out.none.push(p);}
   return out;}
-const CMDS=["**park** tom, @mimi: blocked","**tomorrow** tom, mimi","**bring back** tom","**open** tom","**liked** tom (they liked your message)","**client** tom","**add** @handle, @handle2 from ad (or: followed, liked, commented)","**move the rest to tomorrow**","**open everyone due today**","**superagent** and then anything bigger"];
+const CMDS=["**park** tom, @mimi: blocked","**tomorrow** tom, mimi","**bring back** tom","**open** tom","**liked** tom (they liked your message)","**client** tom","**add** @handle, @handle2 from ad (or: followed, liked, commented)","**move the rest to tomorrow**","**park never-replied** (after two messages)","**superagent** and then anything bigger"];
 const CMD_HELP="I only do these:\n\n"+CMDS.map(x=>"- "+x).join("\n")+"\n\nOr tap a button below.";
 function parkReason(r){const t=fold(r).replace(/[’']/g,"");if(/\bblocked\b/.test(t))return "Blocked me";if(/(cant|cannot|doesnt|does not|not) (receive|get|accept)|no (messages|dms)|message requests?/.test(t))return "Can't receive messages";const h=parkWhys().find(x=>fold(x)===fold(r));return h||r.trim().slice(0,60);}
 async function runCmd(raw){const text=String(raw).trim(),t=text.replace(/^(hey|please|pls|can u|can you|could u|could you|now)[, ]+/i,"").replace(/\s+(please|pls|cheers|thanks|thx)[.! ]*$/i,"").trim(),say=(text,o)=>Object.assign({text},o);let m;
@@ -1343,7 +1368,9 @@ async function runCmd(raw){const text=String(raw).trim(),t=text.replace(/^(hey|p
   if(/^(yes,? )?(move|push) (the rest|everyone|everybody|all|them all)( that'?s| who'?s)?( still)?( due)?( now| today| tonight)? (to|until) tomorrow( (at )?9(:00)?)?$/i.test(t)){const due=leads.filter(l=>!l._del&&bucket(l)==="due");if(!due.length)return say("Nobody is due right now.");
     if(!/^yes/i.test(t))return say("Move all "+due.length+" people who are due to tomorrow 9:00? People who replied stay.",{opts:[{t:"Yes, move "+due.length,c:"yes move the rest to tomorrow"}]});
     const x=new Date();x.setDate(x.getDate()+1);x.setHours(9,0,0,0);for(const l of due){keep(l);await db.collection("leads").doc(l.id).update({nextDueAt:x.getTime(),status:"waiting",log:logged(l,"due moved to tomorrow 9:00")});}return say("Moved "+due.length+" people to tomorrow 9:00.",{befores});}
-  if(/^(open|show) (everyone|everybody|all)( due)?( today| now| tonight)?$/i.test(t)){await db.collection("templates").doc("mergeDay").set({text:dayKey(Date.now())});return say("Everyone due today is open now. The top button on the Desk turns it off again.");}
+  if(/^(yes,? )?park (all |the |everyone )?(never.?replied|no.?repl\w*)( after( the| two| one)? (nudge|messages))?$/i.test(t)){const ls=leads.filter(l=>!l._del&&deadNudge(l));if(!ls.length)return say("Nobody has had two messages without replying.");
+    if(!/^yes/i.test(t))return say("Park "+ls.length+" people who never replied to two messages?",{opts:[{t:"Yes, park "+ls.length,c:"yes park never-replied"}]});
+    for(const l of ls){keep(l);await db.collection("leads").doc(l.id).update({status:"parked",nextDueAt:null,parkWhy:NUDGE_WHY,log:logged(l,"parked: "+NUDGE_WHY)});}return say("Parked "+ls.length+": "+NUDGE_WHY+".",{befores});}
   if((m=/^park\b[:\s]*([\s\S]*)$/i.exec(t))){let who=m[1].trim(),why="";const a=/^([\s\S]*?)(?:\s*:\s*|\s+[-–—]\s+|,?\s+(?:because|cuz|bc|reason|as|since)\s+)([\s\S]+)$/i.exec(who)||/^([\s\S]*?),?\s+((?:(?:he|she|they|who|has|have)\s+)*(?:blocked(?: me| us)?|can'?t (?:receive|get)[\s\S]*|cannot (?:receive|get)[\s\S]*|doesn'?t (?:receive|accept|get)[\s\S]*|no reason))$/i.exec(who);if(a){who=a[1];why=a[2].trim();}
     if(!who)return say("Park who? For example: **park** tom, @mimi: blocked",{fill:"park "});const none=/^(no reason|-|none)$/i.test(why),r=why&&!none?parkReason(why):"",p=people(who);
     if(p.ok.length&&!why)return say("Why park "+names(p.ok)+"?"+(p.none.length||p.many.length?"\n\n"+rest(p,"park").txt:""),{opts:parkWhys().slice(0,6).concat(["No reason"]).map(x=>({t:x,c:"park "+p.ok.map(l=>"@"+l.handle).join(" ")+": "+x})).concat(rest(p,"park").opts)});
@@ -1443,7 +1470,7 @@ function renderAIHead(){$("aiHead").replaceChildren(el("b",{},"Commands"),el("sp
 // ===== Start =====
 render();renderAdd();
 {// c = runs at once · f = puts the start in the box, you add the names
- const starts=[{t:"Needs me now",c:"what needs me now"},{t:"Closest to a call",c:"who's closest to a call"},{t:"Today's numbers",c:"today's numbers"},{t:"Next calls",c:"next call"},{t:"Park…",f:"park "},{t:"Tomorrow…",f:"tomorrow "},{t:"Open…",f:"open "},{t:"Add…",f:"add @"},{t:"Liked…",f:"liked "},{t:"Bring back…",f:"bring back "},{t:"Move the rest to tomorrow",c:"move the rest to tomorrow"},{t:"Open everyone due today",c:"open everyone due today"}];
+ const starts=[{t:"Needs me now",c:"what needs me now"},{t:"Closest to a call",c:"who's closest to a call"},{t:"Today's numbers",c:"today's numbers"},{t:"Next calls",c:"next call"},{t:"Park…",f:"park "},{t:"Tomorrow…",f:"tomorrow "},{t:"Open…",f:"open "},{t:"Add…",f:"add @"},{t:"Liked…",f:"liked "},{t:"Bring back…",f:"bring back "},{t:"Move the rest to tomorrow",c:"move the rest to tomorrow"}];
  $("aiStart").replaceChildren(...starts.map(s=>el("button",{class:"sm",onclick:()=>{if(s.c)return void aiAsk(s.c);const i=$("aiIn");i.value=s.f;i.focus({preventScroll:true});i.setSelectionRange(s.f.length,s.f.length);}},s.t)));
  $("aiBtn").onclick=()=>{if($("aiBtn").dataset.sup){showAI();setTab("super");}else openAI();};$("aiSend").onclick=()=>{const v=$("aiIn").value;$("aiIn").value="";if(AI.tab==="super")return void supAsk(v);aiAsk(v);};db.collection("aiChat").onSnapshot(()=>renderAI());db.collection("superChat").onSnapshot(()=>renderAI());setTimeout(supPoll,4000);$("aiIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&matchMedia("(pointer:fine)").matches||e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();$("aiSend").click();}});
  $("ai").addEventListener("close",()=>{document.body.classList.remove("chat-open");if(!isSheet())localStorage.setItem("desk.aiOpen","0");renderFab();});
@@ -1481,7 +1508,7 @@ if("serviceWorker" in navigator){const sw=navigator.serviceWorker;let had=!!sw.c
   sw.addEventListener("controllerchange",()=>{if(!had){had=true;return;}if(fresh)return;fresh=true;$("banner").append(el("div",{class:"banner"},"A new version of the Desk is ready. ",el("button",{class:"sm",onclick:()=>location.reload()},"Reload")));go(performance.now()<8e3);});
   setInterval(()=>go(false),15e3);
   sw.register("sw.js").then(reg=>{const chk=()=>reg.update().catch(()=>{});setInterval(chk,600e3);document.addEventListener("visibilitychange",()=>{if(document.hidden)return;go(true);chk();});}).catch(()=>{});}
-window.__desk={nextStep,awol,altSteps,leadsNow:()=>leads,igLink,dmLabel,chooseVersion,isSeen,factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,renderBulk,ui,AI,aiAsk,runCmd,people,whoIs,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
+window.__desk={nextStep,awol,altSteps,leadsNow:()=>leads,chooseVersion,isSeen,factsOf,kindOf,claimsTrue,versionsFor,restoreLead,leadSnap,renderBulk,ui,AI,aiAsk,runCmd,people,whoIs,aiChat,supAsk,mgrNotes,devRead,macRead,bothReads,bubblesOf,readImage,readThread,readShot,chatFrom,chatOwner,looksChat,takeShots,peopleOf,addFromFiles,addSt,get db(){return db;},get leads(){return leads;},altSteps,videoFits,vidFor,actContext,actSent,actReply,nextStep,dueAfter,fill,guessCat,S,sync};
 }
 </script>
 </body>
