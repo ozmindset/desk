@@ -656,7 +656,7 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
 function clearQ(){ui.qAuto=false;if(ui.q||$("q").value){ui.q="";$("q").value="";}}
 function workDone(l){if(ui.work===l.id)ui.work=null;clearQ();}
 // Scrolling to a card always waits until the tap is over and the list is redrawn. Measured on the old list, it lands one lead too far (16 Dec).
-function afterDraw(l,fn){const run=()=>{if(pressed)return void setTimeout(run,40);const a=document.activeElement,c=a&&a.tagName==="TEXTAREA"&&a.closest(".card");if(c){if(l&&c.dataset.id!==l.id)return;a.blur();}render();fn();};setTimeout(run,60);}
+function afterDraw(l,fn){const run=()=>{if(pressed)return void setTimeout(run,40);const a=document.activeElement,c=inCards(a)&&a.closest(".card");if(c){if(l&&c.dataset.id!==l.id)return;a.blur();}render();fn();};setTimeout(run,60);}
 const cardEl=id=>document.querySelector('#lists [data-id="'+CSS.escape(id)+'"]');
 // The first one in the list who needs him, so nobody stays hidden above.
 // Who comes after this one. A tap pins a card on top, so its own place in the list is remembered (ui.ord): skipped leads stay skipped until the end.
@@ -1219,7 +1219,16 @@ function renderMgr(){const box=$("mgrIn"),sum=$("tabMgr");if(!box||!loaded)retur
   if(ns.length>12)box.append(el("p",{class:"note"},"+"+(ns.length-12)+" more once these are done."));
   box.append(el("div",{class:"chips",style:"margin-top:14px"},el("button",{class:"sm",onclick:async()=>{await aiAsk("send to check to the superagent");setTab("super");}},"Send all to the Superagent")));}
 let pressed=false;document.addEventListener("pointerdown",()=>{pressed=true;},true);for(const ev of ["pointerup","pointercancel"])document.addEventListener(ev,()=>{setTimeout(()=>{pressed=false;if(render.held){render.held=false;render();}},120);},true);
-function render(){if(pressed)return void(render.held=true);if(document.activeElement&&(document.activeElement.tagName==="TEXTAREA"||document.activeElement.classList.contains("detin"))&&document.activeElement.closest(".card"))return void(render.pending=true);render.pending=false;try{renderMgr();}catch(e){console.warn("manager",e);}
+// Typing is never interrupted (18 Dec): while a field on a card has focus the page is not rebuilt (render waits, runs on blur); and any full render keeps what was typed
+// but not saved (fields flagged on input, matched by card + label + position) and puts focus and caret back.
+const FIELD="input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select",inCards=a=>!!(a&&a.matches&&a.matches(FIELD)&&a!==$("q")&&a.closest("#lists"));
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.matches&&t.matches(FIELD)&&t.closest("#lists"))t.dataset.dirty="1";},true);
+const fieldKey=f=>{const c=f.closest(".card[data-id]"),id=f.getAttribute("aria-label")||f.getAttribute("placeholder")||f.className||f.tagName;return (c?c.dataset.id:"")+"|"+id+"|"+[...(c||document).querySelectorAll(FIELD)].filter(x=>(x.getAttribute("aria-label")||x.getAttribute("placeholder")||x.className||x.tagName)===id).indexOf(f);};
+function snapFields(){const o={vals:{},focus:null},a=document.activeElement;for(const f of document.querySelectorAll("#lists "+FIELD))if(f.dataset.dirty==="1")o.vals[fieldKey(f)]=f.value;if(inCards(a))o.focus={k:fieldKey(a),s:a.selectionStart,e:a.selectionEnd};return o;}
+function restoreFields(o){const by={};for(const f of document.querySelectorAll("#lists "+FIELD))by[fieldKey(f)]=f;for(const k in o.vals)if(by[k]){by[k].value=o.vals[k];by[k].dataset.dirty="1";}
+  if(o.focus&&by[o.focus.k]){const f=by[o.focus.k];f.focus({preventScroll:true});try{f.setSelectionRange(o.focus.s,o.focus.e);}catch(_){}}}
+function render(){if(pressed)return void(render.held=true);if(inCards(document.activeElement))return void(render.pending=true);render.pending=false;const snap=snapFields();try{renderBody();}finally{restoreFields(snap);}}
+function renderBody(){try{renderMgr();}catch(e){console.warn("manager",e);}
   const hold=ui.work||ui.at,wEl=()=>hold&&cardEl(hold);let w0=wEl(),y0=w0&&w0.getBoundingClientRect().top;if(w0&&!ui.work&&(y0<-w0.offsetHeight||y0>innerHeight))w0=null;
   renderTop();const q=fold(ui.q);const box=$("lists");box.replaceChildren();
   if(!loaded){box.append(el("p",{class:"empty"},"Loading your leads…"));return;}
@@ -1255,7 +1264,7 @@ function renderBulk(){let b=$("bulk");if(!ui.sel||!ui.sel.ids.size){if(b)b.remov
     el("button",{class:"sm",onclick:()=>run("Parked",l=>db.collection("leads").doc(l.id).update({status:"parked",nextDueAt:null,log:logged(l,"parked")}))},"Park"),
     el("button",{class:"sm",style:"color:#ff6b5c;border-color:rgba(255,107,92,.5)",onclick:()=>{if(confirm("Delete "+ui.sel.ids.size+" cards? (Undo right after, or Settings → Deleted cards)"))run("Deleted",l=>db.collection("leads").doc(l.id).update({_del:true,log:logged(l,"deleted")}));}},"Delete"),
     el("button",{class:"sm",onclick:()=>{ui.sel=null;render();}},"Cancel"));}
-document.addEventListener("focusout",()=>{if(render.pending)setTimeout(()=>{if(!(document.activeElement&&document.activeElement.tagName==="TEXTAREA"))render();},250);});
+document.addEventListener("focusout",()=>{if(render.pending)setTimeout(()=>{if(!inCards(document.activeElement))render();},250);});
 
 // ===== Wiring =====
 $("lists").addEventListener("click",e=>{const t=e.target.closest("button,input,textarea,select,a.abtn"),c=t&&t.closest(".card[data-id]");if(!c||ui.sel)return;const id=c.dataset.id;if(ui.work===id&&!ui.q)return;if(!ui.q)ui.ord=listIds();ui.work=id;clearQ();
