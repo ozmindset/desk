@@ -79,6 +79,7 @@ h2.acc .n{background:var(--acc);color:#fff}
 .pn{display:none}
 /* Phone: the open checklist (Path to the call, Before the call) becomes one wrapped row of numbered pills with ticks; tap a pill to put that message in the box. */
 @media(max-width:679.9px){.fit .nur.open{display:flex;flex-wrap:wrap;gap:4px 4px;padding:6px 8px}.fit .nur.open b{flex:0 0 100%;margin:0 0 2px}.fit .nur.open div{flex:0 0 auto;gap:0;padding:0 2px 0 3px;border:1px solid var(--line);border-radius:10px}.fit .nur.open div.now{border-color:var(--acc)}.fit .nur.open .nm,.fit .nur.open .q,.fit .nur.open .note{display:none}.fit .nur.open .pn{display:inline;font-weight:700;font-size:14px}.fit .nur.open button{min-height:30px;padding:0 3px}.fit .nur.open input{width:18px;height:18px}}
+.savedbox{margin:10px 0 6px;padding:10px 12px;border:2px solid var(--acc);border-radius:12px}.typeline{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;font-size:22px;font-weight:700;line-height:1.2}.typeline .lbl{flex:none;font-size:15px;font-weight:600;color:var(--mut)}.typeline .greet{flex:1;min-width:0;overflow-wrap:anywhere}.typeline .greet.long{font-size:16px;line-height:1.3}.typeline button{flex:none}.thenline{margin-top:8px;display:flex;align-items:center;gap:8px;font-size:16px}.pill{background:var(--acc);color:#fff;border-radius:999px;padding:2px 16px;font-weight:700;font-size:20px}
 .libp{max-height:68vh;overflow:auto}.libtypes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.libtypes button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;min-height:64px;text-align:left}.libtypes small{color:var(--mut);font-size:13px}.librow{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.librow .libt{flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere}@media(max-width:679.9px){.librow{flex-wrap:wrap}.librow .libt{flex:1 1 100%}.librow .note{font-size:13px}}
 .libh{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:12px 0 2px}
 .detrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0}.detrow input{flex:1 1 100%;min-width:0}.fit .detrow{margin:6px 0 0}.fit .detrow input,.fit .detrow button{min-height:36px;padding-top:0;padding-bottom:0}
@@ -281,7 +282,7 @@ function fname(l){let w=String(l&&l.name||"").trim().split(/\s+/).find(x=>/\p{L}
 const LINK_DEFAULT="https://calendly.com/oz-mindset/discover-call";
 const STEP_INFO={
  open:["Opener","Straight to it: help, or just here for the content?"],
- nr1:["Message 2 of 4 · Free sheet","Give value: the one-page sheet, double tap."],nr2:["Message 3 of 4 · 1-2-3 ask","Easy ask: just the number, 1, 2 or 3."],nr3:["Message 4 of 4 · Your test","Try a line: the app keeps score of what gets replies."],nr4:["Follow-up 4 of 4 · Given up?","Shaun: have they given up on it?"],
+ nr1:["Message 2 of 5 · Free sheet","Give value: the one-page sheet, double tap."],nr2:["Message 3 of 5 · 1-2-3 ask","Easy ask: just the number, 1, 2 or 3."],nr3:["Message 4 of 5 · Gentle nudge","Easy way out: just a nudge, no pressure."],nr4:["Message 5 of 5 · Given up?","Shaun: have they given up on it?"],
  help:["Path 1 · help?","Are they looking for help, or just here for the content?"],tried:["Path 2 · tried?","Have they tried anything to fix it?"],goal:["Path 3 · goal","What would they want it to look like instead?"],now:["Path 4 · where now","Where are they at with it right now?"],
  busy:["They're busy","Not a no. Short and kind, then the app waits 3 days."],
  w_keep:["Warm-up · keep it going","Just here for the content = not warm yet, not a no. One easy question, then lean back."],
@@ -319,7 +320,7 @@ function score(v){const s=v.sent||0,r=Math.min(v.replied||0,s);return (r+10*step
 const better=(a,b,x=a,y=b)=>score(x)-score(y)>1e-9||Math.abs(score(x)-score(y))<=1e-9&&(x.sent||0)<(y.sent||0);
 function versions(step,lang){const all=lines.filter(v=>v.step===step&&!v.retired&&!v.parent);const mine=all.filter(v=>v.lang===lang);return mine.length?mine:lang==="pl"?all.filter(v=>v.lang==="en"):mine;}
 // ===== Anti-spam (18 Dec): Instagram restricted the account for ~70 near-identical first messages in one sitting. Oskar rejected caps and pacing; what stays is rotation (no version more than 3 times a day), {detail} openers and Rush mode. =====
-const NUDGE_WHY="4 messages, no reply",VMAX=3;
+const NUDGE_WHY="5 messages, no reply",VMAX=3,capOf=v=>v&&v.saved?1e9:VMAX;   // saved replies (v.saved = the Instagram shortcut) may repeat; other lines keep the 3-a-day cap
 // Today's sends per version (the log entry carries v = the line version; older entries from today are matched by wording). Memo'd until a log changes.
 function paceStats(){const t0=new Date().setHours(0,0,0,0),sig=t0+"|"+leads.length+"|"+lines.length+"|"+leads.reduce((n,l)=>n+(l.log||[]).length,0);if(paceStats.m&&paceStats.sig===sig)return paceStats.m;
   const m={byV:{},cold:[]},fb=paceStats.fb=paceStats.fb||new Map(),lo=Date.now()-26*H;
@@ -364,15 +365,15 @@ const detailOk=(v,l)=>!DET.test(v.text||"")||(v.step==="open"&&!rushOn()&&!(ui.n
 // (sends logged today, plus the cards already holding it) is out unless every version is. New versions from addlines are live at once.
 function chooseVersion(l,step){const lang=isPl(l)?"pl":"en",key=l.id+"|"+step+"|"+(l.log||[]).length;const vs=versionsFor(l,step,lang);if(!vs.length)return null;
   ui.resv=ui.resv||{};ui.man=ui.man||{};
-  if(ui.pick[key]&&vs.some(v=>v.id===ui.pick[key])){const pv=vs.find(v=>v.id===ui.pick[key]);if(ui.man[key]||usedToday(pv)<VMAX||usedToday(pv)<=Math.min(...vs.map(usedToday)))return pv;}
+  if(ui.pick[key]&&vs.some(v=>v.id===ui.pick[key])){const pv=vs.find(v=>v.id===ui.pick[key]);if(ui.man[key]||usedToday(pv)<capOf(pv)||usedToday(pv)<=Math.min(...vs.map(usedToday)))return pv;}
   const held=id=>{let n=0;for(const k in ui.resv){if(k===key||ui.resv[k]!==id)continue;const i=k.lastIndexOf("|",k.lastIndexOf("|")-1),o=leads.find(x=>x.id===k.slice(0,i));if(!o||k!==o.id+k.slice(i,k.lastIndexOf("|"))+"|"+(o.log||[]).length||!["due","live"].includes(bucket(o))){delete ui.resv[k];continue;}n++;}return n;};
   const done=v=>{ui.pick[key]=v.id;ui.resv[key]=v.id;delete ui.man[key];return v;};
-  const pin=vs.find(v=>v.pinned);if(pin&&usedToday(pin)<VMAX)return done(pin);
+  const pin=vs.find(v=>v.pinned);if(pin&&usedToday(pin)<capOf(pin))return done(pin);
   let pool=vs;if(isSeen(l)){const sv=vs.filter(v=>SEEN.test(v.text));if(sv.length)pool=sv;}
-  const eff=v=>usedToday(v)+held(v.id);if(step==="open"){const dv=pool.filter(v=>DET.test(v.text||"")&&eff(v)<VMAX);if(dv.length)pool=dv;}  // {detail} openers first, until they are used up for today
-  let c=pool.filter(v=>eff(v)<VMAX);if(!c.length)c=pool.filter(v=>usedToday(v)<VMAX);if(!c.length){const m=Math.min(...pool.map(usedToday));c=pool.filter(v=>usedToday(v)===m);}
+  const eff=v=>usedToday(v)+held(v.id);if(step==="open"){const dv=pool.filter(v=>DET.test(v.text||"")&&eff(v)<capOf(v));if(dv.length)pool=dv;}  // {detail} openers first, until they are used up for today
+  let c=pool.filter(v=>eff(v)<capOf(v));if(!c.length)c=pool.filter(v=>usedToday(v)<capOf(v));if(!c.length){const m=Math.min(...pool.map(usedToday));c=pool.filter(v=>usedToday(v)===m);}
   const fs=v=>score(v.parent&&lines.find(x=>x.id===v.parent)||v),mx=Math.max(...c.map(fs))||1;
-  const wt=c.map(v=>((v.sent||0)<5?1:.25+.75*fs(v)/mx)/(1+eff(v)));let r=Math.random()*wt.reduce((a,b)=>a+b,0),i=0;while(i<c.length-1&&(r-=wt[i])>0)i++;return done(c[i]);}
+  const wt=c.map(v=>(v.saved||(v.sent||0)<5?1:.25+.75*fs(v)/mx)/(1+eff(v)));let r=Math.random()*wt.reduce((a,b)=>a+b,0),i=0;while(i<c.length-1&&(r-=wt[i])>0)i++;return done(c[i]);}
 const pickBy=(l,step,id)=>{const k=l.id+"|"+step+"|"+(l.log||[]).length;ui.pick[k]=id;ui.man=ui.man||{};ui.man[k]=1;};
 // Alternatives (16 Dec): a variation that belongs to a line (v.parent). Its sends and replies also count for that line, so it's one reply with two wordings. It shows only when its blanks can be filled.
 const altsOf=v=>lines.filter(x=>x.parent===v.id&&!x.retired);
@@ -514,7 +515,7 @@ function kindsSent(l){return LADDER.filter(k=>sentRx(l,KIND_RX[k]));}
 function ladderStep(l,pre,n){const s=ladderRaw(l,pre,n);if(s!=="tq4"||awol(l))return s;const k=kindsSent(l),i=[0,1,2].find(i=>!k.includes(LADDER[i]));return "tq"+(i==null?3:i+1);}
 function ladderRaw(l,pre,n){if(pre==="tq"&&!isWarm(l)&&n<=3){const k=kindsSent(l);if(n===1)return "thread";const o=[["pick","tq2"],["sheet","tq1"]];for(const [a,b] of n===2?o:o.reverse())if(!k.includes(a))return b;return "tq4";}
   const sent=kindsSent(l);if(n>=4)return pre+"4";const want=Math.min(n,3)-1;for(const i of [want,...[0,1,2].filter(i=>i!==want)])if(!sent.includes(LADDER[i]))return pre+(i+1);return pre+"4";}
-function altSteps(l,step){const out=[];const m=/^(nr|tq)(\d)$/.exec(step||"");if(m){const sent=kindsSent(l);LADDER.forEach((k,i)=>{const s=m[1]+(i+1);if(s!==step&&!sent.includes(k)&&!(s==="tq4"&&!awol(l))&&s!=="nr4")out.push(s);});}
+function altSteps(l,step){const out=[];const m=/^(nr|tq)(\d)$/.exec(step||"");if(m&&!(m[1]==="nr"&&!everReplied(l))){const sent=kindsSent(l);LADDER.forEach((k,i)=>{const s=m[1]+(i+1);if(s!==step&&!sent.includes(k)&&!(s==="tq4"&&!awol(l))&&s!=="nr4")out.push(s);});}
   if(step==="thread")["tq1","tq2"].forEach(s=>{if(!kindsSent(l).includes(s==="tq1"?"sheet":"pick"))out.push(s);});
   if(step==="tq1"&&everReplied(l))out.push("thread");if(step==="w_keep")out.push("lean_content");if(step==="lean_content")out.push("w_keep");
   if(["help","tried","goal","now","w_now","w_goal","w_gap"].includes(step)&&pitchedIdx(l)<0)out.push(pitchStep(l));if(step==="w_pitch")out.push("pitch");if(step==="pitch")out.push("w_pitch");return out;}
@@ -540,12 +541,12 @@ function nextStep(l){
   const n=fuNo(l);
   if(pitchedIdx(l)>=0){const k=ghostK(l);if(!k||(k>=4&&!awol(l)))return null;return k<=2&&!linkSent(l)?"ghost"+k+"n":"ghost"+k;}
   if(freeState(l).st==="sent"&&!everRepliedSince(l))return "checkin_free";
-  if(!everReplied(l)){if(fourSent(l))return null;const r=ladderStep(l,"nr",n);return r==="nr4"?null:r;}
+  if(!everReplied(l))return fiveSent(l)?null:"nr"+Math.min(n,4);
   return ladderStep(l,"tq",n);}
-// Never-replied path (Oskar, 18 Dec, final): at most 4 messages in a row without a reply, the opener included: opener, nr1, nr2, nr3 (nr4 is never used here). Then the card says "4 messages, no reply" with a Park button (a tap, never automatic).
-// Any reply resets the count: the quiet path (tq1..tq4, 7-day gate on the given-up line) gives up to 4 more. Cards already past 4 are parked the same way, by a tap (one or all).
-function fourSent(l){return l.status==="waiting"&&!isUnsent(l)&&!everReplied(l)&&!isCheckin(l)&&l.stage!=="later"&&!linedUp(l)&&(l.fu||0)>=3&&!["booked","client","closed","declined","pitched"].includes(l.stage)&&pitchedIdx(l)<0;}
-function deadNudge(l){return fourSent(l)&&(l.nextDueAt||0)<=cutoff();}
+// Never-replied path (Oskar + Shaun, 18 Dec, saved replies): opener, then nr1 (PDF), nr2 (1-2-3), nr3 (nudge), nr4 (given up?) in that fixed order = 5 messages, then the card says "5 messages, no reply" with a Park button (a tap, never automatic).
+// The 7-day "given up" gate belongs to the quiet path (tq4) only: nr4 never waits for it. Any reply resets the count: people who ever replied use the quiet path (tq1..tq4). Cards already past 5 are parked the same way, by a tap (one or all).
+function fiveSent(l){return l.status==="waiting"&&!isUnsent(l)&&!everReplied(l)&&!isCheckin(l)&&l.stage!=="later"&&!linedUp(l)&&(l.fu||0)>=4&&!["booked","client","closed","declined","pitched"].includes(l.stage)&&pitchedIdx(l)<0;}
+function deadNudge(l){return fiveSent(l)&&(l.nextDueAt||0)<=cutoff();}
 function everRepliedSince(l){const at=freeState(l).at;return(l.log||[]).some(e=>(e.t||0)>at&&isRep(W(e))&&!/^\W*\(?(liked|voice note)/i.test(bodyOf(W(e))));}
 function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map(W);let q=-1;w.forEach((x,i)=>{if(isRep(x))q=i;});let base=p;if(q>p){base=-1;for(let i=q+1;i<w.length;i++)if(isSend(w[i])){base=i;break;}if(base<0)return 0;}let k=0;for(let i=base+1;i<w.length;i++)if(isSend(w[i]))k++;return Math.min(k+1,4);}
 
@@ -553,7 +554,7 @@ function ghostK(l){const p=pitchedIdx(l);if(p<0)return 0;const w=(l.log||[]).map
 function cutoff(){const now=Date.now();return tpls.mergeDay===dayKey(now)?endOfDay(now):now;}
 // One-window day: each person once. Messaged since it was switched on = done for today (unless moved to due by hand after that).
 function doneInWindow(l){if(tpls.mergeDay!==dayKey(Date.now())||!l.lastSentAt)return false;const on=((S.c.templates||{}).mergeDay||{})._u||0;const last=W((l.log||[])[(l.log||[]).length-1]);return l.lastSentAt>=on&&!/^due moved/.test(last);}
-function bucket(l){if(l.stage==="client")return "client";if(l.status==="parked"&&l.parkWhy===NUDGE_WHY)return "fourmsg";if(l.status==="parked"||l.stage==="closed")return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0)?"soon":"live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
+function bucket(l){if(l.stage==="client")return "client";if(l.status==="parked"&&/^\d messages, no reply$/.test(l.parkWhy||""))return "fivemsg";if(l.status==="parked"||l.stage==="closed")return "parked";if(l.stage==="declined")return "declined";if(l.status==="your_move")return l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0)?"soon":"live";if(l.stage==="booked"&&l.status==="waiting"&&(!l.nextDueAt||l.nextDueAt>cutoff()||!nextStep(l)))return "booked";if(l.status==="waiting"||l.status==="todo"){if(doneInWindow(l))return l.stage==="later"?"later":"soon";if(!l.nextDueAt||l.nextDueAt<=cutoff())return "due";return l.stage==="later"?"later":"soon";}return "parked";}
 function fold(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");}
 
 // ===== Saving =====
@@ -637,7 +638,7 @@ async function actSent(l,step,text,vid){text=String(text||"").trim();if(!text){t
   else if(step==="lean_no"){p.status="parked";p.stage="declined";p.nextDueAt=null;extra.push({t:now+1,what:"call declined"});}
   else if(/^deliver_/.test(step)||step==="busy"){p.fu=0;p.nextDueAt=step==="busy"?snap(winAt(now,3,0)):dueAfter(now,1);}
   else if(live||unsent){p.fu=0;p.nextDueAt=live?nextTouch(l,now):dueAfter(now,1);if(unsent&&l.status==="todo")p.status="waiting";}
-  else{p.fu=n;if(n>=4){p.status="parked";p.nextDueAt=null;extra.push({t:now+1,what:"parked: 4 follow-ups, no answer"});recyc();}else{p.nextDueAt=dueAfter(now,n+1);if(n+1>=4&&l.lastReplyAt)p.nextDueAt=Math.max(p.nextDueAt,snap(l.lastReplyAt+7*DAY));}}
+  else{p.fu=n;if(n>=4&&everReplied(l)){p.status="parked";p.nextDueAt=null;extra.push({t:now+1,what:"parked: 4 follow-ups, no answer"});recyc();}else{p.nextDueAt=dueAfter(now,n+1);if(n+1>=4&&l.lastReplyAt)p.nextDueAt=Math.max(p.nextDueAt,snap(l.lastReplyAt+7*DAY));}}
   if(["pitch","w_pitch"].includes(step)&&pitchedNow&&l.stage!=="booked")p.stage="pitched";else if(p.stage!=="later"&&!["booked","pitched","later"].includes(l.stage)&&everReplied(l)&&["tried","goal","now","help","w_keep","w_now","w_goal","w_gap"].includes(step))p.stage=/^help$|^w_/.test(step)?"qualify":"pain";
   if(l.stage==="later"&&!p.stage)p.stage=everReplied(l)?"rapport":"opener";
   // Learning: credit the version, or keep Oskar's own edit as a new version.
@@ -934,6 +935,7 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
     el("input",{type:"checkbox",checked:d[k],"aria-label":t+" done",onchange:e=>{ui.draft[l.id]=null;save(l,{nur:Object.assign({},l.nur,{[k]:e.target.checked?Date.now():0})});}}),
     el("button",{title:"Put this message in the box",onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=st;render();}},el("span",{class:"nm"},t),el("span",{class:"pn"},String(ni+1)))))));}
   const cx=c.children.length;
+  let fullCopy=null;
   if(step){const lang=isPl(l)?"pl":"en";ui.ex=ui.ex||{};const exKey=l.id+"|"+step+"|"+(l.log||[]).length,sugOn=!MANUAL.has(step)&&(routineStep(l,step)||!!ui.ex[exKey]),custDef=!sugOn;
     const vs=sugOn?versionsFor(l,step,lang):[];const chosen=sugOn?chooseVersion(l,step):null;
     const key=l.id;let d=ui.draft[key];if(!d||d.step!==step||d.len!==(l.log||[]).length||(!d.touched&&chosen&&d.vid!==chosen.id)||(!d.touched&&chosen&&d.text!==fill(chosen.text,l))){d=Object.assign({step,len:(l.log||[]).length,vid:chosen&&chosen.id,text:chosen?fill(chosen.text,l):""},custDef?{custom:true,touched:true}:{});ui.draft[key]=d;}
@@ -948,15 +950,18 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
       vidScores(l).map(x=>el("option",{value:x.v.id,selected:vidFor(l)&&vidFor(l).id===x.v.id},(x.sent?"(sent) ":"")+(x.v.title||x.v.about)+(x.hits.length?" · fits":"")))),step==="video"?el("button",{onclick:()=>setAlt(null)},"Back"):null));
     const alts=altSteps(l,base);if(alts.length||(step!==base&&base))c.append(el("div",{class:"chips alts xt"},el("span",{class:"note",style:"margin:0 4px 0 0"},"Other options:"),
       (step!==base&&base?[base]:[]).concat(alts.filter(x=>x!==step)).map(x=>el("button",{onclick:()=>setAlt(x===base?null:x)},(x===base?"↩ ":"")+(ALT_LABEL[x.replace(/^(nr|tq)/,"")]||ALT_LABEL[x]||(STEP_INFO[x]||[x])[0])))));
-    c.append(el("div",{class:"step"},el("span",{},el("b",{},/^nr\d$/.test(step)&&!everReplied(l)?info[0].replace(/^Message \d of 4/,"Message "+((l.fu||0)+2)+" of 4"):info[0])," · ",info[1]),el("span",{class:"row",style:"gap:6px;margin:0"},chosen?el("span",{class:"note rt",style:"margin:0"},rateTxt(chosen)):null,custDef&&step!=="needtime"?exBtn():null)));
+    c.append(el("div",{class:"step"},el("span",{},el("b",{},/^nr\d$/.test(step)&&!everReplied(l)?info[0].replace(/^Message \d of 5/,"Message "+((l.fu||0)+2)+" of 5"):info[0])," · ",info[1]),el("span",{class:"row",style:"gap:6px;margin:0"},chosen?el("span",{class:"note rt",style:"margin:0"},rateTxt(chosen)):null,custDef&&step!=="needtime"?exBtn():null)));
     if(isPl(l)&&chosen&&chosen.lang==="en")c.append(el("div",{class:"warn"},"Polish lead: put it in Polish. Your Polish version will be kept."));
-    if(d.vid&&!d.custom&&!MANUAL.has(step)){const v0=lines.find(x=>x.id===d.vid),n0=v0?usedToday(v0):0;if(n0>=VMAX)c.append(el("div",{class:"warn"},"Used "+n0+"× today, write your own?"));}
+    if(d.vid&&!d.custom&&!MANUAL.has(step)){const v0=lines.find(x=>x.id===d.vid),n0=v0?usedToday(v0):0;if(v0&&n0>=capOf(v0))c.append(el("div",{class:"warn"},"Used "+n0+"× today, write your own?"));}
     if(live&&sugOn&&/^(help|tried|goal|now|w_)/.test(step))c.append(el("div",{class:"note row",style:"gap:8px"},el("span",{style:"flex:1"},"First react to what they said in one line (hear them, relate), then this question.")));
     if(/^ghost[234]/.test(step))c.append(el("div",{class:"note"},"Text not landing? Try a voice note under 60 seconds: use their name, say what they told you, ask one question."));
     if(step==="needtime")c.append(bookPanel(l));
     else{if(custDef&&step==="lined"&&linedUp(l)&&ui.ex[exKey])c.append(exRow());if(sugOn)c.append(el("div",{class:"vers"},vs.map((v,i)=>el("button",{class:v.id===d.vid&&!d.custom?"on":"",title:v.text,onclick:()=>{pickBy(l,step,v.id);Object.assign(d,{vid:v.id,custom:false,text:fill(v.text,l),touched:false});ui.draft[key]=d;render();}},verLabels(vs)[i]+" · "+pct(v)+(v.for&&FOR[v.for]?" · "+FOR[v.for]:""))).concat([el("button",{class:d.custom?"on":"",title:"A one-off message for this person only: not saved as a version, not reused for others",onclick:()=>{Object.assign(d,{custom:true,touched:true,text:""});ui.draft[key]=d;afterDraw(l,()=>{const c=cardEl(l.id),t=c&&c.querySelector("textarea.msgbox");if(t)t.focus({preventScroll:true});});}},"Custom"),el("button",{style:"margin-left:auto;border-color:transparent;color:var(--mut)","aria-expanded":ui.tools===l.id?"true":"false",onclick:()=>{ui.tools=ui.tools===l.id?null:l.id;render();}},ui.tools===l.id?"Hide line tools":"Line tools")])));
       const cvd=!d.custom&&lines.find(x=>x.id===d.vid);
-      if(cvd&&DET.test(cvd.text||""))c.append(el("div",{class:"detrow"},el("input",{class:"detin",placeholder:"Something from their profile","aria-label":"Something from their profile",value:(ui.detail&&ui.detail[l.id])||"",oninput:e=>{ui.detail=ui.detail||{};ui.detail[l.id]=e.target.value;if(!d.touched){d.text=fill(cvd.text,l);ta.value=d.text;}}}),
+      // Saved replies (Oskar + Shaun, 18 Dec): a version with `saved` is sent from Instagram's Saved replies: he types the greeting, then the shortcut. The card says so big; the full text stays as a preview.
+      const savedV=cvd&&cvd.saved?cvd:null;let greetEl=null;
+      function greetTxt(){const t=String(savedV.text),g=DET.test(t)?t.split("\n")[0]:"Hey {name},";return fill(g,l).replace(/^Hey ,/,"Hey,");}
+      if(cvd&&DET.test(cvd.text||""))c.append(el("div",{class:"detrow"},el("input",{class:"detin",placeholder:"Something from their profile","aria-label":"Something from their profile",value:(ui.detail&&ui.detail[l.id])||"",oninput:e=>{ui.detail=ui.detail||{};ui.detail[l.id]=e.target.value;if(!d.touched){d.text=fill(cvd.text,l);ta.value=d.text;}if(greetEl){greetEl.textContent=greetTxt();greetEl.classList.toggle("long",greetEl.textContent.length>40);}}}),
         el("button",{class:"sm",title:"Use a plain version without a personal bit, for this person",onclick:()=>{ui.noDet=ui.noDet||{};ui.noDet[l.id]=true;ui.draft[l.id]=null;for(const k in ui.pick)if(k.startsWith(l.id+"|"))delete ui.pick[k];render();}},"Nothing to comment on")));
       const ta=el("textarea",{class:"msgbox",value:d.text,placeholder:d.custom||MANUAL.has(step)?"Write your own message here, then Sent.":"",oninput:e=>{d.text=e.target.value;d.touched=true;showEd();}});c.append(ta);
       if(custDef&&ui.work===l.id&&ui.foc!==exKey){ui.foc=exKey;afterDraw(l,()=>{const k=cardEl(l.id),t=k&&k.querySelector("textarea.msgbox");if(t&&!t.value)t.focus({preventScroll:true});});}
@@ -976,16 +981,21 @@ function card(l){const altKey=l.id+"|"+(l.log||[]).length,dr=ui.draft[l.id],step
       const noDet=e=>{if(DET.test(ta.value)){e.preventDefault();toast("Add something from their profile first, or tap Nothing to comment on");return true;}return false;};
       const k0=lockOf(l,step),lk=(role,x)=>coldStep(l,step)?Object.assign({"data-lk":step,"data-role":role},k0&&k0.block?{class:x+" locked","aria-disabled":"true"}:{}):{},held=e=>{const k=lockOf(l,step);if(k&&k.block){e.preventDefault();toast(k.msg);}return !!(k&&k.block);};
       if(coldStep(l,step))c.append(el("div",{class:"note lknote",hidden:!k0},el("span",{},k0?k0.msg+" ":""),el("button",{class:"sm",title:"Moves everyone who is due to tomorrow 9:00; people who replied stay",onclick:moveRest},"Move the rest to tomorrow")));
-      c.append(el("div",{class:"acts"},el("button",Object.assign({class:"ink grow cpy",onclick:e=>{const b=e.currentTarget;if(held(e)||noDet(e))return;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},lk("copy","ink grow cpy"),k0&&k0.block?{"data-lbl":"Copy"}:{}),k0&&k0.block?k0.btn:ui.copied===l.id?"Copied ✓":"Copy"),
+      if(savedV){greetEl=el("span",{class:"greet"+(greetTxt().length>40?" long":"")},greetTxt());ta.before(el("div",{class:"savedbox"},el("div",{class:"typeline"},el("span",{class:"lbl"},"Type: "),greetEl,
+          el("button",Object.assign({class:"ink sm",title:"Copies only the greeting",onclick:e=>{const b=e.currentTarget;if(held(e)||noDet(e))return;copyNow(greetEl.textContent);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},lk("copy","ink sm"),k0&&k0.block?{"data-lbl":"Copy"}:{}),k0&&k0.block?k0.btn:"Copy")),
+          el("div",{class:"thenline"},el("span",{class:"lbl"},"Then saved reply: "),el("span",{class:"pill"},savedV.saved))));
+        fullCopy=el("button",Object.assign({class:"mx",title:"Fallback: the whole message in one go",onclick:e=>{const b=e.currentTarget;if(held(e)||noDet(e))return;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy full message";},1500);}},lk("copy","mx"),k0&&k0.block?{"data-lbl":"Copy full message"}:{}),k0&&k0.block?k0.btn:"Copy full message");}
+      c.append(el("div",{class:"acts"},savedV?null:el("button",Object.assign({class:"ink grow cpy",onclick:e=>{const b=e.currentTarget;if(held(e)||noDet(e))return;if(!ta.value.trim())return toast("The box is empty");copyNow(fillSaid(ta.value,l));b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy";},1500);}},lk("copy","ink grow cpy"),k0&&k0.block?{"data-lbl":"Copy"}:{}),k0&&k0.block?k0.btn:ui.copied===l.id?"Copied ✓":"Copy"),
         l.handle?el("button",{class:"grow",title:"Copies just the handle: search it in Instagram yourself",onclick:e=>{const b=e.currentTarget;copyNow(l.handle);b.textContent="Copied ✓";setTimeout(()=>{b.textContent="Copy @handle";},1500);}},"Copy @handle"):null,
         el("button",Object.assign({class:"pri grow",onclick:e=>{if(held(e)||noDet(e))return;actSent(l,step,fillSaid(ta.value,l),d.custom?"__custom":d.vid);}},lk("sent","pri grow")),"Sent ✓")));}}
-  else if(deadNudge(l))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"4 messages, no reply."),el("button",{class:"pri",onclick:()=>actPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY)));
+  else if(deadNudge(l))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"5 messages, no reply."),el("button",{class:"pri",onclick:()=>actPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY)));
   else if(!["parked"].includes(l.status)&&!["closed","client","declined"].includes(l.stage))c.append(el("div",{class:"row",style:"margin:8px 0"},el("span",{class:"note",style:"flex:1;margin:0"},"Nothing planned right now."),el("button",{onclick:()=>{ui.draft[l.id]=null;ui.alt=ui.alt||{};ui.alt[altKey]=l.stage==="booked"?"booked_chat":"question";render();}},"✎ Write a message")));
   if(!step&&l.status==="waiting"&&l.stage==="booked")c.append(el("div",{class:"note"},"Nothing to send until the next pre-call touch."));
   // A panel's toggle says "Back" (orange) while its panel is open, and stays visible even under a collapsed More.
   const notesLbl="Notes"+((l.myNotes||[]).length?" ("+l.myNotes.length+")":"");
   const tgl=(k,label,cls,title,pre)=>{const on=ui.panel[l.id]===k;return el("button",{class:on?"pri":cls||"",title:title||null,onclick:()=>{if(pre)pre();ui.panel[l.id]=on?null:k;render();}},on?"Back":label);};
   const cy=c.children.length;const more=el("div",{class:"more"+(ui.more===l.id?" all":"")},
+    fullCopy,
     el("button",{onclick:()=>{ui.panel[l.id]=ui.panel[l.id]==="reply"?null:"reply";render();}},"They replied"),
     tgl("lib","🎁 Freebies",null,"Materials / Freebies: PDF sheets, Program map, videos, links to copy and log"),
     step&&l.status==="your_move"&&l.stage!=="booked"&&/^(help|tried|goal|now|w_\w+|pitch)$/.test(step)?tgl("voice","🎤 Voice note","mx","Say it instead of typing it: their name, what they told you, one question"):null,
@@ -1059,7 +1069,7 @@ function voicePanel(l,step){const d=ui.draft[l.id],txt=String(d&&d.text||"").tri
   return el("div",{class:"panel"},el("b",{},"🎤 Say in the voice note"),el("ul",{style:"margin:6px 0 10px;padding-left:20px"},el("li",{},"Their name: "+n),said?el("li",{},"What they told you: “"+said+"”"):null,q?el("li",{},"Then ask: "+q):null),
     el("button",{class:"pri",onclick:()=>{ui.panel[l.id]=null;actSent(l,step,"voice note sent","__custom");}},"Voice note sent ✓"));}
 async function moveRest(){const due=leads.filter(l=>!l._del&&bucket(l)==="due");if(!due.length)return toast("Nobody is due right now");if(!confirm("Move all "+due.length+" people who are due to tomorrow 9:00? People who replied stay."))return;const r=await runCmd("yes move the rest to tomorrow");if(r.befores&&Object.keys(r.befores).length)keepLast("move the rest to tomorrow",r.befores);toast(r.text);sync();}
-async function parkNudged(){const ls=leads.filter(l=>!l._del&&deadNudge(l));if(!ls.length)return toast("Nobody to park");if(!confirm("Park "+ls.length+" people who never replied to 4 messages?"))return;const b={},now=Date.now();
+async function parkNudged(){const ls=leads.filter(l=>!l._del&&deadNudge(l));if(!ls.length)return toast("Nobody to park");if(!confirm("Park "+ls.length+" people who never replied to 5 messages?"))return;const b={},now=Date.now();
   for(const l of ls){b[l.id]=leadSnap(l);await db.collection("leads").doc(l.id).update({status:"parked",nextDueAt:null,parkWhy:NUDGE_WHY,log:logged(l,{t:now,what:"parked: "+NUDGE_WHY})});}keepLast("park "+ls.length+" no reply",b);toast("Parked "+ls.length+": "+NUDGE_WHY);sync();}
 function parkWhys(){let own=[];try{own=JSON.parse(tpls.parkWhy||"[]");}catch(_){}const n={};for(const l of leads)if(l.parkWhy)n[l.parkWhy]=(n[l.parkWhy]||0)+1;return [...new Set(["Can't receive messages","Blocked me",NUDGE_WHY].concat(own))].sort((a,b)=>(n[b]||0)-(n[a]||0));}
 function parkPanel(l){const all=parkWhys(),inp=el("input",{placeholder:"New reason","aria-label":"New reason",maxlength:"60",style:"flex:1 1 160px",onkeydown:e=>{if(e.key==="Enter")add();}});
@@ -1133,8 +1143,8 @@ function renderTop(){const s=dayStats(dayKey(Date.now()));const due=leads.filter
   const merged=tpls.mergeDay===dayKey(Date.now());const cp=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent="Copied ✓";}catch(_){toast(t);}};
   $("topbar").replaceChildren(undoBtn,...(live+due&&!compact()?[el("button",{class:"pri",title:"Jump to the first lead: one per screen",onclick:()=>{const l=leads.find(x=>x.id===(document.querySelector("#lists .card.fit[data-id]")||{dataset:{}}).dataset.id);if(l)jumpTo(l);}},"Start ↓")]:[]),
     el("button",{class:merged?"pri sm":"sm",onclick:async()=>{await db.collection("templates").doc("mergeDay").set({text:merged?"":dayKey(Date.now())});}},merged?"Today: one window ✓":"Make today one window"),
-    ...(()=>{const n=leads.filter(x=>!x._del&&deadNudge(x)).length;return n?[el("button",{class:"sm",title:"Never replied to 4 messages: park them all as “"+NUDGE_WHY+"”",onclick:parkNudged},"Park "+n+" never-replied")]:[];})(),
-    (()=>{const on=rushOn(),end=endOfDay(Date.now()),n=leads.filter(x=>!x._del&&["waiting","todo"].includes(x.status)&&!["booked","client","closed","declined"].includes(x.stage)&&(x.nextDueAt||0)<=end&&!fourSent(x)).length,sug=!on&&n>=70;
+    ...(()=>{const n=leads.filter(x=>!x._del&&deadNudge(x)).length;return n?[el("button",{class:"sm",title:"Never replied to 5 messages: park them all as “"+NUDGE_WHY+"”",onclick:parkNudged},"Park "+n+" never-replied")]:[];})(),
+    (()=>{const on=rushOn(),end=endOfDay(Date.now()),n=leads.filter(x=>!x._del&&["waiting","todo"].includes(x.status)&&!["booked","client","closed","declined"].includes(x.stage)&&(x.nextDueAt||0)<=end&&!fiveSent(x)).length,sug=!on&&n>=70;
       return el("button",{class:on||sug?"pri sm":"sm",title:"Rush mode: openers skip the personal {detail} lines and use plain rewordings, for speed. Never switches itself on.",onclick:async()=>{await db.collection("templates").doc("rush").set({text:on?"0":"1"});ui.draft={};ui.pick={};ui.resv={};ui.man={};}},on?"Rush mode ✓":sug?"70+ due: turn on Rush mode?":"Rush mode");})(),
     el("button",{class:"sm",id:"syncBtn",onclick:()=>sync(true)},"Sync"),
     el("button",{class:"sm",onclick:checkCal},"Calendly"),
@@ -1178,7 +1188,7 @@ const FILT=[["all","All",()=>true],["pitched","Pitched",l=>near(l)<=1],["warm","
 const compact=()=>localStorage.getItem("desk.compact")==="1";
 function mini(l){const t=(lastReplies(l,1)[0]||"").replace(/\s+/g," "),m=(lastMine(l)||"").replace(/\s+/g," ");return el("button",{class:"card mini"+(l.status==="your_move"?" live":""),"data-id":l.id},el("span",{},el("b",{},fname(l)||"@"+(l.handle||l.id)),fname(l)&&l.handle?el("span",{style:"color:var(--mut)"}," @"+l.handle):"",el("span",{class:"l2"},t?"“"+t+"”":m?"You: "+m:"Not messaged yet")),el("span",{class:"st"},(STEP_INFO[nextStep(l)]||[stageLabel(l)])[0]));}
 const agoTxt=t=>{const h=Math.round((Date.now()-t)/H);return h<1?"just now":h<48?h+" h ago":Math.round(h/24)+" days ago";};
-const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["client","Clients",false],["soon","Coming up",false],["later","Later (a date they gave, or a month on)",false],["declined","Call declined (check-up waves only)",false],["fourmsg","4 messages, no reply",false],["parked","Parked and closed",false]];
+const SECTIONS=[["live","They replied: your move",true],["due","Due now",true],["booked","Booked calls",false],["client","Clients",false],["soon","Coming up",false],["later","Later (a date they gave, or a month on)",false],["declined","Call declined (check-up waves only)",false],["fivemsg","5 messages, no reply",false],["parked","Parked and closed",false]];
 const shown={live:true,due:true};
 // ===== Manager: checks the Desk on every open/sync and notes what doesn't make sense or could be better. Plain code, no AI, zero tokens. =====
 let mgrSeen={};
@@ -1244,8 +1254,8 @@ function renderBody(){try{renderMgr();}catch(e){console.warn("manager",e);}
     box.append(h);if(k==="due"&&!q&&all0.length>3)box.append(el("div",{class:"chips",style:"margin:4px 0 8px"},FILT.map(([f,n,fn])=>{const c=all0.filter(fn).length;return f==="all"||c?el("button",{class:(ui.filt||"all")===f?"on":"",onclick:()=>{ui.filt=f;render();}},n+(f==="all"?"":" "+c)):null;}),el("button",{style:"margin-left:auto","aria-pressed":compact()?"true":"false",title:"One line per person; tap to open",onclick:()=>{localStorage.setItem("desk.compact",compact()?"0":"1");render();}},compact()?"Show full cards":"Compact list")));
     if(!g.length&&fl){box.append(el("p",{class:"empty"},"Nobody here right now."));continue;}if(!g.length){box.append(el("p",{class:"empty"},k==="live"?"No one waiting on you.":"All clear. Nothing due."));continue;}
     if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;box.append(el("div",{class:"chips"},el("button",{class:"sm",onclick:()=>{g.forEach(l=>ids.add(l.id));render();}},"All "+g.length),el("button",{class:"sm",onclick:()=>{ids.clear();render();}},"None")));}
-    if(open)for(const l of g.slice(0,["parked","fourmsg","soon"].includes(k)?80:400)){const c=compact()&&!q&&!ui.sel&&["live","due","soon","parked","fourmsg"].includes(k)?mini(l):card(l);if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;c.prepend(el("label",{class:"row",style:"margin:0 0 6px;gap:8px;font-size:14px;color:var(--mut)"},el("input",{type:"checkbox",style:"width:22px;height:22px",checked:ids.has(l.id),onchange:e=>{if(e.target.checked)ids.add(l.id);else ids.delete(l.id);renderBulk();}}),"Select"));}box.append(c);}
-    const cap=["parked","fourmsg","soon"].includes(k)?80:400;if(open&&g.length>cap)box.append(el("p",{class:"note"},"Showing "+cap+" of "+g.length+". Search to find anyone else."));}
+    if(open)for(const l of g.slice(0,["parked","fivemsg","soon"].includes(k)?80:400)){const c=compact()&&!q&&!ui.sel&&["live","due","soon","parked","fivemsg"].includes(k)?mini(l):card(l);if(ui.sel&&ui.sel.sec===k){const ids=ui.sel.ids;c.prepend(el("label",{class:"row",style:"margin:0 0 6px;gap:8px;font-size:14px;color:var(--mut)"},el("input",{type:"checkbox",style:"width:22px;height:22px",checked:ids.has(l.id),onchange:e=>{if(e.target.checked)ids.add(l.id);else ids.delete(l.id);renderBulk();}}),"Select"));}box.append(c);}
+    const cap=["parked","fivemsg","soon"].includes(k)?80:400;if(open&&g.length>cap)box.append(el("p",{class:"note"},"Showing "+cap+" of "+g.length+". Search to find anyone else."));}
   renderBulk();fitCards();
   const w1=wEl();if(w0&&w1){const dy=w1.getBoundingClientRect().top-y0;if(Math.abs(dy)>2)window.scrollBy(0,dy);}
   renderWork();renderDays();renderWants();}
@@ -1441,7 +1451,7 @@ function whoIs(t){const n=fold(String(t).replace(/^@/,"").trim());if(!n)return [
 function people(str){const out={ok:[],many:[],none:[]};const add=t=>{const r=whoIs(t);if(r.length===1){if(!out.ok.includes(r[0]))out.ok.push(r[0]);}else if(r.length)out.many.push([t,r]);else out.none.push(t);};
   for(const p of String(str).split(/\s*(?:[,;&+\n]|\band\b)\s*|\s+(?=@)/i).map(x=>x.trim().replace(/[.!?]+$/,"")).filter(Boolean)){if(whoIs(p).length||!/\s/.test(p)){add(p);continue;}const w=p.split(/\s+/);if(w.some(x=>whoIs(x).length))w.forEach(add);else out.none.push(p);}
   return out;}
-const CMDS=["**park** tom, @mimi: blocked","**tomorrow** tom, mimi","**bring back** tom","**open** tom","**liked** tom (they liked your message)","**client** tom","**add** @handle, @handle2 from ad (or: followed, liked, commented)","**move the rest to tomorrow**","**park never-replied** (after 4 messages)","**superagent** and then anything bigger"];
+const CMDS=["**park** tom, @mimi: blocked","**tomorrow** tom, mimi","**bring back** tom","**open** tom","**liked** tom (they liked your message)","**client** tom","**add** @handle, @handle2 from ad (or: followed, liked, commented)","**move the rest to tomorrow**","**park never-replied** (after 5 messages)","**superagent** and then anything bigger"];
 const CMD_HELP="I only do these:\n\n"+CMDS.map(x=>"- "+x).join("\n")+"\n\nOr tap a button below.";
 function parkReason(r){const t=fold(r).replace(/[’']/g,"");if(/\bblocked\b/.test(t))return "Blocked me";if(/(cant|cannot|doesnt|does not|not) (receive|get|accept)|no (messages|dms)|message requests?/.test(t))return "Can't receive messages";const h=parkWhys().find(x=>fold(x)===fold(r));return h||r.trim().slice(0,60);}
 async function runCmd(raw){const text=String(raw).trim(),t=text.replace(/^(hey|please|pls|can u|can you|could u|could you|now)[, ]+/i,"").replace(/\s+(please|pls|cheers|thanks|thx)[.! ]*$/i,"").trim(),say=(text,o)=>Object.assign({text},o);let m;
@@ -1456,8 +1466,8 @@ async function runCmd(raw){const text=String(raw).trim(),t=text.replace(/^(hey|p
   if(/^(yes,? )?(move|push) (the rest|everyone|everybody|all|them all)( that'?s| who'?s)?( still)?( due)?( now| today| tonight)? (to|until) tomorrow( (at )?9(:00)?)?$/i.test(t)){const due=leads.filter(l=>!l._del&&bucket(l)==="due");if(!due.length)return say("Nobody is due right now.");
     if(!/^yes/i.test(t))return say("Move all "+due.length+" people who are due to tomorrow 9:00? People who replied stay.",{opts:[{t:"Yes, move "+due.length,c:"yes move the rest to tomorrow"}]});
     const x=new Date();x.setDate(x.getDate()+1);x.setHours(9,0,0,0);for(const l of due){keep(l);await db.collection("leads").doc(l.id).update({nextDueAt:x.getTime(),status:"waiting",log:logged(l,"due moved to tomorrow 9:00")});}return say("Moved "+due.length+" people to tomorrow 9:00.",{befores});}
-  if(/^(yes,? )?park (all |the |everyone )?(never.?replied|no.?repl\w*)( after( the| 4| four| two| one)? (nudge|messages))?$/i.test(t)){const ls=leads.filter(l=>!l._del&&deadNudge(l));if(!ls.length)return say("Nobody has had 4 messages without replying.");
-    if(!/^yes/i.test(t))return say("Park "+ls.length+" people who never replied to 4 messages?",{opts:[{t:"Yes, park "+ls.length,c:"yes park never-replied"}]});
+  if(/^(yes,? )?park (all |the |everyone )?(never.?replied|no.?repl\w*)( after( the| 4| four| two| one)? (nudge|messages))?$/i.test(t)){const ls=leads.filter(l=>!l._del&&deadNudge(l));if(!ls.length)return say("Nobody has had 5 messages without replying.");
+    if(!/^yes/i.test(t))return say("Park "+ls.length+" people who never replied to 5 messages?",{opts:[{t:"Yes, park "+ls.length,c:"yes park never-replied"}]});
     for(const l of ls){keep(l);await db.collection("leads").doc(l.id).update({status:"parked",nextDueAt:null,parkWhy:NUDGE_WHY,log:logged(l,"parked: "+NUDGE_WHY)});}return say("Parked "+ls.length+": "+NUDGE_WHY+".",{befores});}
   if((m=/^park\b[:\s]*([\s\S]*)$/i.exec(t))){let who=m[1].trim(),why="";const a=/^([\s\S]*?)(?:\s*:\s*|\s+[-–—]\s+|,?\s+(?:because|cuz|bc|reason|as|since)\s+)([\s\S]+)$/i.exec(who)||/^([\s\S]*?),?\s+((?:(?:he|she|they|who|has|have)\s+)*(?:blocked(?: me| us)?|can'?t (?:receive|get)[\s\S]*|cannot (?:receive|get)[\s\S]*|doesn'?t (?:receive|accept|get)[\s\S]*|no reason))$/i.exec(who);if(a){who=a[1];why=a[2].trim();}
     if(!who)return say("Park who? For example: **park** tom, @mimi: blocked",{fill:"park "});const none=/^(no reason|-|none)$/i.test(why),r=why&&!none?parkReason(why):"",p=people(who);
