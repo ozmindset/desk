@@ -56,6 +56,10 @@ button.undo{flex:3 1 0;text-align:left;overflow:hidden;text-overflow:ellipsis;wh
 .acts{display:flex;gap:8px;margin:0 0 8px}
 .acts button{flex:1 1 0;min-height:52px;font-size:17px}
 .acts button.big{flex:2 1 0}
+.path{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.path b{flex:1 1 100%;font-size:16px;color:var(--mut);font-weight:600}
+.path button{flex:1 1 calc(50% - 6px);min-height:44px;font-size:16px;padding:6px 10px;text-align:left;line-height:1.2}.path button.ok{color:var(--ok);border-color:var(--ok)}.path button.nx{background:var(--acc2);border-color:var(--acc);color:#fff;font-weight:600}
+@media(min-width:700px){.path button{flex:1 1 auto}}
+.srch{border:2px solid var(--acc);margin:0 0 10px}
 .sec{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .sec button{padding:0 2px;font-size:16px;min-height:46px}
 .panel{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
@@ -108,7 +112,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-18.3";
+const VERSION="lite-2026-12-19.1";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -335,12 +339,13 @@ function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),
   if(cold&&!five&&!parked){const s=savedNext(l);if(s)c.append(el("div",{class:"hint"},"Send saved reply: "+(s==="op"?"an opener (op1–op5)":s)));}
   if(five)c.append(el("div",{class:"warn"},"5 messages, no reply."));
   const lk=cold&&!five&&BATCH().n?lockInfo():null;
-  if(!parked&&!client){const sentB=el("button",{class:"pri big"+(lk?" locked":""),"aria-disabled":lk?"true":null,"data-lk":cold?"1":null,onclick:()=>tapSent(l)},lk?"Next set "+hhmm(lk.until):"Sent ✓");
+  if((!parked&&!client)||mode==="search"){const sentB=el("button",{class:"pri big"+(lk?" locked":""),"aria-disabled":lk?"true":null,"data-lk":cold?"1":null,onclick:()=>tapSent(l)},lk?"Next set "+hhmm(lk.until):"Sent ✓");
     c.append(el("div",{class:"acts"},five?el("button",{class:"pri big",onclick:()=>doPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY):sentB,el("button",{onclick:()=>tapReplied(l)},"Replied ✓")));
+    if(everReplied(l)&&!parked&&!client)c.append(pathRow(l));
     c.append(el("div",{class:"sec"},el("button",{class:pn==="free"?"on":"",onclick:tgl(l,"free")},"🎁 Free"),el("button",{onclick:()=>tapTomorrow(l)},"Tomorrow"),el("button",{class:pn==="later"?"on":"",onclick:tgl(l,"later")},"Later…"),el("button",{class:pn==="park"?"on":"",onclick:tgl(l,"park")},"Park")));
     if(booked)c.append(el("div",{class:"sec",style:"grid-template-columns:1fr 1fr;margin-top:6px"},el("button",{class:pn==="book"?"on":"",onclick:tgl(l,"book")},"📅 Call time"),el("button",{class:pn==="prep"?"on":"",onclick:tgl(l,"prep")},"📝 Call prep"+((l.prep||shotsOf(l.id).length)?" ✓":""))));}
   else c.append(el("div",{class:"sec",style:"grid-template-columns:1fr 1fr"},el("button",{class:pn==="free"?"on":"",onclick:tgl(l,"free")},"🎁 Free"),el("button",{class:pn==="stage"?"on":"",onclick:tgl(l,"stage")},"Change stage")));
-  if(mode==="leads"&&pn!=="stage")c.append(stageChips(l));
+  if((mode==="leads"||mode==="search")&&pn!=="stage")c.append(stageChips(l));
   if(pn==="stage")c.append(el("div",{class:"panel"},el("b",{},"Stage"),stageChips(l),el("label",{class:"fl"},"Name",el("input",fk("nm"+l.id,{value:l.name||"",placeholder:"First name","aria-label":"Name",onchange:e=>{act(l,{name:e.target.value.trim()},"Name saved",true);}}))),backBtn(l)));
   if(pn==="free"){ui.lib[l.id]=ui.lib[l.id]||{type:null};c.append(el("div",{class:"panel"},el("b",{},"🎁 Freebies & materials"),libView(l,ui.lib[l.id],render),backBtn(l)));}
   if(pn==="later"){const inp=el("input",{type:"date",value:dayKey(Date.now()+14*DAY),min:dayKey(Date.now()),"aria-label":"Back on"});c.append(el("div",{class:"panel"},el("b",{},"Come back on"),inp,el("button",{class:"pri",style:"width:100%;margin-top:8px",onclick:()=>doLater(l,inp.value)},"Set"),backBtn(l)));}
@@ -351,6 +356,20 @@ function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),
   if(pn==="prep")c.append(prepPanel(l));
   return c;}
 function stageChips(l){const cur=lsOf(l),pit=["first","noans","luke","warm"].includes(cur)&&!pitchedLead(l);return el("div",{class:"chips",style:"margin-top:8px"},STAGES.map(([k,t])=>el("button",{class:k===cur?"on":"",onclick:()=>setStage(l,k)},t)),pit?el("button",{onclick:()=>markPitched(l)},"📣 Call pitched"):null);}
+// Path to the call: 7 ticks he taps by hand (nothing ticks from message text). Steps 1-4 = the old Desk's l.pth (0 = not done), 5-7 = the facts the old Desk already reads (call pitched + stage pitched; "sent: booking link"; stage booked).
+const PATH7=[["help","Wants help?"],["tried","What they tried"],["goal","Their goal"],["now","Where they are now"],["pitch","Call pitched"],["link","Said yes / got link"],["booked","Booked"]];
+const linkSent=l=>(l.log||[]).some(e=>(isSend(W(e))||/^sent: /.test(W(e)))&&/calendly\.com/i.test(W(e)));
+function pathDone(l){const k=l.asked||[],n=l.pth||{},a={help:k.includes("help"),tried:k.includes("tried"),goal:k.includes("goal")||k.includes("w_goal"),now:k.includes("now")||k.includes("w_now")};for(const x in a)if(n[x]!=null)a[x]=!!n[x];
+  const bk=l.stage==="booked"||l.stage==="client";a.pitch=pitchedLead(l)||bk;a.link=linkSent(l)||bk;a.booked=bk;return a;}
+function tapPath(l,k){const d=pathDone(l),now=Date.now();
+  if(k==="pitch"||k==="link"||k==="booked"){if(d[k])return toast("Already ticked. ↶ Undo takes back the last one.");
+    if(k==="pitch")return markPitched(l);
+    if(k==="booked")return setStage(l,"booked");
+    const bl=String(tpls.bookingLink||LINK_DEFAULT).trim();act(l,{log:logged(l,{t:now,what:"sent: booking link "+bl,lib:"link",via:"lite"})},"Link sent ✓ "+nameOf(l));return render();}
+  const on=!d[k],p={pth:Object.assign({},l.pth,{[k]:on?now:0})};if(on)Object.assign(p,{temp:"warm",ls:null,lsAt:null,lsStage:null});
+  act(l,p,(on?"Ticked: ":"Unticked: ")+PATH7.find(x=>x[0]===k)[1]+" · "+nameOf(l));render();}
+function pathRow(l){const d=pathDone(l),nx=PATH7.findIndex(x=>!d[x[0]]);
+  return el("div",{class:"path"},el("b",{},"Path to the call · "+PATH7.filter(x=>d[x[0]]).length+" of 7"),...PATH7.map(([k,t],i)=>el("button",{class:d[k]?"ok":i===nx?"nx":"","aria-pressed":d[k]?"true":"false",onclick:()=>tapPath(l,k)},(d[k]?"✓ ":"")+(i+1)+" "+t)));}
 // Call pitched: the Desk's own words ("call pitched" in the log feeds the sheet's pitched column, stage pitched = the Pitched group).
 function markPitched(l){const now=Date.now(),p={stage:"pitched",temp:"warm",ls:null,lsAt:null,lsStage:null,log:logged(l,...(everReplied(l)?[]:[{t:now,what:"context them: (set to Warm in Desk Lite)"}]),{t:now+1,what:"call pitched"})};
   if(l.status!=="your_move"&&!l.nextDueAt)p.nextDueAt=now;act(l,p,nameOf(l)+" → call pitched");ui.panel[l.id]=null;render();}
@@ -380,7 +399,13 @@ function todayList(){const end=endOfDay(Date.now()),g={booked:[],first:[],pitche
     if(l.status==="waiting"||l.status==="todo"){if(l.nextDueAt?l.nextDueAt<=end:s!=="booked")put(l,k);}}
   const rt=l=>l.lastReplyAt&&sameDay(l.lastReplyAt,Date.now())?0:1;for(const k in g)g[k].sort((a,b)=>rt(a)-rt(b)||(a.nextDueAt||0)-(b.nextDueAt||0));return{g};}
 const GROUPS=[["booked","Booked"],["first","First message"],["pitched","Pitched"],["warm","Warm"],["luke","Lukewarm"],["noans","No answer yet"],["five","5 messages, no reply"]];
-function viewToday(){const t=todayList(),box=el("div",{});
+// Search any lead (name, @handle, notes, source), in every stage and state; same box on Today and Leads.
+function searchBox(){return el("input",fk("search",{class:"srch",placeholder:"🔍 Search any lead: name or @handle",value:ui.q,"aria-label":"Search any lead",enterkeyhint:"search",autocomplete:"off",autocapitalize:"off",oninput:e=>{ui.q=e.target.value;ui.more=60;if(searchBox.t)clearTimeout(searchBox.t);searchBox.t=setTimeout(()=>{const a=document.activeElement,pos=a.selectionStart;doRenderKeepFocus(a,pos);},250);}}));}
+function searchHits(){const q=fold(ui.q).trim().replace(/^@+/,"");return q?leads.filter(l=>!l._del&&fold([l.name,l.handle,"@"+l.handle,l.notes,l.source].join(" ")).includes(q)).sort((a,b)=>(b.lastReplyAt||b.createdAt||0)-(a.lastReplyAt||a.createdAt||0)):null;}
+function searchList(box,hits){hits.slice(0,ui.more).forEach(l=>box.append(card(l,"search")));
+  if(hits.length>ui.more)box.append(el("button",{style:"width:100%;margin:10px 0",onclick:()=>{ui.more+=60;render();}},"Show more ("+(hits.length-ui.more)+")"));
+  if(!hits.length)box.append(el("p",{class:"empty"},"Nobody found."));return box;}
+function viewToday(){const t=todayList(),box=el("div",{});box.append(searchBox());{const h=searchHits();if(h)return searchList(box,h);}
   if(!cfg)box.append(el("div",{class:"card live"},el("b",{},"Not connected yet"),el("div",{class:"note"},"Open the setup link on this phone, or paste it under More → Sync."),el("button",{class:"pri",style:"width:100%",onclick:()=>tab("more")},"Go to More")));
   const calls=leads.filter(l=>!l._del&&l.stage==="booked"&&l.callAt&&l.callAt>Date.now()-2*H&&l.status!=="parked").sort((a,b)=>a.callAt-b.callAt);
   if(calls.length)box.append(el("div",{class:"card"},el("b",{},"📅 Calls coming up"),...calls.map(l=>el("div",{class:"meta",style:"margin:4px 0 0"},fmtWhen(l.callAt)+" · "+nameOf(l)))));
@@ -393,17 +418,16 @@ function viewToday(){const t=todayList(),box=el("div",{});
 function parkNever(ls){if(!confirm("Park "+ls.length+" people who never replied to 5 messages?"))return;const b={},now=Date.now();for(const l of ls){b[l.id]=leadSnap(l);db.update("leads",l.id,{status:"parked",nextDueAt:null,parkWhy:NUDGE_WHY,log:logged(l,{t:now,what:"parked: "+NUDGE_WHY})});}keepLast("park "+ls.length+" no reply",b);toast("Parked "+ls.length+": "+NUDGE_WHY);syncSoon(2e3);render();}
 
 // ===== Leads =====
-function viewLeads(){const box=el("div",{});box.append(addBox());
+function viewLeads(){const box=el("div",{});box.append(searchBox());{const h=searchHits();if(h)return searchList(box,h);}box.append(addBox());
   const cnt={all:0};for(const [k] of STAGES)cnt[k]=0;const all=leads.filter(l=>!l._del);for(const l of all){cnt.all++;cnt[lsOf(l)]++;}
-  box.append(el("input",fk("search",{placeholder:"Search name, @handle, notes",value:ui.q,"aria-label":"Search",style:"margin-top:10px",oninput:e=>{ui.q=e.target.value;ui.more=60;if(viewLeads.t)clearTimeout(viewLeads.t);viewLeads.t=setTimeout(()=>{const a=document.activeElement,pos=a.selectionStart;doRenderKeepFocus(a,pos);},250);}})));
   box.append(el("div",{class:"chips",style:"margin:10px 0 0"},[["all","All"],...STAGES].map(([k,t])=>el("button",{class:ui.f===k?"on":"",onclick:()=>{ui.f=k;ui.more=60;render();}},t+" "+cnt[k]))));
-  const q=fold(ui.q).trim();let ls=all.filter(l=>(ui.f==="all"||lsOf(l)===ui.f)&&(!q||fold([l.name,l.handle,l.notes,l.source].join(" ")).includes(q)));
+  let ls=all.filter(l=>ui.f==="all"||lsOf(l)===ui.f);
   ls.sort((a,b)=>(b.lastReplyAt||b.createdAt||0)-(a.lastReplyAt||a.createdAt||0));
   ls.slice(0,ui.more).forEach(l=>box.append(card(l,"leads")));
   if(ls.length>ui.more)box.append(el("button",{style:"width:100%;margin:10px 0",onclick:()=>{ui.more+=60;render();}},"Show more ("+(ls.length-ui.more)+")"));
   if(!ls.length)box.append(el("p",{class:"empty"},"No leads here."));return box;}
 // The search box keeps focus while the list under it changes.
-function doRenderKeepFocus(a,pos){const val=ui.q;renderLater=false;const keep={};const v=$("view");const next=viewLeads();v.replaceChildren(next);const n=v.querySelector('[data-fk="search"]');if(n){n.value=val;n.dataset.dirty="1";n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}}
+function doRenderKeepFocus(a,pos){const val=ui.q;renderLater=false;const keep={};const v=$("view");const next=(ui.tab==="today"?viewToday:viewLeads)();v.replaceChildren(next);const n=v.querySelector('[data-fk="search"]');if(n){n.value=val;n.dataset.dirty="1";n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}}
 // ===== Reading a screenshot on this device (tesseract, bundled with the Desk; the same code as the Desk) =====
 let ocrP=null;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("couldn't load "+src));document.head.append(s);});}
