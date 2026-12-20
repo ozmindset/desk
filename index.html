@@ -345,7 +345,7 @@ const setCount=(T,N)=>Math.max(1,Math.round(T/N));
 const setSize=(P,N,i)=>{if(!P||!(P.total>0))return N;const k=setCount(P.total,N);return i===k-1?P.total-(k-1)*N:N;};
 const planOf=()=>{try{const x=JSON.parse(tpls.dayPlan||"null");return x&&x.day===dayKey(Date.now())&&x.total>=0?x:null;}catch(_){return null;}};
 function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=new Date().setHours(0,0,0,0),P=planOf();let c=0,last=0,done=0,sends=0,cur=setSize(P,B.n,0);
-  for(const t of paceStats().cold){if(t<t0)continue;if(c>=cur&&t>=last+B.gap){c=0;cur=setSize(P,B.n,done);}c++;last=t;sends++;if(c===cur)done++;}
+  for(const t of paceStats().cold){if(t<t0)continue;if(c>=cur&&t<last+B.gap){sends++;continue;}if(c>=cur){c=0;cur=setSize(P,B.n,done);}c++;last=t;sends++;if(c===cur)done++;}   // a send during the break (opener, after the day's sets) counts but never restarts the break (Oskar, 20 Dec)
   if(c>=cur&&now>=last+B.gap){c=0;cur=setSize(P,B.n,done);}const sets=P?setCount(P.total,B.n):0;
   return{c,n:cur,done,sends,sets,plan:!!P,fin:!!P&&(done>=sets||sends>=P.total),until:c>=cur?last+B.gap:0};}
 // What the cold cards show: {block} while the break lasts, a soft note once the day's sets are done.

@@ -112,7 +112,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-20.4";
+const VERSION="lite-2026-12-20.5";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -232,7 +232,7 @@ const planOf=()=>{try{const x=JSON.parse(tpls.dayPlan||"null");return x&&x.day==
 function coldTimes(){const lo=Date.now()-26*H,out=[];for(const l of leads){let rep=0;for(const e of l.log||[]){const t=e.t||0,w=W(e);if(isRep(w)||/^context them:/.test(w)){rep=Math.max(rep,t);continue;}if(!isSend(w))continue;
   if(t>=lo&&!/\(sent outside the app\)/.test(w)&&(e.c!=null?!!e.c:/^first message sent/.test(w)||(/^follow-up \d/.test(w)&&!rep)))out.push(t);}}return out.sort((a,b)=>a-b);}
 function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=new Date().setHours(0,0,0,0),P=planOf();let c=0,last=0,done=0,sends=0,cur=setSize(P,B.n,0);
-  for(const t of coldTimes()){if(t<t0)continue;if(c>=cur&&t>=last+B.gap){c=0;cur=setSize(P,B.n,done);}c++;last=t;sends++;if(c===cur)done++;}
+  for(const t of coldTimes()){if(t<t0)continue;if(c>=cur&&t<last+B.gap){sends++;continue;}if(c>=cur){c=0;cur=setSize(P,B.n,done);}c++;last=t;sends++;if(c===cur)done++;}   // a send during the break (opener, after the day's sets) counts but never restarts the break (Oskar, 20 Dec)
   if(c>=cur&&now>=last+B.gap){c=0;cur=setSize(P,B.n,done);}const sets=P?setCount(P.total,B.n):0;
   return{c,n:cur,done,sends,sets,plan:!!P,fin:!!P&&(done>=sets||sends>=P.total),until:c>=cur?last+B.gap:0};}
 function batchTxt(){const b=setNow();if(!b)return "Sets are off: More → Sets (15 / 60)";const locked=b.until&&Date.now()<b.until;if(!b.plan)return locked?"Next set "+hhmm(b.until):"Set "+b.c+"/"+b.n;
@@ -269,7 +269,7 @@ function sentPatch(l,now){const live=l.status==="your_move",unsent=isUnsent(l),n
   p.log=logged(l,{t:now,what,c:cold?1:0,via:"lite"},...extra);return p;}
 function tapSent(l){const now=Date.now(),B=BATCH(),cold=chasing(l);
   if(cold&&B.n&&!isUnsent(l)){const lk=lockInfo();if(lk){toast("Next set "+hhmm(lk.until)+". Replies are never locked.");return;}}
-  const bs=cold&&B.n?setNow():null,last=!!(bs&&bs.c+1>=bs.n);
+  const bs=cold&&B.n?setNow():null,last=!!(bs&&!bs.fin&&!(bs.until&&now<bs.until)&&bs.c+1===bs.n);   // phone timer only on the send that completes a set
   const p=sentPatch(l,now);act(l,p,p.status==="parked"?"Sent and parked: "+nameOf(l):"Sent ✓ "+nameOf(l)+(p.nextDueAt?" · next "+fmtWhen(p.nextDueAt):""));ui.panel[l.id]=null;
   persistNow();if(last&&isPhone())goTimer();syncSoon(last?500:4e3);render();}
 // Replied ✓: they wrote back today. Logs "they replied" (no text), resets the no-reply count, puts them on top (your move) until he sends.
