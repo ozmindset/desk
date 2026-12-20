@@ -112,7 +112,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-20.1";
+const VERSION="lite-2026-12-20.2";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -225,19 +225,23 @@ const savedNext=l=>{if(isUnsent(l))return "op";const n=(l.fu||0)+1;if(n>4||(n===
 // ===== Sets: cold sends go out in sets; after a set they wait for the break. Replies are never locked. =====
 const tplInt=(k,d)=>{const v=parseInt(tpls[k],10);return v>=0?v:d;};
 const BATCH=()=>({n:tplInt("batchN",15),gap:tplInt("batchGap",60)*6e4});   // the same templates as the old Desk (synced), so both apps lock together
-const planOf=()=>{try{const x=JSON.parse(tpls.dayPlan||"null");return x&&x.day===dayKey(Date.now())&&x.total>=0?x:null;}catch(_){return null;}};
+// Day split (Oskar, 20 Dec): sets = round(total/N), at least 1; every set N except the last, which takes the rest (a leftover under N/2 joins the last set). Same code in the old Desk. The plan carries `v`: 2 = counted with the `chasing` rule (older plans are rebuilt once).
+const setCount=(T,N)=>Math.max(1,Math.round(T/N));
+const setSize=(P,N,i)=>{if(!P||!(P.total>0))return N;const k=setCount(P.total,N);return i===k-1?P.total-(k-1)*N:N;};
+const planOf=()=>{try{const x=JSON.parse(tpls.dayPlan||"null");return x&&x.day===dayKey(Date.now())&&x.total>=0&&x.v>=2?x:null;}catch(_){return null;}};
 function coldTimes(){const lo=Date.now()-26*H,out=[];for(const l of leads){let rep=0;for(const e of l.log||[]){const t=e.t||0,w=W(e);if(isRep(w)||/^context them:/.test(w)){rep=Math.max(rep,t);continue;}if(!isSend(w))continue;
   if(t>=lo&&!/\(sent outside the app\)/.test(w)&&(e.c!=null?!!e.c:/^first message sent/.test(w)||(/^follow-up \d/.test(w)&&!rep)))out.push(t);}}return out.sort((a,b)=>a-b);}
-function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=new Date().setHours(0,0,0,0);let c=0,last=0,done=0,sends=0;
-  for(const t of coldTimes()){if(t<t0)continue;if(c>=B.n&&t>=last+B.gap)c=0;c++;last=t;sends++;if(c===B.n)done++;}
-  if(c>=B.n&&now>=last+B.gap)c=0;const P=planOf(),sets=P?Math.ceil(P.total/B.n):0;
-  return{c,n:B.n,done,sends,sets,plan:!!P,fin:!!P&&(done>=sets||sends>=P.total),until:c>=B.n?last+B.gap:0};}
+function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=new Date().setHours(0,0,0,0),P=planOf();let c=0,last=0,done=0,sends=0,cur=setSize(P,B.n,0);
+  for(const t of coldTimes()){if(t<t0)continue;if(c>=cur&&t>=last+B.gap){c=0;cur=setSize(P,B.n,done);}c++;last=t;sends++;if(c===cur)done++;}
+  if(c>=cur&&now>=last+B.gap){c=0;cur=setSize(P,B.n,done);}const sets=P?setCount(P.total,B.n):0;
+  return{c,n:cur,done,sends,sets,plan:!!P,fin:!!P&&(done>=sets||sends>=P.total),until:c>=cur?last+B.gap:0};}
 function batchTxt(){const b=setNow();if(!b)return "Sets are off: More → Sets (15 / 60)";const locked=b.until&&Date.now()<b.until;if(!b.plan)return locked?"Next set "+hhmm(b.until):"Set "+b.c+"/"+b.n;
   return b.fin?"Day's sets done":locked?"Next set "+hhmm(b.until)+" · Set "+(b.done+1)+" of "+b.sets:"Set "+(b.done+1)+" of "+b.sets+" · "+b.c+"/"+b.n;}
 const lockInfo=()=>{const b=setNow();return b&&b.until&&Date.now()<b.until?{until:b.until}:null;};
-function ensurePlan(){if(!loaded||!(cfg?syncSt.at:true)||planOf()||ensurePlan.busy)return;const end=endOfDay(Date.now());
-  const total=leads.filter(l=>!l._del&&["waiting","todo"].includes(l.status)&&(l.nextDueAt||0)<=end&&chasing(l)&&!fiveSent(l)).length;ensurePlan.busy=true;
-  try{db.set("templates","dayPlan",{text:JSON.stringify({day:dayKey(Date.now()),total})});if(cfg)sync();}finally{ensurePlan.busy=false;}}
+function ensurePlan(){if(!loaded||!(cfg?syncSt.at:true)||planOf()||ensurePlan.busy)return;const end=endOfDay(Date.now()),t0=new Date().setHours(0,0,0,0);
+  const sent=coldTimes().filter(t=>t>=t0).length;   // already sent today (a rebuild after the first send must still count them)
+  const total=sent+leads.filter(l=>!l._del&&["waiting","todo"].includes(l.status)&&(l.nextDueAt||0)<=end&&chasing(l)&&!fiveSent(l)).length;ensurePlan.busy=true;
+  try{db.set("templates","dayPlan",{text:JSON.stringify({day:dayKey(Date.now()),total,v:2})});if(cfg)sync();}finally{ensurePlan.busy=false;}}
 function dayNums(){const t0=new Date().setHours(0,0,0,0),t1=t0+DAY,R=new Set(),P=new Set();for(const l of leads)for(const e of l.log||[]){const t=e.t||0;if(t<t0||t>=t1)continue;const w=W(e);if(isRep(w))P.add(l.id);else if(isSend(w))R.add(l.id);}return{reached:R.size,replies:P.size};}
 const isPhone=()=>/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 function goTimer(){const u="shortcuts://run-shortcut?name=Desk%20Timer";if(window.__timerHook)window.__timerHook(u);else location.href=u;}
@@ -265,7 +269,7 @@ function sentPatch(l,now){const live=l.status==="your_move",unsent=isUnsent(l),n
   p.log=logged(l,{t:now,what,c:cold?1:0,via:"lite"},...extra);return p;}
 function tapSent(l){const now=Date.now(),B=BATCH(),cold=chasing(l);
   if(cold&&B.n){const lk=lockInfo();if(lk){toast("Next set "+hhmm(lk.until)+". Replies are never locked.");return;}}
-  const bs=cold&&B.n?setNow():null,last=!!(bs&&bs.c+1>=B.n);
+  const bs=cold&&B.n?setNow():null,last=!!(bs&&bs.c+1>=bs.n);
   const p=sentPatch(l,now);act(l,p,p.status==="parked"?"Sent and parked: "+nameOf(l):"Sent ✓ "+nameOf(l)+(p.nextDueAt?" · next "+fmtWhen(p.nextDueAt):""));ui.panel[l.id]=null;
   persistNow();if(last&&isPhone())goTimer();syncSoon(last?500:4e3);render();}
 // Replied ✓: they wrote back today. Logs "they replied" (no text), resets the no-reply count, puts them on top (your move) until he sends.
