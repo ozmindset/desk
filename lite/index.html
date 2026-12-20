@@ -112,7 +112,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-20.5";
+const VERSION="lite-2026-12-20.6";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -244,6 +244,8 @@ function ensurePlan(){if(!loaded||!(cfg?syncSt.at:true)||planOf()||ensurePlan.bu
   try{db.set("templates","dayPlan",{text:JSON.stringify({day:dayKey(Date.now()),total,v:2})});if(cfg)sync();}finally{ensurePlan.busy=false;}}
 function dayNums(){const t0=new Date().setHours(0,0,0,0),t1=t0+DAY,R=new Set(),P=new Set();for(const l of leads)for(const e of l.log||[]){const t=e.t||0;if(t<t0||t>=t1)continue;const w=W(e);if(isRep(w))P.add(l.id);else if(isSend(w))R.add(l.id);}return{reached:R.size,replies:P.size};}
 const isPhone=()=>/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+// Never two phone timers inside one break, whatever happens (undo + resend, two tabs): the last start is remembered on the phone (20 Dec).
+function timerFree(now,gap){try{const t=+localStorage.getItem("lite.timerAt")||0;if(t&&now>=t&&now-t<gap)return false;localStorage.setItem("lite.timerAt",String(now));}catch(_){}return true;}
 function goTimer(){const u="shortcuts://run-shortcut?name=Desk%20Timer";if(window.__timerHook)window.__timerHook(u);else location.href=u;}
 
 // ===== Copy inside the tap (Safari blocks copying after an await) =====
@@ -271,7 +273,7 @@ function tapSent(l){const now=Date.now(),B=BATCH(),cold=chasing(l);
   if(cold&&B.n&&!isUnsent(l)){const lk=lockInfo();if(lk){toast("Next set "+hhmm(lk.until)+". Replies are never locked.");return;}}
   const bs=cold&&B.n?setNow():null,last=!!(bs&&!bs.fin&&!(bs.until&&now<bs.until)&&bs.c+1===bs.n);   // phone timer only on the send that completes a set
   const p=sentPatch(l,now);act(l,p,p.status==="parked"?"Sent and parked: "+nameOf(l):"Sent ✓ "+nameOf(l)+(p.nextDueAt?" · next "+fmtWhen(p.nextDueAt):""));ui.panel[l.id]=null;
-  persistNow();if(last&&isPhone())goTimer();syncSoon(last?500:4e3);render();}
+  persistNow();if(last&&isPhone()&&timerFree(now,B.gap))goTimer();syncSoon(last?500:4e3);render();}
 // Replied ✓: they wrote back today. Logs "they replied" (no text), resets the no-reply count, puts them on top (your move) until he sends.
 function tapReplied(l){const now=Date.now();const p={log:logged(l,{t:now,what:"they replied: (marked in Desk Lite)",via:"lite"}),lastReplyAt:now,recycled:null,status:"your_move",cat:null,nextDueAt:now,fu:0,snooze:null,parkWhy:null,ls:null,lsAt:null,lsStage:null};
   if(["opener",undefined,"later","closed","declined"].includes(l.stage))p.stage="rapport";
