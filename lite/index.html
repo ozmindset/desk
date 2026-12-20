@@ -112,7 +112,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-20.2";
+const VERSION="lite-2026-12-20.3";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -268,7 +268,7 @@ function sentPatch(l,now){const live=l.status==="your_move",unsent=isUnsent(l),n
   if(l.stage==="later"&&!p.stage)p.stage=everReplied(l)?"rapport":"opener";
   p.log=logged(l,{t:now,what,c:cold?1:0,via:"lite"},...extra);return p;}
 function tapSent(l){const now=Date.now(),B=BATCH(),cold=chasing(l);
-  if(cold&&B.n){const lk=lockInfo();if(lk){toast("Next set "+hhmm(lk.until)+". Replies are never locked.");return;}}
+  if(cold&&B.n&&!isUnsent(l)){const lk=lockInfo();if(lk){toast("Next set "+hhmm(lk.until)+". Replies are never locked.");return;}}
   const bs=cold&&B.n?setNow():null,last=!!(bs&&bs.c+1>=bs.n);
   const p=sentPatch(l,now);act(l,p,p.status==="parked"?"Sent and parked: "+nameOf(l):"Sent ✓ "+nameOf(l)+(p.nextDueAt?" · next "+fmtWhen(p.nextDueAt):""));ui.panel[l.id]=null;
   persistNow();if(last&&isPhone())goTimer();syncSoon(last?500:4e3);render();}
@@ -354,7 +354,7 @@ function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),
   if(meta.length)c.append(el("div",{class:"meta"},meta.join(" · ")));
   if(chase&&!five&&!parked){const s=savedNext(l);if(s)c.append(el("div",{class:"hint"},"Send saved reply: "+(s==="op"?"an opener (op1–op5)":s)));}
   if(five)c.append(el("div",{class:"warn"},"5 messages, no reply."));
-  const lk=chase&&!five&&BATCH().n?lockInfo():null;
+  const lk=chase&&!five&&!isUnsent(l)&&BATCH().n?lockInfo():null;
   if((!parked&&!client)||mode==="search"){const sentB=el("button",{class:"pri big"+(lk?" locked":""),"aria-disabled":lk?"true":null,"data-lk":chase?"1":null,onclick:()=>tapSent(l)},lk?"Next set "+hhmm(lk.until):"Sent ✓");
     c.append(el("div",{class:"acts"},five?el("button",{class:"pri big",onclick:()=>doPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY):sentB,el("button",{onclick:()=>tapReplied(l)},"Replied ✓")));
     if(everReplied(l)&&!parked&&!client)c.append(pathRow(l));
