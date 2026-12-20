@@ -335,7 +335,7 @@ const usedToday=v=>paceStats().byV[v.id]||0;
 // Sets (Shaun, 18 Dec; Oskar's final rule): cold sends = openers, the sheet offer to people who never replied, quiet-path follow-ups. Sets of N (default 15); after a set the cold cards lock for the break (default 90 min).
 // The day's total is fixed at the first load of the day (template dayPlan {day,total} = cold cards due by tonight, synced so phone and Mac agree), sets = ceil(total/N). Leads added later don't change it.
 // Replies to people who answered (your move, warm path, booked, clients) are never locked or counted. Settings: templates batchN, batchGap (minutes); 0 = off.
-const coldStep=(l,step)=>l.status!=="your_move"&&!["booked","client"].includes(l.stage)&&/^(open|nr\d|tq\d|thread)$/.test(step||"");
+const coldStep=(l,step)=>l.status!=="your_move"&&!["booked","client"].includes(l.stage)&&/^(open|nr\d|tq\d|thread|ghost\d\w*|checkin_free)$/.test(step||"");
 // Suggested lines are pre-filled only for routine cold sends (18 Dec): openers and follow-ups to people who haven't replied (nr*, tq*, thread, ghost*). Everything else opens in Custom (empty box); the suggestion is one tap away under "Examples".
 const routineStep=(l,step)=>l.status!=="your_move"&&!["booked","client"].includes(l.stage)&&/^(open|nr\d|tq\d|thread|ghost\d\w*)$/.test(step||"");
 const BATCH=()=>{const n=(k,d)=>{const v=parseInt(tpls[k],10);return v>=0?v:d;};return{n:n("batchN",15),gap:n("batchGap",90)*6e4};};

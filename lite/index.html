@@ -112,7 +112,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-19.1";
+const VERSION="lite-2026-12-20.1";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -133,7 +133,10 @@ const W=e=>String(e&&e.what||"");
 const isSend=w=>/^(first message sent|follow-up \d|replied)/.test(w),isRep=w=>/^(they|he|she) replied/.test(w);
 const bodyOf=w=>w.replace(/^[^:]*:\s*/,"");
 const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l");
-const everReplied=l=>(l.log||[]).some(e=>isRep(W(e))||/^context them:/.test(W(e)));
+const likeOnly=w=>/liked/i.test(w)&&/no text/i.test(w);   // a like is not a reply (Oskar, 20 Dec)
+const realRep=e=>isRep(W(e))&&!likeOnly(W(e));
+const everReplied=l=>(l.log||[]).some(e=>realRep(e)||/^context them:/.test(W(e)));
+const lastRealReply=l=>Math.max(0,...(l.log||[]).filter(e=>realRep(e)||/^context them:/.test(W(e))).map(e=>e.t||0));
 const isUnsent=l=>(l.status==="waiting"||l.status==="todo")&&!l.lastSentAt&&!(l.log||[]).some(e=>isSend(W(e)));
 const fuNo=l=>l.status==="waiting"&&!isUnsent(l)?(l.fu||0)+1:0;
 const pitchedIdx=l=>(l.log||[]).findIndex(e=>/^call pitched/.test(W(e)));
@@ -202,17 +205,22 @@ const logged=(l,...entries)=>(l.log||[]).concat(entries.map(what=>(typeof what==
 
 // ===== Where a lead is: First message · No answer yet · Lukewarm · Warm · Booked · Client · Parked =====
 // Booked / Client / Parked come from the Desk's own fields (stage, status). Warm and Lukewarm use the Desk's `temp` chip (and a "context them" log entry, so the Desk counts the person as one who has replied: not in the sheet's reply count). Only First message / No answer yet on someone who was already messaged is kept as ls (+ lsAt, lsStage): it holds while the Desk's stage is unchanged and no newer reply came in.
-const STAGES=[["first","First message"],["noans","No answer yet"],["luke","Lukewarm"],["warm","Warm"],["booked","Booked"],["client","Client"],["parked","Parked"]];
+const STAGES=[["first","First message"],["noans","No answer yet"],["luke","Lukewarm"],["warm","Warm"],["content","Content"],["booked","Booked"],["client","Client"],["parked","Parked"]];
 const SLABEL=Object.fromEntries(STAGES);
 function warmish(l){if(l.temp)return l.temp==="warm";if(String(l.problem||"").trim())return true;if(pitchedIdx(l)>=0)return true;if(["pitched","pain","qualify"].includes(l.stage))return true;return PAIN.test(theirWords(l));}
 function lsOf(l){if(l.stage==="client")return "client";if(l.status==="parked"||l.stage==="closed"||l.stage==="declined")return "parked";if(l.stage==="booked")return "booked";
+  if(l.ls==="content"&&l.stage==="later"&&l.lsStage==="later"&&(l.lastReplyAt||0)<=(l.lsAt||0))return "content";   // "just here for the content": back once a month, 3 times
   if((l.ls==="first"||l.ls==="noans")&&l.lsStage===l.stage&&(l.lastReplyAt||0)<=(l.lsAt||0)){if(l.ls==="first")return (l.lastSentAt||0)>(l.lsAt||0)?"noans":"first";return l.ls;}
   if(everReplied(l)||l.status==="your_move")return warmish(l)?"warm":"luke";return isUnsent(l)?"first":"noans";}
 const isCold=l=>{const s=lsOf(l);return (s==="first"||s==="noans")&&l.status!=="your_move";};
 const snoozed=l=>l.snooze>Date.now()&&l.snooze>(l.lastReplyAt||0);
 const fiveSent=l=>l.status==="waiting"&&!isUnsent(l)&&!everReplied(l)&&(l.fu||0)>=4&&!["booked","client","closed","declined","pitched","later"].includes(l.stage)&&pitchedIdx(l)<0&&["first","noans"].includes(lsOf(l));
 const NUDGE_WHY="5 messages, no reply";
-const savedNext=l=>isUnsent(l)?"op":((l.fu||0)<4?((l.fu||0)+1)+"followup":"");
+const isCheckin=l=>/old contact|friend|family/i.test(String(l.source||""))||/check-in with a past client|DON'T PUSH/i.test(l.context||"");
+// Chasing = a send to someone who hasn't answered your last message: counts toward the set and is locked in the break (Oskar, 20 Dec). Answers (your move), booked, clients, parked, check-ins and monthly "later" cards never.
+const chasing=l=>{if(l.status==="your_move"||isCheckin(l)||(l.stage==="later"&&!isUnsent(l)))return false;const s=lsOf(l);return s==="first"||s==="noans"||(l.status==="waiting"&&(s==="luke"||s==="warm"));};
+// Next saved reply: openers op1-5, then Nfollowup, or Npitch once pitched. Step 4 ("given up?") only 7+ days after their last real reply (Oskar, 18 Dec).
+const savedNext=l=>{if(isUnsent(l))return "op";const n=(l.fu||0)+1;if(n>4||(n===4&&everReplied(l)&&Date.now()-lastRealReply(l)<7*DAY))return "";return n+(pitchedIdx(l)>=0||l.stage==="pitched"?"pitch":"followup");};
 
 // ===== Sets: cold sends go out in sets; after a set they wait for the break. Replies are never locked. =====
 const tplInt=(k,d)=>{const v=parseInt(tpls[k],10);return v>=0?v:d;};
@@ -228,7 +236,7 @@ function batchTxt(){const b=setNow();if(!b)return "Sets are off: More → Sets (
   return b.fin?"Day's sets done":locked?"Next set "+hhmm(b.until)+" · Set "+(b.done+1)+" of "+b.sets:"Set "+(b.done+1)+" of "+b.sets+" · "+b.c+"/"+b.n;}
 const lockInfo=()=>{const b=setNow();return b&&b.until&&Date.now()<b.until?{until:b.until}:null;};
 function ensurePlan(){if(!loaded||!(cfg?syncSt.at:true)||planOf()||ensurePlan.busy)return;const end=endOfDay(Date.now());
-  const total=leads.filter(l=>!l._del&&["waiting","todo"].includes(l.status)&&(l.nextDueAt||0)<=end&&isCold(l)&&!fiveSent(l)).length;ensurePlan.busy=true;
+  const total=leads.filter(l=>!l._del&&["waiting","todo"].includes(l.status)&&(l.nextDueAt||0)<=end&&chasing(l)&&!fiveSent(l)).length;ensurePlan.busy=true;
   try{db.set("templates","dayPlan",{text:JSON.stringify({day:dayKey(Date.now()),total})});if(cfg)sync();}finally{ensurePlan.busy=false;}}
 function dayNums(){const t0=new Date().setHours(0,0,0,0),t1=t0+DAY,R=new Set(),P=new Set();for(const l of leads)for(const e of l.log||[]){const t=e.t||0;if(t<t0||t>=t1)continue;const w=W(e);if(isRep(w))P.add(l.id);else if(isSend(w))R.add(l.id);}return{reached:R.size,replies:P.size};}
 const isPhone=()=>/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
@@ -244,16 +252,18 @@ function copyNow(text){text=String(text||"");let ok=false;const t=document.creat
 function bookedDue(l,now){const c=l.callAt;if(!c)return null;const late=new Date(c).getHours()>=16,at=t=>new Date(t).setHours(late?12:9,late?30:0,0,0);const callDay=new Date(c).setHours(0,0,0,0),before=at(callDay-12*H),morning=at(c);
   if(now<before){const t=new Date(now);t.setDate(t.getDate()+1);const next=at(t.getTime());return next<before?next:before;}
   if(now<morning)return morning;const pre=c-2.5*H;return pre>now?pre:Math.min(now+H,c);}
-function sentPatch(l,now){const live=l.status==="your_move",unsent=isUnsent(l),n=fuNo(l),cold=isCold(l),booked=l.stage==="booked";
+const monthOut=now=>snap(new Date(now+30*DAY).setHours(9,0,0,0));
+function sentPatch(l,now){const live=l.status==="your_move",unsent=isUnsent(l),n=fuNo(l),cold=chasing(l),booked=l.stage==="booked";
   const what=unsent?"first message sent: (Desk Lite)":(live||booked)?"replied: (Desk Lite)":"follow-up "+n+" sent: (Desk Lite)";
   const p={lastSentAt:now,lastSentText:"",status:"waiting",nextLine:"",cat:null,snooze:null},extra=[];
   const recyc=(k=l.recycled||0)=>{if(k>=3||!everReplied(l))return false;p.status="waiting";p.stage="later";p.fu=0;p.recycled=k;p.nextDueAt=snap(new Date(now+30*DAY).setHours(9,0,0,0));extra.push({t:now+1,what:"back in a month ("+(k+1)+" of 3)"});return true;};
   if(booked){p.fu=0;p.nextDueAt=bookedDue(Object.assign({},l,p),now);}
+  else if(lsOf(l)==="content"){const k=(l.recycled||0)+1;p.fu=0;p.recycled=k;if(k<3){p.stage="later";p.nextDueAt=monthOut(now);p.ls="content";p.lsAt=now;p.lsStage="later";extra.push({t:now+1,what:"content: back in a month ("+(k+1)+" of 3)"});}else{p.status="parked";p.stage="closed";p.nextDueAt=null;extra.push({t:now+1,what:"parked: content, 3 monthly messages"});}}
   else if(live||unsent){p.fu=0;p.nextDueAt=live?nextTouch(l,now):dueAfter(now,1);}
   else{p.fu=n;if(n>=4&&everReplied(l)){p.status="parked";p.nextDueAt=null;extra.push({t:now+1,what:"parked: 4 follow-ups, no answer"});recyc();}else{p.nextDueAt=dueAfter(now,n+1);if(n+1>=4&&l.lastReplyAt)p.nextDueAt=Math.max(p.nextDueAt,snap(l.lastReplyAt+7*DAY));}}
   if(l.stage==="later"&&!p.stage)p.stage=everReplied(l)?"rapport":"opener";
   p.log=logged(l,{t:now,what,c:cold?1:0,via:"lite"},...extra);return p;}
-function tapSent(l){const now=Date.now(),B=BATCH(),cold=isCold(l);
+function tapSent(l){const now=Date.now(),B=BATCH(),cold=chasing(l);
   if(cold&&B.n){const lk=lockInfo();if(lk){toast("Next set "+hhmm(lk.until)+". Replies are never locked.");return;}}
   const bs=cold&&B.n?setNow():null,last=!!(bs&&bs.c+1>=B.n);
   const p=sentPatch(l,now);act(l,p,p.status==="parked"?"Sent and parked: "+nameOf(l):"Sent ✓ "+nameOf(l)+(p.nextDueAt?" · next "+fmtWhen(p.nextDueAt):""));ui.panel[l.id]=null;
@@ -270,11 +280,13 @@ function setStage(l,k){const now=Date.now(),was=lsOf(l);if(k===was)return;if(k==
   const p={},away=was==="parked"||was==="client"||was==="booked";
   if(k==="booked"){Object.assign(p,{stage:"booked",status:"waiting",callAt:l.callAt||null,nextDueAt:now,snooze:null,parkWhy:null,log:logged(l,"call booked")});ui.panel[l.id]="book";}
   else if(k==="client"){Object.assign(p,{stage:"client",status:"waiting",nextDueAt:null,clientAt:now,snooze:null,log:logged(l,"became a client")});}
-  else{const st=l.stage;let ns=st;if(k==="luke")ns=["opener","later","closed","declined","booked","client",undefined].includes(st)?"rapport":st;else if(k==="warm")ns=["opener","later","rapport","closed","declined","booked","client",undefined].includes(st)?"qualify":st;else ns=["booked","client","closed","declined"].includes(st)?(everReplied(l)?"rapport":"opener"):st;
+  else if(k==="content"){Object.assign(p,{stage:"later",status:"waiting",fu:0,recycled:0,snooze:null,parkWhy:null,nextDueAt:monthOut(now),ls:"content",lsAt:now,lsStage:"later",log:logged(l,"content: back in a month (1 of 3)")});}
+  else{const st=l.stage;let ns=st;if(was==="content"&&(k==="first"||k==="noans"))ns=everReplied(l)?"rapport":"opener";else if(k==="luke")ns=["opener","later","closed","declined","booked","client",undefined].includes(st)?"rapport":st;else if(k==="warm")ns=["opener","later","rapport","closed","declined","booked","client",undefined].includes(st)?"qualify":st;else ns=["booked","client","closed","declined"].includes(st)?(everReplied(l)?"rapport":"opener"):st;
     p.stage=ns;
     if(k==="luke"||k==="warm"){p.temp=k;p.ls=null;p.lsAt=null;p.lsStage=null;if(!everReplied(l))p.log=logged(l,{t:now,what:"context them: (set to "+SLABEL[k]+" in Desk Lite)"});}
     else{Object.assign(p,{ls:k,lsAt:now,lsStage:ns});}
     if(away||st==="closed"||st==="declined"){p.status=k==="first"||k==="noans"?"waiting":"your_move";p.nextDueAt=now;p.parkWhy=null;p.log=(p.log||l.log||[]).concat([{t:now+1,what:"revived"}]);}
+    else if(was==="content"){p.nextDueAt=now;p.recycled=null;}
     else if(!l.nextDueAt&&l.status!=="your_move")p.nextDueAt=now;}
   act(l,p,nameOf(l)+" → "+SLABEL[k]);if(k!=="booked")ui.panel[l.id]=null;render();}
 async function actBooked(l,when,says){const c=when?new Date(when).getTime():null;act(l,{stage:"booked",status:"waiting",callAt:c||null,callSays:says||l.callSays||"",nextDueAt:Date.now(),cat:null,snooze:null,log:logged(l,"call booked"+(c?": "+new Date(c).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""))},"Booked: "+nameOf(l));}
@@ -327,7 +339,7 @@ function tab(k){ui.tab=k;scrollTo(0,0);render();}
 // ===== Cards =====
 const tgl=(l,name)=>()=>{ui.panel[l.id]=ui.panel[l.id]===name?null:name;render();};
 const backBtn=l=>el("button",{class:"pri",style:"width:100%;margin-top:10px",onclick:()=>{ui.panel[l.id]=null;render();}},"Back");
-function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),cold=isCold(l),five=fiveSent(l),parked=ls==="parked",client=ls==="client",booked=ls==="booked";
+function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),cold=isCold(l),chase=chasing(l),five=fiveSent(l),parked=ls==="parked",client=ls==="client",booked=ls==="booked";
   const c=el("div",{class:"card"+(live?" live":""),"data-id":l.id}),pn=ui.panel[l.id]||null;
   c.append(el("div",{class:"who"},el("span",{class:"nm"},nameOf(l)),...(l.handle?[el("a",{class:"hd",href:"https://www.instagram.com/"+encodeURIComponent(l.handle)+"/",target:"_blank",rel:"noopener",title:"Open their Instagram profile"},"@"+l.handle),el("a",{class:"hd",href:"instagram://user?username="+encodeURIComponent(l.handle),title:"Open in the Instagram app"},"↗ app")]:[]),
     el("button",{class:"pill",onclick:tgl(l,"stage"),"aria-label":"Change stage"},SLABEL[ls]+" ▾")));
@@ -336,10 +348,10 @@ function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),
   else{if(live)meta.push("Replied "+fmtWhen(l.lastReplyAt)+" · your move");else if(l.nextDueAt)meta.push("due "+fmtWhen(l.nextDueAt));
     if(booked)meta.push(l.callAt?"call "+fmtWhen(l.callAt):"no call time yet");else if(cold)meta.push(isUnsent(l)?"first message":"message "+Math.min(5,(l.fu||0)+2)+" of 5");}
   if(meta.length)c.append(el("div",{class:"meta"},meta.join(" · ")));
-  if(cold&&!five&&!parked){const s=savedNext(l);if(s)c.append(el("div",{class:"hint"},"Send saved reply: "+(s==="op"?"an opener (op1–op5)":s)));}
+  if(chase&&!five&&!parked){const s=savedNext(l);if(s)c.append(el("div",{class:"hint"},"Send saved reply: "+(s==="op"?"an opener (op1–op5)":s)));}
   if(five)c.append(el("div",{class:"warn"},"5 messages, no reply."));
-  const lk=cold&&!five&&BATCH().n?lockInfo():null;
-  if((!parked&&!client)||mode==="search"){const sentB=el("button",{class:"pri big"+(lk?" locked":""),"aria-disabled":lk?"true":null,"data-lk":cold?"1":null,onclick:()=>tapSent(l)},lk?"Next set "+hhmm(lk.until):"Sent ✓");
+  const lk=chase&&!five&&BATCH().n?lockInfo():null;
+  if((!parked&&!client)||mode==="search"){const sentB=el("button",{class:"pri big"+(lk?" locked":""),"aria-disabled":lk?"true":null,"data-lk":chase?"1":null,onclick:()=>tapSent(l)},lk?"Next set "+hhmm(lk.until):"Sent ✓");
     c.append(el("div",{class:"acts"},five?el("button",{class:"pri big",onclick:()=>doPark(l,NUDGE_WHY)},"Park: "+NUDGE_WHY):sentB,el("button",{onclick:()=>tapReplied(l)},"Replied ✓")));
     if(everReplied(l)&&!parked&&!client)c.append(pathRow(l));
     c.append(el("div",{class:"sec"},el("button",{class:pn==="free"?"on":"",onclick:tgl(l,"free")},"🎁 Free"),el("button",{onclick:()=>tapTomorrow(l)},"Tomorrow"),el("button",{class:pn==="later"?"on":"",onclick:tgl(l,"later")},"Later…"),el("button",{class:pn==="park"?"on":"",onclick:tgl(l,"park")},"Park")));
@@ -355,7 +367,7 @@ function card(l,mode){const ls=lsOf(l),live=l.status==="your_move"&&!snoozed(l),
     c.append(el("div",{class:"panel"},el("b",{},"Call time"),dt,el("button",{class:"pri",style:"width:100%;margin-top:8px",onclick:()=>{act(l,{callAt:dt.value?new Date(dt.value).getTime():null,nextDueAt:Date.now(),log:logged(l,"call booked"+(dt.value?": "+new Date(dt.value).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""))},"Call time saved");ui.panel[l.id]=null;render();}},"Save"),backBtn(l)));}
   if(pn==="prep")c.append(prepPanel(l));
   return c;}
-function stageChips(l){const cur=lsOf(l),pit=["first","noans","luke","warm"].includes(cur)&&!pitchedLead(l);return el("div",{class:"chips",style:"margin-top:8px"},STAGES.map(([k,t])=>el("button",{class:k===cur?"on":"",onclick:()=>setStage(l,k)},t)),pit?el("button",{onclick:()=>markPitched(l)},"📣 Call pitched"):null);}
+function stageChips(l){const cur=lsOf(l),pit=["first","noans","luke","warm"].includes(cur)&&!pitchedLead(l);return el("div",{class:"chips",style:"margin-top:8px"},STAGES.map(([k,t])=>el("button",{class:k===cur?"on":"",onclick:()=>setStage(l,k)},k==="noans"?"Cold":t)),pit?el("button",{onclick:()=>markPitched(l)},"📣 Call pitched"):null);}
 // Path to the call: 7 ticks he taps by hand (nothing ticks from message text). Steps 1-4 = the old Desk's l.pth (0 = not done), 5-7 = the facts the old Desk already reads (call pitched + stage pitched; "sent: booking link"; stage booked).
 const PATH7=[["help","Wants help?"],["tried","What they tried"],["goal","Their goal"],["now","Where they are now"],["pitch","Call pitched"],["link","Said yes / got link"],["booked","Booked"]];
 const linkSent=l=>(l.log||[]).some(e=>(isSend(W(e))||/^sent: /.test(W(e)))&&/calendly\.com/i.test(W(e)));
@@ -392,13 +404,13 @@ function prepPanel(l){const ta=el("textarea",fk("prep"+l.id,{value:l.prep||"",pl
 // Oskar's order (18 Dec): Booked calls first (not part of the rounds), then the rounds: First message, Pitched, Warm, Lukewarm, No answer yet; "5 messages, no reply" (to park) last.
 // Inside a group: people who replied today first, then by due time. Replied people (your move) sit in their own stage group.
 const pitchedLead=l=>pitchedIdx(l)>=0||l.stage==="pitched";
-function todayList(){const end=endOfDay(Date.now()),g={booked:[],first:[],pitched:[],warm:[],luke:[],noans:[],five:[]},put=(l,s)=>(g[s&&g[s]?s:"noans"]).push(l);
+function todayList(){const end=endOfDay(Date.now()),g={booked:[],first:[],pitched:[],warm:[],luke:[],noans:[],content:[],five:[]},put=(l,s)=>(g[s&&g[s]?s:"noans"]).push(l);
   for(const l of leads){if(l._del||l.status==="parked"||["client","closed","declined"].includes(l.stage))continue;const s=lsOf(l),k=s==="warm"&&pitchedLead(l)?"pitched":s;
     if(l.status==="your_move"){if(!snoozed(l))put(l,k);continue;}
     if(fiveSent(l)){g.five.push(l);continue;}
     if(l.status==="waiting"||l.status==="todo"){if(l.nextDueAt?l.nextDueAt<=end:s!=="booked")put(l,k);}}
   const rt=l=>l.lastReplyAt&&sameDay(l.lastReplyAt,Date.now())?0:1;for(const k in g)g[k].sort((a,b)=>rt(a)-rt(b)||(a.nextDueAt||0)-(b.nextDueAt||0));return{g};}
-const GROUPS=[["booked","Booked"],["first","First message"],["pitched","Pitched"],["warm","Warm"],["luke","Lukewarm"],["noans","No answer yet"],["five","5 messages, no reply"]];
+const GROUPS=[["booked","Booked"],["first","First message"],["pitched","Pitched"],["warm","Warm"],["luke","Lukewarm"],["noans","No answer yet"],["content","Content"],["five","5 messages, no reply"]];
 // Search any lead (name, @handle, notes, source), in every stage and state; same box on Today and Leads.
 function searchBox(){return el("input",fk("search",{class:"srch",placeholder:"🔍 Search any lead: name or @handle",value:ui.q,"aria-label":"Search any lead",enterkeyhint:"search",autocomplete:"off",autocapitalize:"off",oninput:e=>{ui.q=e.target.value;ui.more=60;if(searchBox.t)clearTimeout(searchBox.t);searchBox.t=setTimeout(()=>{const a=document.activeElement,pos=a.selectionStart;doRenderKeepFocus(a,pos);},250);}}));}
 function searchHits(){const q=fold(ui.q).trim().replace(/^@+/,"");return q?leads.filter(l=>!l._del&&fold([l.name,l.handle,"@"+l.handle,l.notes,l.source].join(" ")).includes(q)).sort((a,b)=>(b.lastReplyAt||b.createdAt||0)-(a.lastReplyAt||a.createdAt||0)):null;}
@@ -577,7 +589,7 @@ function renderOff(){const box=$("offIn"),today=dayKey(Date.now());
 // ===== More: settings =====
 function numSet(key,label,val,def){return el("label",{class:"fl",style:"display:flex;align-items:center;gap:10px"},el("input",fk("n_"+key,{type:"number",min:"0",inputmode:"numeric",value:String(val),style:"width:92px","aria-label":label,onchange:e=>{const n=Math.max(0,parseInt(e.target.value,10)||0);db.set("templates",key,{text:String(n)});toast("Saved");syncSoon(2e3);render();}})),el("span",{},label));}
 function viewMore(){const B=BATCH(),box=el("div",{});
-  box.append(el("h2",{style:"margin-top:12px"},"Sets (cold messages)"),el("div",{class:"note"},"Openers and follow-ups to people who haven't replied go out in sets. After a set, cold cards lock for the break and the phone timer starts. Replies are never locked. 0 = off. The old Desk on the laptop uses the same two numbers."),
+  box.append(el("h2",{style:"margin-top:12px"},"Sets (cold messages)"),el("div",{class:"note"},"Openers and every follow-up to someone who hasn't answered your last message (also Lukewarm, Warm, Pitched) go out in sets. After a set, those cards lock for the break and the phone timer starts. Answers to someone who just wrote are never locked. 0 = off. The old Desk on the laptop uses the same two numbers."),
     numSet("batchN","messages per set",B.n,15),numSet("batchGap","minutes break",B.gap/6e4,60));
   const how=el("details",{class:"card",open:false},el("summary",{},"📱 Phone timer (Desk Timer)"),el("div",{class:"note"},"After the last message of a set, Desk Lite opens a Shortcut called Desk Timer that starts a 1-hour timer. Set it up once:"),
     el("ol",{class:"step"},el("li",{},"Open the Shortcuts app and tap +."),el("li",{},"Tap Add Action and choose Start Timer."),el("li",{},"Set it to 1 hour."),el("li",{},"Name the shortcut exactly Desk Timer."),el("li",{},"Optional: Share → Add to Home Screen.")),
