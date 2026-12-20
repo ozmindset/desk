@@ -112,7 +112,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-20.3";
+const VERSION="lite-2026-12-20.4";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -237,7 +237,7 @@ function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=ne
   return{c,n:cur,done,sends,sets,plan:!!P,fin:!!P&&(done>=sets||sends>=P.total),until:c>=cur?last+B.gap:0};}
 function batchTxt(){const b=setNow();if(!b)return "Sets are off: More → Sets (15 / 60)";const locked=b.until&&Date.now()<b.until;if(!b.plan)return locked?"Next set "+hhmm(b.until):"Set "+b.c+"/"+b.n;
   return b.fin?"Day's sets done":locked?"Next set "+hhmm(b.until)+" · Set "+(b.done+1)+" of "+b.sets:"Set "+(b.done+1)+" of "+b.sets+" · "+b.c+"/"+b.n;}
-const lockInfo=()=>{const b=setNow();return b&&b.until&&Date.now()<b.until?{until:b.until}:null;};
+const lockInfo=()=>{const b=setNow();return b&&!b.fin&&b.until&&Date.now()<b.until?{until:b.until}:null;};   // day's sets done = no more locks (Oskar, 20 Dec)
 function ensurePlan(){if(!loaded||!(cfg?syncSt.at:true)||planOf()||ensurePlan.busy)return;const end=endOfDay(Date.now()),t0=new Date().setHours(0,0,0,0);
   const sent=coldTimes().filter(t=>t>=t0).length;   // already sent today (a rebuild after the first send must still count them)
   const total=sent+leads.filter(l=>!l._del&&["waiting","todo"].includes(l.status)&&(l.nextDueAt||0)<=end&&chasing(l)&&!fiveSent(l)).length;ensurePlan.busy=true;

@@ -351,7 +351,7 @@ function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=ne
 // What the cold cards show: {block} while the break lasts, a soft note once the day's sets are done.
 const lockOf=(l,step)=>{if(!coldStep(l,step)||step==="open")return null; // openers are never locked, but still count (Oskar, 20 Dec)
 const b=setNow();if(!b)return null;
-  if(b.until&&Date.now()<b.until)return{block:true,btn:"Next set "+hhmm(b.until),msg:(b.plan&&!b.fin?"Set "+b.done+" of "+b.sets:"Set")+" done. Next set at "+hhmm(b.until)+(b.fin?". Day's sets are done."  :"")};
+  if(!b.fin&&b.until&&Date.now()<b.until)return{block:true,btn:"Next set "+hhmm(b.until),msg:(b.plan&&!b.fin?"Set "+b.done+" of "+b.sets:"Set")+" done. Next set at "+hhmm(b.until)+(b.fin?". Day's sets are done."  :"")};
   return b.fin?{block:false,msg:"Day's sets done."}:null;};
 function batchTxt(){const b=setNow();if(!b)return"";const locked=b.until&&Date.now()<b.until;if(!b.plan)return locked?"Next set "+hhmm(b.until):"Set "+b.c+"/"+b.n;
   return b.fin?"Day's sets done":locked?"Next set "+hhmm(b.until)+" · Set "+(b.done+1)+" of "+b.sets:"Set "+(b.done+1)+" of "+b.sets+" · "+b.c+"/"+b.n;}
