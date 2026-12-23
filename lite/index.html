@@ -40,6 +40,8 @@ h2 small,.cnt{color:var(--mut);font-weight:500}
 .bar button{flex:1 1 0}
 button.undo{flex:3 1 0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-color:var(--acc);color:var(--accl);font-weight:600}
 .setline{font-size:19px;font-weight:650;color:var(--accl);margin:8px 0 0}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.setrow .setline{margin:0}.setrow button{flex:none}
+.stepr{display:flex;gap:8px;margin:6px 0 8px}.stepr button{flex:none;width:60px;font-size:24px}.stepr input{text-align:center;font-size:22px;font-weight:650}
 .note{color:var(--mut);font-size:16px;margin:4px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
 .card.live{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
@@ -98,7 +100,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 <body>
 <main>
   <div class="top"><h1>Desk <b>Lite</b></h1><button id="syncBtn" class="sm" aria-label="Sync now">Sync</button></div>
-  <div class="setline" id="setline"></div>
+  <div class="setrow"><div class="setline" id="setline"></div><button class="sm" id="setsBtn">⚙️ Change</button></div>
   <div class="note" id="dayline"></div>
   <div class="bar"><button class="sm" id="reloadBtn">⟳ Reload</button><button class="undo" id="undoBtn" hidden></button></div>
   <div id="banner"></div>
@@ -106,13 +108,14 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 </main>
 <nav id="tabs"></nav>
 <div id="toast" class="toast" role="status" hidden></div>
+<dialog id="sets"><div id="setsIn" style="padding:16px"></div></dialog>
 <dialog id="off"><div id="offIn" style="padding:16px"></div></dialog>
 <script>
 "use strict";
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-20.7";
+const VERSION="lite-2026-12-23.1";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -231,11 +234,11 @@ const setSize=(P,N,i)=>{if(!P||!(P.total>0))return N;const k=setCount(P.total,N)
 const planOf=()=>{try{const x=JSON.parse(tpls.dayPlan||"null");return x&&x.day===dayKey(Date.now())&&x.total>=0&&x.v>=2?x:null;}catch(_){return null;}};
 function coldTimes(){const lo=Date.now()-26*H,out=[];for(const l of leads){let rep=0;for(const e of l.log||[]){const t=e.t||0,w=W(e);if(isRep(w)||/^context them:/.test(w)){rep=Math.max(rep,t);continue;}if(!isSend(w))continue;
   if(t>=lo&&!/\(sent outside the app\)/.test(w)&&(e.c!=null?!!e.c:/^first message sent/.test(w)||(/^follow-up \d/.test(w)&&!rep)))out.push(t);}}return out.sort((a,b)=>a-b);}
-function setNow(){const B=BATCH();if(!B.n)return null;const now=Date.now(),t0=new Date().setHours(0,0,0,0),P=planOf();let c=0,last=0,done=0,sends=0,cur=setSize(P,B.n,0);
+function setNow(B=BATCH()){if(!B.n)return null;const now=Date.now(),t0=new Date().setHours(0,0,0,0),P=planOf();let c=0,last=0,done=0,sends=0,cur=setSize(P,B.n,0);
   for(const t of coldTimes()){if(t<t0)continue;if(c>=cur&&t<last+B.gap){sends++;continue;}if(c>=cur){c=0;cur=setSize(P,B.n,done);}c++;last=t;sends++;if(c===cur)done++;}   // a send during the break (opener, after the day's sets) counts but never restarts the break (Oskar, 20 Dec)
   if(c>=cur&&now>=last+B.gap){c=0;cur=setSize(P,B.n,done);}const sets=P?setCount(P.total,B.n):0;
   return{c,n:cur,done,sends,sets,plan:!!P,fin:!!P&&(done>=sets||sends>=P.total),until:c>=cur?last+B.gap:0};}
-function batchTxt(){const b=setNow();if(!b)return "Sets are off: More → Sets (15 / 60)";const locked=b.until&&Date.now()<b.until;if(!b.plan)return locked?"Next set "+hhmm(b.until):"Set "+b.c+"/"+b.n;
+function batchTxt(){const b=setNow();if(!b)return "Sets are off: tap Change";const locked=b.until&&Date.now()<b.until;if(!b.plan)return locked?"Next set "+hhmm(b.until):"Set "+b.c+"/"+b.n;
   return b.fin?"Day's sets done":locked?"Next set "+hhmm(b.until)+" · Set "+(b.done+1)+" of "+b.sets:"Set "+(b.done+1)+" of "+b.sets+" · "+b.c+"/"+b.n;}
 const lockInfo=()=>{const b=setNow();return b&&!b.fin&&b.until&&Date.now()<b.until?{until:b.until}:null;};   // day's sets done = no more locks (Oskar, 20 Dec)
 function ensurePlan(){if(!loaded||!(cfg?syncSt.at:true)||planOf()||ensurePlan.busy)return;const end=endOfDay(Date.now()),t0=new Date().setHours(0,0,0,0);
@@ -248,7 +251,8 @@ const isPhone=()=>/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.maxTo
 function dayOver(b,l){const P=planOf(),end=endOfDay(Date.now());if(P&&(b.done+1>=b.sets||b.sends+1>=P.total))return true;return !leads.some(x=>x.id!==l.id&&!x._del&&["waiting","todo"].includes(x.status)&&(x.nextDueAt||0)<=end&&chasing(x)&&!fiveSent(x));}
 // Never two phone timers inside one break, whatever happens (undo + resend, two tabs): the last start is remembered on the phone (20 Dec).
 function timerFree(now,gap){try{const t=+localStorage.getItem("lite.timerAt")||0;if(t&&now>=t&&now-t<gap)return false;localStorage.setItem("lite.timerAt",String(now));}catch(_){}return true;}
-function goTimer(){const u="shortcuts://run-shortcut?name=Desk%20Timer";if(window.__timerHook)window.__timerHook(u);else location.href=u;}
+// The break length travels with the call (Shortcut Input, in minutes), so the phone timer follows the setting (23 Dec). A shortcut with a fixed time ignores it.
+function goTimer(ms=BATCH().gap){const u="shortcuts://run-shortcut?name=Desk%20Timer&input=text&text="+Math.max(1,Math.ceil(ms/6e4));if(window.__timerHook)window.__timerHook(u);else location.href=u;}
 
 // ===== Copy inside the tap (Safari blocks copying after an await) =====
 function copyNow(text){text=String(text||"");let ok=false;const t=document.createElement("textarea"),was=document.activeElement;t.value=text;t.readOnly=true;t.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";document.body.append(t);
@@ -275,7 +279,7 @@ function tapSent(l){const now=Date.now(),B=BATCH(),cold=chasing(l);
   if(cold&&B.n&&!isUnsent(l)){const lk=lockInfo();if(lk){toast("Next set "+hhmm(lk.until)+". Replies are never locked.");return;}}
   const bs=cold&&B.n?setNow():null,last=!!(bs&&!bs.fin&&!(bs.until&&now<bs.until)&&bs.c+1===bs.n);   // phone timer only on the send that completes a set
   const p=sentPatch(l,now);act(l,p,p.status==="parked"?"Sent and parked: "+nameOf(l):"Sent ✓ "+nameOf(l)+(p.nextDueAt?" · next "+fmtWhen(p.nextDueAt):""));ui.panel[l.id]=null;
-  persistNow();if(last&&isPhone()&&!dayOver(bs,l)&&timerFree(now,B.gap))goTimer();syncSoon(last?500:4e3);render();}
+  persistNow();if(last&&isPhone()&&!dayOver(bs,l)&&timerFree(now,B.gap)&&B.gap)goTimer(B.gap);syncSoon(last?500:4e3);render();}
 // Replied ✓: they wrote back today. Logs "they replied" (no text), resets the no-reply count, puts them on top (your move) until he sends.
 function tapReplied(l){const now=Date.now();const p={log:logged(l,{t:now,what:"they replied: (marked in Desk Lite)",via:"lite"}),lastReplyAt:now,recycled:null,status:"your_move",cat:null,nextDueAt:now,fu:0,snooze:null,parkWhy:null,ls:null,lsAt:null,lsStage:null};
   if(["opener",undefined,"later","closed","declined"].includes(l.stage))p.stage="rapport";
@@ -594,13 +598,37 @@ function renderOff(){const box=$("offIn"),today=dayKey(Date.now());
     el("div",{class:"row"},el("label",{class:"fl"},"From day",d1),el("label",{class:"fl"},"To day",d2)),el("label",{class:"fl",style:"display:flex;align-items:center;gap:10px"},all,"All day"),times,
     el("div",{class:"row",style:"margin:12px 0"},el("button",{class:"pri x2",disabled:offSt.busy,onclick:go},offSt.busy?"Adding…":"Change to unavailable"),el("button",{onclick:()=>$("off").close()},"Close")),...(offSt.msg?[el("div",{class:"warn"},offSt.msg)]:[]),el("h2",{style:"margin:10px 0 4px;font-size:16px"},"Coming up"),list);}
 
+// ===== Change sets: size + break, with what it means for today before he saves (Oskar, 23 Dec) =====
+const durTxt=m=>m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"");
+// What is left today with these numbers: people, sets, and the waiting between them (sending time not included).
+function dayGuess(B){const P=planOf(),b=setNow(B);if(!P||!b)return null;const now=Date.now(),left=Math.max(0,P.total-b.sends);if(!left||b.fin)return{left:0};
+  const locked=b.until&&now<b.until,cur=locked?0:Math.min(left,b.n-b.c),rest=left-cur,more=!rest?0:locked?setCount(rest,B.n):(rest<B.n/2?0:setCount(rest,B.n)),sets=more+(cur?1:0),wait=(locked?b.until-now:0)+Math.max(0,sets-1)*B.gap;
+  return{left,sets,wait,last:now+wait,locked:locked?b.until:0};}
+function openSets(){const d=BATCH();renderSets({n:d.n,gap:Math.round(d.gap/6e4)});$("sets").showModal();}
+function renderSets(v){const out=el("div",{class:"card",style:"margin:12px 0"});
+  const draw=()=>{const B={n:v.n,gap:v.gap*6e4},g=v.n?dayGuess(B):null;
+    out.replaceChildren(...(!v.n?[el("b",{},"Sets are off: nothing locks.")]:!g?[el("b",{},"Today's plan isn't loaded yet.")]:!g.left?[el("b",{},"Today's sets are done.")]:[el("b",{},g.left+" people left today"),el("div",{class:"note"},g.sets+(g.sets===1?" set":" sets")+" · "+durTxt(Math.round(g.wait/6e4))+" of waiting in total"),el("div",{class:"note"},(g.locked?"Next set "+hhmm(g.locked)+" · ":"")+"Last set starts about "+hhmm(g.last)+(new Date(g.last).getDate()!==new Date().getDate()?" (tomorrow)":"")+", plus your sending time")]),
+      ...(!v.n||v.n>15||v.gap<120?[el("div",{class:"warn",style:"margin:8px 0 0;font-weight:500"},"Shaun's safe pace: 10-15, then about 2 h. Instagram flagged the account on 18 Dec after a burst.")]:[]));};
+  const line=(label,k,step,max,quick,fmt)=>{const i=el("input",{type:"number",inputmode:"numeric",min:"0",max:String(max),value:String(v[k]),"aria-label":label}),chips=el("div",{class:"chips"});
+    const mark=()=>chips.replaceChildren(...quick.map(q=>el("button",{class:"sm"+(q===v[k]?" on":""),onclick:()=>put(q)},fmt(q))));
+    const put=(x,typed)=>{v[k]=Math.min(max,Math.max(0,x||0));if(!typed)i.value=String(v[k]);mark();draw();};
+    i.oninput=()=>put(parseInt(i.value,10),true);i.onfocus=()=>i.select();mark();
+    return el("div",{},el("h2",{style:"margin:14px 0 4px;font-size:17px"},label),el("div",{class:"stepr"},el("button",{"aria-label":label+" less",onclick:()=>put(v[k]-step)},"−"),i,el("button",{"aria-label":label+" more",onclick:()=>put(v[k]+step)},"+")),chips);};
+  const save=()=>{db.set("templates","batchN",{text:String(v.n)});db.set("templates","batchGap",{text:String(v.gap)});persistNow();syncSoon(500);const lk=lockInfo();if(!lk)try{localStorage.removeItem("lite.timerAt");}catch(_){}render();
+    if(lk&&isPhone()){timerStep(lk.until);return;}$("sets").close();toast(v.n?"Saved: "+v.n+" per set, "+durTxt(v.gap)+" break":"Sets are off");};
+  draw();$("setsIn").replaceChildren(el("h2",{style:"margin:0"},"Change sets"),line("Messages per set","n",1,200,[10,15,20,25,30],q=>String(q)),line("Break in minutes","gap",5,600,[30,45,60,90,120],durTxt),out,
+    el("div",{class:"row"},el("button",{class:"pri x2",onclick:save},"Save"),el("button",{onclick:()=>$("sets").close()},"Cancel")));}
+// Saved in the middle of a break: the timer already running on the phone has the old time, so offer a new one for what is left.
+function timerStep(until){const left=()=>Math.max(6e4,until-Date.now());$("setsIn").replaceChildren(el("h2",{style:"margin:0 0 6px"},"Saved. Next set "+hhmm(until)),el("p",{class:"note"},"A timer already running on your phone still has the old time. Start a new one and cancel the old one in the Clock app."),
+  el("div",{class:"row"},el("button",{class:"pri x2",onclick:()=>{try{localStorage.setItem("lite.timerAt",String(Date.now()));}catch(_){}$("sets").close();goTimer(left());}},"Start "+durTxt(Math.ceil(left()/6e4))+" timer"),el("button",{onclick:()=>$("sets").close()},"No timer")));}
+$("setsBtn").onclick=openSets;
+
 // ===== More: settings =====
-function numSet(key,label,val,def){return el("label",{class:"fl",style:"display:flex;align-items:center;gap:10px"},el("input",fk("n_"+key,{type:"number",min:"0",inputmode:"numeric",value:String(val),style:"width:92px","aria-label":label,onchange:e=>{const n=Math.max(0,parseInt(e.target.value,10)||0);db.set("templates",key,{text:String(n)});toast("Saved");syncSoon(2e3);render();}})),el("span",{},label));}
 function viewMore(){const B=BATCH(),box=el("div",{});
-  box.append(el("h2",{style:"margin-top:12px"},"Sets (cold messages)"),el("div",{class:"note"},"Openers and every follow-up to someone who hasn't answered your last message (also Lukewarm, Warm, Pitched) go out in sets. After a set, those cards lock for the break and the phone timer starts. Answers to someone who just wrote are never locked. 0 = off. The old Desk on the laptop uses the same two numbers."),
-    numSet("batchN","messages per set",B.n,15),numSet("batchGap","minutes break",B.gap/6e4,60));
-  const how=el("details",{class:"card",open:false},el("summary",{},"📱 Phone timer (Desk Timer)"),el("div",{class:"note"},"After the last message of a set, Desk Lite opens a Shortcut called Desk Timer that starts a 1-hour timer. Set it up once:"),
-    el("ol",{class:"step"},el("li",{},"Open the Shortcuts app and tap +."),el("li",{},"Tap Add Action and choose Start Timer."),el("li",{},"Set it to 1 hour."),el("li",{},"Name the shortcut exactly Desk Timer."),el("li",{},"Optional: Share → Add to Home Screen.")),
+  box.append(el("h2",{style:"margin-top:12px"},"Sets (cold messages)"),el("div",{class:"note"},"Openers and every follow-up to someone who hasn't answered your last message (also Lukewarm, Warm, Pitched) go out in sets. After a set, those cards lock for the break and the phone timer starts. Answers to someone who just wrote are never locked. The old Desk on the laptop uses the same two numbers."),
+    el("button",{class:"pri",style:"width:100%;margin-top:8px",onclick:openSets},(B.n?B.n+" per set · "+durTxt(Math.round(B.gap/6e4))+" break":"Sets are off")+" · Change"));
+  const how=el("details",{class:"card",open:false},el("summary",{},"📱 Phone timer (Desk Timer)"),el("div",{class:"note"},"After the last message of a set, Desk Lite opens a Shortcut called Desk Timer and tells it how many minutes your break is. Set it up once:"),
+    el("ol",{class:"step"},el("li",{},"Open the Shortcuts app and tap +."),el("li",{},"Add the action Get Numbers from Input. Its input must say Shortcut Input."),el("li",{},"Under it, add the action Start Timer."),el("li",{},"Press and hold the number in Start Timer, choose Numbers, and set the unit to minutes."),el("li",{},"Name the shortcut exactly Desk Timer."),el("li",{},"Optional: Share → Add to Home Screen.")),
     el("div",{class:"note"},"The sound: Clock app → Timer → When Timer Ends. The first time, iPhone asks to allow the shortcut: tap Open / Allow."));
   box.append(how);
   box.append(el("h2",{},"Calendar"),el("div",{class:"row"},el("button",{onclick:openOff},"🌴 Time off"),el("button",{onclick:checkCal},"📅 Calendly")));
