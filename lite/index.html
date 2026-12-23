@@ -16,7 +16,9 @@
 :root{color-scheme:dark;--bg:#120d1c;--card:#1d1630;--card2:#271e40;--ink:#f3effc;--mut:#b9aed4;--line:#3d3160;--acc:#8b5cf6;--acc2:#7c3aed;--accs:#2c2050;--accl:#c4b0ff;--ok:#5fe0a0;--warn:#ffb86b}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow:hidden;position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow:hidden;position:fixed;top:0;left:0;right:0;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 0}
+/* Home Screen app on iPhone: dvh/inset:0 stop a status bar short of the bottom; 100vh is the whole screen */
+@media (display-mode:standalone){body{height:100vh}}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card2);border-radius:12px;min-height:46px;padding:0 10px;font-size:16px;-webkit-tap-highlight-color:transparent}
 button:active{filter:brightness(1.25)}
@@ -115,7 +117,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-23.2";
+const VERSION="lite-2026-12-23.3";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
