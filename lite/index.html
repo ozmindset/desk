@@ -81,8 +81,8 @@ button.undo{flex:3 1 0;text-align:left;overflow:hidden;text-overflow:ellipsis;wh
 .msg{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0}
 .prog{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
 .shot{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.shot div{position:relative;flex:none}.shot img{height:110px;border-radius:8px;border:1px solid var(--line);display:block}.shot button{position:absolute;top:0;right:0;min-height:44px;width:44px;padding:0;border-radius:50%;background:#000a}
-nav{flex:none;position:relative;width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:#171028;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0))}
-nav button{border:0;background:none;border-radius:10px;min-height:56px;font-size:16px;line-height:1.2;color:var(--mut);padding:0}
+nav{flex:none;position:relative;width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:#171028;border-top:1px solid var(--line);padding:4px 4px max(4px,calc(env(safe-area-inset-bottom,0px) - 20px))}
+nav button{border:0;background:none;border-radius:10px;min-height:50px;font-size:16px;line-height:1.2;color:var(--mut);padding:0}
 nav button span{display:block;font-size:20px;line-height:1.1}
 nav button.on{color:var(--accl);background:var(--accs);font-weight:600}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0));z-index:30;background:#efe9ff;color:#1b1030;border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:16px;font-weight:550;box-shadow:0 6px 24px #000a}
@@ -117,7 +117,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-23.3";
+const VERSION="lite-2026-12-23.4";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
