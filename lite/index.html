@@ -17,8 +17,8 @@
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow:hidden;position:fixed;top:0;left:0;right:0;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 0}
-/* Home Screen app on iPhone: dvh/inset:0 stop a status bar short of the bottom; 100vh is the whole screen */
-@media (display-mode:standalone){body{height:100vh}}
+/* Home Screen app on iPhone: the visible area stops short of the screen edge (never use 100vh, it hid the bar). The strip below takes the bar colour, and the bar needs no home-indicator padding. */
+@media (display-mode:standalone){html{background:#171028}nav{padding-bottom:4px!important}}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card2);border-radius:12px;min-height:46px;padding:0 10px;font-size:16px;-webkit-tap-highlight-color:transparent}
 button:active{filter:brightness(1.25)}
@@ -117,7 +117,7 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-23.4";
+const VERSION="lite-2026-12-23.5";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -625,6 +625,9 @@ function timerStep(until){const left=()=>Math.max(6e4,until-Date.now());$("setsI
   el("div",{class:"row"},el("button",{class:"pri x2",onclick:()=>{try{localStorage.setItem("lite.timerAt",String(Date.now()));}catch(_){}$("sets").close();goTimer(left());}},"Start "+durTxt(Math.ceil(left()/6e4))+" timer"),el("button",{onclick:()=>$("sets").close()},"No timer")));}
 $("setsBtn").onclick=openSets;
 
+// Screen measurements, so a layout problem on his phone can be read off one screenshot (23 Dec).
+function screenInfo(){const px=css=>{const d=document.createElement("div");d.style.cssText="position:fixed;visibility:hidden;top:0;left:0;width:0;height:"+css;document.body.append(d);const h=Math.round(d.getBoundingClientRect().height);d.remove();return h;};
+  return "Screen "+screen.height+" · window "+innerHeight+" · visible "+Math.round(window.visualViewport?visualViewport.height:0)+" · vh "+px("100vh")+" · dvh "+px("100dvh")+" · lvh "+px("100lvh")+" · safe "+px("env(safe-area-inset-top,0px)")+"/"+px("env(safe-area-inset-bottom,0px)")+" · body "+Math.round(document.body.getBoundingClientRect().height)+(matchMedia("(display-mode: standalone)").matches?" · app":" · browser");}
 // ===== More: settings =====
 function viewMore(){const B=BATCH(),box=el("div",{});
   box.append(el("h2",{style:"margin-top:12px"},"Sets (cold messages)"),el("div",{class:"note"},"Openers and every follow-up to someone who hasn't answered your last message (also Lukewarm, Warm, Pitched) go out in sets. After a set, those cards lock for the break and the phone timer starts. Answers to someone who just wrote are never locked. The old Desk on the laptop uses the same two numbers."),
@@ -638,7 +641,7 @@ function viewMore(){const B=BATCH(),box=el("div",{});
   box.append(el("h2",{},"Sync"),el("div",{class:"note"},cfg?"Connected. Last sync: "+(syncSt.at?fmtWhen(syncSt.at):"never")+(syncSt.err?" · "+syncSt.err:"")+" · "+pending()+" waiting.":"Not connected. Open the setup link on this phone, or paste it below."),
     el("div",{class:"row",style:"margin:8px 0"},el("button",{class:"pri",onclick:()=>sync(true)},"Sync now")),
     el("div",{class:"row"},code,el("button",{style:"flex:none",onclick:()=>{if(useCode(code.value)){toast("Connected");code.value="";sync(true);render();}else toast("That isn't a setup link");}},"Connect")));
-  box.append(el("h2",{},"App"),el("div",{class:"note"},"Version "+VERSION),el("div",{class:"row",style:"margin-top:6px"},el("button",{onclick:reload},"⟳ Reload"),el("a",{href:"../",style:"display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;color:var(--accl);text-decoration:none;min-height:46px"},"Open the old Desk")));
+  box.append(el("h2",{},"App"),el("div",{class:"note"},"Version "+VERSION),el("div",{class:"note"},screenInfo()),el("div",{class:"row",style:"margin-top:6px"},el("button",{onclick:reload},"⟳ Reload"),el("a",{href:"../",style:"display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;color:var(--accl);text-decoration:none;min-height:46px"},"Open the old Desk")));
   return box;}
 async function reload(){$("reloadBtn").textContent="Updating…";try{const r=await navigator.serviceWorker?.getRegistration();if(r){await r.update();if(r.waiting)r.waiting.postMessage("skip");}const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith("lite-")).map(k=>caches.delete(k)));}catch(_){}location.reload();}
 $("reloadBtn").onclick=reload;$("syncBtn").onclick=()=>sync(true);
