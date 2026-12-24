@@ -111,13 +111,14 @@ label.fl{display:block;margin:6px 0;font-size:16px;color:var(--mut)}
 <nav id="tabs"></nav>
 <div id="toast" class="toast" role="status" hidden></div>
 <dialog id="sets"><div id="setsIn" style="padding:16px"></div></dialog>
+<dialog id="fc"><div id="fcIn" style="padding:16px"></div></dialog>
 <dialog id="off"><div id="offIn" style="padding:16px"></div></dialog>
 <script>
 "use strict";
 {
 const H=3600e3,DAY=24*H,$=id=>document.getElementById(id);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k in e&&k!=="list"&&k!=="style")e[k]=v;else e.setAttribute(k,v===true?"":v);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:String(c));}return e;}
-const VERSION="lite-2026-12-23.6";
+const VERSION="lite-2026-12-24.1";
 
 // ===== Windows (same as the Desk): 9:00, 12:30, 18:00; Sat 9:00 + 18:00, Sun 12:30. Follow-up 1 next window (>2 h away), 2 +1 day, 3 +2 days, 4 +1 week. =====
 const WIN=[[9,0],[12,30],[18,0]],WIN_END=[11,16],DAYS=[0,0,1,2,7],OPEN_BY_DAY={6:[0,2],0:[1]};
@@ -425,6 +426,37 @@ function todayList(){const end=endOfDay(Date.now()),g={booked:[],first:[],pitche
     if(l.status==="waiting"||l.status==="todo"){if(l.nextDueAt?l.nextDueAt<=end:s!=="booked")put(l,k);}}
   const rt=l=>l.lastReplyAt&&sameDay(l.lastReplyAt,Date.now())?0:1;for(const k in g)g[k].sort((a,b)=>rt(a)-rt(b)||(a.nextDueAt||0)-(b.nextDueAt||0));return{g};}
 const GROUPS=[["booked","Booked"],["first","First message"],["pitched","Pitched"],["warm","Warm"],["luke","Lukewarm"],["noans","No answer yet"],["content","Content"],["five","5 messages, no reply"]];
+// ===== Forecast: the messages due on a chosen day, predicted from the data as it is now (24 Dec). Read only: it works on copies. =====
+const FC_MAX=30;
+const dayAt=(off,h)=>{const d=new Date();d.setDate(d.getDate()+off);d.setHours(h,0,0,0);return d.getTime();};
+function dueBy(x,end){if(x._del||x.status==="parked"||["client","closed","declined"].includes(x.stage))return false;
+  if(x.status==="your_move")return !(x.snooze>end&&x.snooze>(x.lastReplyAt||0));
+  if(fiveSent(x)||!(x.status==="waiting"||x.status==="todo"))return false;return x.nextDueAt?x.nextDueAt<=end:lsOf(x)!=="booked";}
+// send=true: every earlier day (today too) everything due gets sent, with the same schedule as Sent ✓. send=false: nothing is sent until then. Never any new replies or leads.
+function forecast(off,send){const now=Date.now();let ls=leads.filter(l=>!l._del);
+  if(send)for(let d=0;d<off;d++){const end=endOfDay(dayAt(d,12)),from=d?dayAt(d,9):now;
+    ls=ls.map(x=>{for(let i=0,t=from;i<4&&dueBy(x,end);i++){t=Math.max(t,x.nextDueAt||0);x=Object.assign({},x,sentPatch(x,t));t++;}return x;});}
+  const end=endOfDay(dayAt(off,12)),g={};let total=0,cold=0;
+  for(const x of ls){if(!dueBy(x,end))continue;const s=lsOf(x),k=s==="warm"&&pitchedLead(x)?"pitched":s;g[k]=(g[k]||0)+1;total++;if(chasing(x))cold++;}
+  return{g,total,cold};}
+const dayName=off=>off===1?"Tomorrow":new Date(dayAt(off,12)).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+const msgs=n=>n+(n===1?" message":" messages");
+// The day buttons and the date field are built once; only the numbers under them change (rebuilding the field would close the iPhone calendar).
+function openForecast(){const out=el("div",{}),chips=el("div",{class:"chips",style:"display:grid;grid-template-columns:repeat(4,1fr)"});
+  const pick=el("input",{type:"date",min:dayKey(dayAt(1,12)),max:dayKey(dayAt(FC_MAX,12)),"aria-label":"Pick a day",style:"margin-top:8px",onchange:e=>{const n=Math.round((new Date(e.target.value+"T12:00").getTime()-dayAt(0,12))/DAY);if(n>=1)draw(Math.min(FC_MAX,n));}});
+  const draw=off=>{const B=BATCH(),f=forecast(off,true),none=forecast(off,false),end=endOfDay(dayAt(off,12)),t0=endOfDay(dayAt(off-1,12));
+    const sched=leads.filter(l=>l.nextDueAt>t0&&l.nextDueAt<=end&&dueBy(l,end)).length,left=leads.filter(l=>dueBy(l,endOfDay(Date.now()))).length;
+    const k=B.n&&f.cold?setCount(f.cold,B.n):0,sizes=Array.from({length:k},(_,i)=>setSize({total:f.cold},B.n,i));
+    chips.replaceChildren(...[1,2,3,4,5,6,7].map(n=>el("button",{class:"sm"+(n===off?" on":""),style:"padding:0 2px",onclick:()=>draw(n)},n===1?"Tmrw":new Date(dayAt(n,12)).toLocaleDateString("en-GB",{weekday:"short",day:"numeric"}))));
+    if(pick.value!==dayKey(dayAt(off,12)))pick.value=dayKey(dayAt(off,12));
+    out.replaceChildren(el("div",{class:"card",style:"margin:12px 0"},el("b",{style:"font-size:22px"},dayName(off)+": ~"+msgs(f.total)),
+        ...GROUPS.filter(([g])=>f.g[g]).map(([g,n])=>el("div",{style:"display:flex;justify-content:space-between;gap:10px;margin-top:4px"},el("span",{},n),el("b",{},String(f.g[g])))),
+        ...(k?[el("div",{class:"note",style:"margin-top:10px"},k+(k===1?" set (":" sets (")+sizes.join(" + ")+")"+(k>1?" · "+durTxt(Math.round((k-1)*B.gap/6e4))+" of breaks":"")+(f.total>f.cold?" · "+(f.total-f.cold)+" more any time":""))]:[])),
+      el("div",{class:"note"},"Already scheduled for that day: "+sched+". Still due today: "+left+"."),
+      el("div",{class:"note"},"If you send nothing until then: "+msgs(none.total)+"."),
+      el("div",{class:"note"},"A prediction from your data right now. It assumes you send everything due each day before. New replies and new leads change it."));};
+  $("fcIn").replaceChildren(el("h2",{style:"margin:0 0 8px"},"Forecast"),chips,pick,out,el("button",{class:"pri",style:"width:100%;margin-top:10px",onclick:()=>$("fc").close()},"Close"));
+  draw(1);$("fc").showModal();}
 // Search any lead (name, @handle, notes, source), in every stage and state; same box on Today and Leads.
 function searchBox(){return el("input",fk("search",{class:"srch",placeholder:"🔍 Search any lead: name or @handle",value:ui.q,"aria-label":"Search any lead",enterkeyhint:"search",autocomplete:"off",autocapitalize:"off",oninput:e=>{ui.q=e.target.value;ui.more=60;if(searchBox.t)clearTimeout(searchBox.t);searchBox.t=setTimeout(()=>{const a=document.activeElement,pos=a.selectionStart;doRenderKeepFocus(a,pos);},250);}}));}
 function searchHits(){const q=fold(ui.q).trim().replace(/^@+/,"");return q?leads.filter(l=>!l._del&&fold([l.name,l.handle,"@"+l.handle,l.notes,l.source].join(" ")).includes(q)).sort((a,b)=>(b.lastReplyAt||b.createdAt||0)-(a.lastReplyAt||a.createdAt||0)):null;}
@@ -435,6 +467,7 @@ function viewToday(){const t=todayList(),box=el("div",{});box.append(searchBox()
   if(!cfg)box.append(el("div",{class:"card live"},el("b",{},"Not connected yet"),el("div",{class:"note"},"Open the setup link on this phone, or paste it under More → Sync."),el("button",{class:"pri",style:"width:100%",onclick:()=>tab("more")},"Go to More")));
   const calls=leads.filter(l=>!l._del&&l.stage==="booked"&&l.callAt&&l.callAt>Date.now()-2*H&&l.status!=="parked").sort((a,b)=>a.callAt-b.callAt);
   if(calls.length)box.append(el("div",{class:"card"},el("b",{},"📅 Calls coming up"),...calls.map(l=>el("div",{class:"meta",style:"margin:4px 0 0"},fmtWhen(l.callAt)+" · "+nameOf(l)))));
+  if(loaded&&leads.length)box.append(el("button",{style:"width:100%;margin:10px 0 0",onclick:openForecast},"🔮 Tomorrow: ~"+forecast(1,true).total+" · other days ›"));
   if(ui.cal)box.append(calView());else if(cfg)box.append(el("button",{class:"sm",style:"width:100%;margin:10px 0 0",onclick:checkCal},"📅 Check Calendly bookings"));
   const dead=t.g.five;
   if(dead.length)box.append(el("button",{class:"pri",style:"width:100%;margin:10px 0 0",onclick:()=>parkNever(dead)},"Park "+dead.length+" never-replied (5 messages)"));

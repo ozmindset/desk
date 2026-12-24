@@ -1,6 +1,6 @@
 // Desk Lite: offline + updates. The page loads network-first (newest version on every open), the stored copy only when offline.
 // Own cache names ("lite-…") so the old Desk's service worker never deletes them (it removes every "shell-…" cache that isn't its own).
-const VERSION = "lite-2026-12-23.6";
+const VERSION = "lite-2026-12-24.1";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 const OCR = ["ocr/tesseract.min.js", "ocr/worker.min.js", "ocr/core/tesseract-core-simd-lstm.wasm.js", "ocr/core/tesseract-core-lstm.wasm.js", "ocr/lang/eng.txt", "ocr/lang/pol.txt"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: "reload" }))))); });
